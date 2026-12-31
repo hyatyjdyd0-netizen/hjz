@@ -1301,6 +1301,12 @@ html[data-theme="dark"] .auth-btn.primary{color:#10201b}
 .auth-account .aa-av{width:48px;height:48px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:21px;font-weight:700;color:#fff;background:linear-gradient(150deg,var(--teal),var(--sand))}
 .auth-account b{display:block;font-size:16px}
 .auth-account span{display:block;color:var(--muted);font-size:13px;direction:ltr;text-align:right}
+.auth-real-note{border-radius:16px;padding:11px 14px;font-size:13px;color:var(--muted);margin-top:14px;line-height:1.75;text-align:center}
+.auth-real-note b{color:var(--teal)}
+.auth-tabs{display:flex;gap:8px;margin-bottom:16px}
+.auth-tabs button{flex:1;min-height:44px;border-radius:14px;font-weight:700;font-size:14.5px;color:var(--muted);transition:transform .35s var(--spring),color .25s}
+.auth-tabs button.on{color:#fff;background:linear-gradient(150deg,var(--teal),var(--teal-deep));box-shadow:0 8px 22px rgba(47,111,102,.35)}
+.auth-tabs button:active{transform:scale(.96)}
 .auth-foot{text-align:center;color:var(--muted);font-size:12.5px;margin-top:18px;line-height:1.8}
 .auth-success{text-align:center;padding:14px 0 6px}
 .auth-success .tick{width:82px;height:82px;margin:0 auto 14px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:linear-gradient(150deg,var(--teal),var(--teal-deep));color:#fff;box-shadow:0 16px 34px rgba(47,111,102,.4);animation:authTick .65s var(--spring) both}
@@ -1332,13 +1338,26 @@ html.reduce-motion #authGate,html.reduce-motion .auth-card,html.reduce-motion .a
 <button type="button" class="auth-btn glass" data-auth-provider="google"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.7-.4-3.9z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.3-.1-2.7-.4-3.9z"/></svg>المتابعة باستخدام Google</button>
 <button type="button" class="auth-btn glass" data-auth-provider="meta"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#0082FB" d="M12 2a10 10 0 1 0 0 20c1.1 0 2.2-.2 3.2-.5V14h-2.4v-3h2.4V8.7c0-2.4 1.4-3.7 3.6-3.7 1 0 2.1.2 2.1.2v2.3h-1.2c-1.2 0-1.5.7-1.5 1.5V11h2.6l-.4 3h-2.2v7.4A10 10 0 0 0 12 2z"/></svg>المتابعة باستخدام Meta</button>
 </div>
+<button type="button" class="auth-btn glass" data-auth-go="email" style="margin-top:11px">✉️ الدخول برمز تحقق بالبريد</button>
 <button type="button" class="auth-guest" id="authGuest">الدخول كضيف ←</button>
+<div class="auth-real-note glass" id="authRealNote"><b>الربط الحقيقي جاهز بالكود</b> وينتظر مفاتيح Supabase المجانية الخاصة بفهد؛ لين تنحط، الدخول هنا تجريبي على هذا الجهاز. رمز البريد هو البديل المجاني الحقيقي عن رسائل SMS.</div>
 </section>
 
 <section class="auth-view" data-auth-view="login">
 <button type="button" class="auth-back" data-auth-go="welcome">→ رجوع</button>
 <h2>تسجيل الدخول</h2>
-<p class="auth-sub">برقم جوالك وكلمة المرور اللي أنشأت بها حسابك على هذا الجهاز.</p>
+<p class="auth-sub" id="authLoginSub">برقم جوالك وكلمة المرور اللي أنشأت بها حسابك على هذا الجهاز.</p>
+<div class="auth-tabs" role="tablist" aria-label="طريقة تسجيل الدخول">
+<button type="button" class="glass on" id="authTabPhone">رقم الجوال</button>
+<button type="button" class="glass" id="authTabEmail">البريد الإلكتروني</button>
+</div>
+<form id="authEmailLoginForm" novalidate hidden>
+<div class="auth-field"><label for="authLoginEmail">البريد الإلكتروني</label><input class="glass" id="authLoginEmail" type="email" inputmode="email" placeholder="name@example.com" autocomplete="email" dir="ltr" style="text-align:right"></div>
+<div class="auth-field"><label for="authLoginEmailPass">كلمة المرور</label><input class="glass" id="authLoginEmailPass" type="password" placeholder="كلمة المرور" autocomplete="current-password"></div>
+<p class="auth-err" id="authEmailLoginErr" role="alert"></p>
+<button type="submit" class="auth-btn primary">دخول بالبريد</button>
+<div style="text-align:center;margin-top:8px"><button type="button" class="auth-link" id="authForgotBtn">نسيت كلمة المرور؟</button></div>
+</form>
 <form id="authLoginForm" novalidate>
 <div class="auth-field"><label for="authLoginPhone">رقم الجوال</label><input class="glass" id="authLoginPhone" type="tel" inputmode="tel" placeholder="05xxxxxxxx" autocomplete="tel" dir="ltr" style="text-align:right"></div>
 <div class="auth-field"><label for="authLoginPass">كلمة المرور</label><input class="glass" id="authLoginPass" type="password" placeholder="كلمة المرور" autocomplete="current-password"></div>
@@ -1355,6 +1374,7 @@ html.reduce-motion #authGate,html.reduce-motion .auth-card,html.reduce-motion .a
 <form id="authRegisterForm" novalidate>
 <div class="auth-field"><label for="authRegName">الاسم</label><input class="glass" id="authRegName" type="text" placeholder="اسمك" autocomplete="name"></div>
 <div class="auth-field"><label for="authRegPhone">رقم الجوال السعودي</label><input class="glass" id="authRegPhone" type="tel" inputmode="tel" placeholder="05xxxxxxxx" autocomplete="tel" dir="ltr" style="text-align:right"></div>
+<div class="auth-field"><label for="authRegEmail">البريد الإلكتروني <span style="font-weight:400">(للحساب الحقيقي ورمز التحقق المجاني)</span></label><input class="glass" id="authRegEmail" type="email" inputmode="email" placeholder="name@example.com" autocomplete="email" dir="ltr" style="text-align:right"></div>
 <div class="auth-field"><label for="authRegPass">كلمة المرور</label><input class="glass" id="authRegPass" type="password" placeholder="٦ أحرف أو أرقام على الأقل" autocomplete="new-password"></div>
 <p class="auth-err" id="authRegErr" role="alert"></p>
 <button type="submit" class="auth-btn primary">إرسال رمز التحقق</button>
@@ -1365,8 +1385,8 @@ html.reduce-motion #authGate,html.reduce-motion .auth-card,html.reduce-motion .a
 <button type="button" class="auth-back" id="authOtpBack">→ رجوع</button>
 <h2>رمز التحقق</h2>
 <p class="auth-sub" id="authOtpSub">أدخل الرمز المكوّن من ٦ خانات.</p>
-<div class="auth-note glass"><b>وضع تجريبي:</b> الرمز يظهر لك هنا داخل الصفحة للتجربة فقط، ولا يُرسل فعلياً برسالة نصية إلى جوالك. الإرسال الحقيقي يحتاج مزود رسائل وحساباً مدفوعاً.</div>
-<p class="auth-demo-code">رمزك التجريبي: <b id="authDemoCode">------</b></p>
+<div class="auth-note glass" id="authOtpNote"><b>وضع تجريبي:</b> الرمز يظهر لك هنا داخل الصفحة للتجربة فقط، ولا يُرسل فعلياً برسالة نصية إلى جوالك. الإرسال الحقيقي برسائل SMS يحتاج مزود رسائل مدفوعاً، ورمز البريد هو البديل المجاني.</div>
+<p class="auth-demo-code" id="authDemoWrap">رمزك التجريبي: <b id="authDemoCode">------</b></p>
 <div class="auth-otp" id="authOtpBoxes" dir="ltr">
 <input class="glass" inputmode="numeric" autocomplete="one-time-code" maxlength="1" aria-label="خانة رمز التحقق ١">
 <input class="glass" inputmode="numeric" maxlength="1" aria-label="خانة رمز التحقق ٢">
@@ -1378,6 +1398,18 @@ html.reduce-motion #authGate,html.reduce-motion .auth-card,html.reduce-motion .a
 <p class="auth-err" id="authOtpErr" role="alert" style="text-align:center"></p>
 <button type="button" class="auth-btn primary" id="authOtpVerify">تأكيد ودخول</button>
 <div class="auth-resend"><button type="button" id="authOtpResend" disabled>إعادة إرسال الرمز</button></div>
+</section>
+
+<section class="auth-view" data-auth-view="email">
+<button type="button" class="auth-back" data-auth-go="welcome">→ رجوع</button>
+<h2>رمز تحقق بالبريد ✉️</h2>
+<p class="auth-sub">البديل المجاني الحقيقي عن رسائل SMS: نرسل رمزاً من ٦ خانات إلى بريدك وتدخل به بدون كلمة مرور.</p>
+<form id="authEmailOtpForm" novalidate>
+<div class="auth-field"><label for="authOtpEmail">البريد الإلكتروني</label><input class="glass" id="authOtpEmail" type="email" inputmode="email" placeholder="name@example.com" autocomplete="email" dir="ltr" style="text-align:right"></div>
+<p class="auth-err" id="authEmailOtpErr" role="alert"></p>
+<button type="submit" class="auth-btn primary">إرسال رمز التحقق بالبريد</button>
+</form>
+<div class="auth-note glass" id="authEmailOtpNote" style="margin-top:16px"><b>ينتظر التفعيل:</b> إرسال الرمز فعلياً يشتغل أول ما تنحط مفاتيح Supabase المجانية الخاصة بفهد في إعدادات الموقع. لين ذاك الوقت جرّب رمز الجوال التجريبي من صفحة الدخول.</div>
 </section>
 
 <section class="auth-view" data-auth-view="provider">
@@ -1397,7 +1429,7 @@ html.reduce-motion #authGate,html.reduce-motion .auth-card,html.reduce-motion .a
 </div>
 </section>
 </div>
-<p class="auth-foot">حسابك وجلساتك محفوظة على هذا الجهاز فقط في الوضع التجريبي الحالي.<br>احجز — المجمعة وحرمة</p>
+<p class="auth-foot">في الوضع التجريبي حسابك محفوظ على هذا الجهاز فقط؛ وبعد وضع مفاتيح Supabase المجانية تصير جلستك وحجوزاتك حقيقية عبر أجهزتك.<br>احجز — المجمعة وحرمة</p>
 </div>
 </div>
 <script id="hjz-auth-js">
@@ -1405,8 +1437,14 @@ html.reduce-motion #authGate,html.reduce-motion .auth-card,html.reduce-motion .a
 'use strict';
 /* إعدادات الدخول: ضع هنا لاحقاً مفاتيح OAuth الحقيقية من Google Cloud وMeta for Developers
    وبيانات مزود رسائل OTP عند توفرها؛ ما دامت فارغة يعمل التدفق التجريبي داخل الصفحة. */
+/* الربط الحقيقي المجاني عبر Supabase Auth: ضع هنا Project URL وanon/publishable key
+   من مشروع فهد المجاني في Supabase، فيشتغل فوراً: بريد+كلمة مرور، رمز تحقق بالبريد،
+   Google وMeta (بعد تفعيلهما داخل لوحة Supabase بمفاتيح OAuth الخاصة بفهد)،
+   جلسة حقيقية عبر الأجهزة ومزامنة الحجوزات. anon key آمن للنشر مع Row Level Security.
+   ما دامت القيم فارغة يعمل الوضع التجريبي الحالي دون أي كسر. لا تضع service_role هنا أبداً. */
 window.HJZ_AUTH_CONFIG={
  mode:'demo',
+ supabase:{url:'',anonKey:''},
  otp:{provider:'',apiKey:'',senderId:''},
  google:{clientId:''},
  meta:{appId:''}
@@ -1439,7 +1477,7 @@ function hash(str){
 function users(){var u=read(USERS_KEY,[]);return Array.isArray(u)?u:[];}
 function session(){return read(SESSION_KEY,null);}
 function gatePref(){return read(GATE_KEY,'auto');}
-var METHOD_LABEL={phone:'برقم الجوال',otp:'برمز تحقق (تجريبي)',google:'باستخدام Google (تجريبي)',meta:'باستخدام Meta (تجريبي)',guest:'كضيف'};
+var METHOD_LABEL={phone:'برقم الجوال',otp:'برمز تحقق (تجريبي)',email:'بالبريد الإلكتروني',emailotp:'برمز تحقق بالبريد',google:'باستخدام Google',meta:'باستخدام Meta',guest:'كضيف'};
 function show(view){
  $$('.auth-view',gate).forEach(function(v){v.classList.toggle('on',v.dataset.authView===view);});
  gate.scrollTop=0;
@@ -1476,6 +1514,7 @@ function enterApp(sess,announce){
  setTimeout(closeGate,1150);
 }
 function logout(){
+ if(SB&&sbUser){try{SB.auth.signOut();}catch(e){}sbUser=null;}
  remove(SESSION_KEY);
  renderAccountPanel();
  openGate('welcome');
@@ -1508,7 +1547,18 @@ $('#authRegisterForm').addEventListener('submit',function(e){
  if(name.length<2){err.textContent='اكتب اسمك (حرفان على الأقل).';buzz([40,40,40]);return;}
  if(!validPhone(phone)){err.textContent='اكتب رقم جوال سعودي صحيح يبدأ بـ 05 ويتكون من ١٠ أرقام.';buzz([40,40,40]);return;}
  if(pass.length<6){err.textContent='كلمة المرور لازم تكون ٦ أحرف أو أرقام على الأقل.';buzz([40,40,40]);return;}
- if(users().some(function(u){return u.phone===phone;})){err.textContent='هذا الرقم مسجل عندنا على هذا الجهاز، سجّل دخولك بدل إنشاء حساب.';buzz([40,40,40]);return;}
+ if(!(SB&&$('#authRegEmail').value.trim())&&users().some(function(u){return u.phone===phone;})){err.textContent='هذا الرقم مسجل عندنا على هذا الجهاز، سجّل دخولك بدل إنشاء حساب.';buzz([40,40,40]);return;}
+ var email=$('#authRegEmail').value.trim();
+ if(email&&!validEmail(email)){err.textContent='اكتب بريداً إلكترونياً صحيحاً أو خلّه فاضياً.';buzz([40,40,40]);return;}
+ if(SB&&email){
+  SB.auth.signUp({email:email,password:pass,options:{data:{full_name:name,phone:phone},emailRedirectTo:location.origin+location.pathname}}).then(function(r){
+   if(r.error){err.textContent=sbErrAr(r.error);buzz([40,40,40]);return;}
+   if(r.data&&r.data.session&&r.data.user){sbEnter(r.data.user);return;}
+   err.textContent='أنشأنا حسابك الحقيقي؛ أكّد بريدك من الرسالة اللي وصلتك ثم سجّل دخولك من تبويب البريد.';
+   show('login');showEmailTab(true);$('#authLoginEmail').value=email;
+  });
+  return;
+ }
  pending={name:name,phone:phone,pass:pass};
  startOtp('register');
 });
@@ -1525,6 +1575,8 @@ function startOtp(context){
  otpContext=context;
  otpCode=String(Math.floor(100000+Math.random()*900000));
  $('#authDemoCode').textContent=otpCode;
+ $('#authDemoWrap').style.display='';
+ $('#authOtpNote').innerHTML='<b>وضع تجريبي:</b> الرمز يظهر لك هنا داخل الصفحة للتجربة فقط، ولا يُرسل فعلياً برسالة نصية إلى جوالك. الإرسال الحقيقي برسائل SMS يحتاج مزود رسائل مدفوعاً، ورمز البريد هو البديل المجاني.';
  $('#authOtpSub').textContent=(context==='register'?'عشان نكمل إنشاء حسابك، أدخل':'أدخل')+' الرمز المكوّن من ٦ خانات لرقم '+pending.phone+'.';
  $('#authOtpErr').textContent='';
  otpBoxes.forEach(function(b){b.value='';b.classList.remove('filled');});
@@ -1545,6 +1597,12 @@ function startResendTimer(){
 }
 $('#authOtpResend').addEventListener('click',function(){
  if(!pending)return;
+ if(otpContext==='email'){
+  if(SB)SB.auth.signInWithOtp({email:pending.email,options:{shouldCreateUser:true}});
+  $('#authOtpErr').textContent='';
+  otpBoxes.forEach(function(b){b.value='';b.classList.remove('filled');});
+  startResendTimer();buzz(8);otpBoxes[0].focus();return;
+ }
  otpCode=String(Math.floor(100000+Math.random()*900000));
  $('#authDemoCode').textContent=otpCode;
  $('#authOtpErr').textContent='';
@@ -1553,7 +1611,7 @@ $('#authOtpResend').addEventListener('click',function(){
 });
 $('#authOtpBack').addEventListener('click',function(){
  if(otpTimer){clearInterval(otpTimer);otpTimer=null;}
- show(otpContext==='register'?'register':'login');
+ show(otpContext==='register'?'register':(otpContext==='email'?'email':'login'));
 });
 otpBoxes.forEach(function(box,i){
  box.addEventListener('input',function(){
@@ -1577,6 +1635,22 @@ function verifyOtp(){
  var entered=otpBoxes.map(function(b){return b.value;}).join('');
  var err=$('#authOtpErr');
  if(entered.length<6){err.textContent='أكمل خانات الرمز الست.';return;}
+ if(otpContext==='email'){
+  if(!SB){needKeys(err);return;}
+  SB.auth.verifyOtp({email:pending.email,token:entered,type:'email'}).then(function(r){
+   if(r.error){
+    err.textContent=sbErrAr(r.error);
+    var wrap=$('#authOtpBoxes');wrap.classList.remove('shake');void wrap.offsetWidth;wrap.classList.add('shake');
+    buzz([60,50,60]);
+    otpBoxes.forEach(function(b){b.value='';b.classList.remove('filled');});
+    otpBoxes[0].focus();return;
+   }
+   if(otpTimer){clearInterval(otpTimer);otpTimer=null;}
+   pending=null;
+   if(r.data&&r.data.user)sbEnter(r.data.user);
+  });
+  return;
+ }
  if(entered!==otpCode){
   err.textContent='الرمز غير صحيح، تأكد منه وجرّب مرة ثانية.';
   var wrap=$('#authOtpBoxes');wrap.classList.remove('shake');void wrap.offsetWidth;wrap.classList.add('shake');
@@ -1604,6 +1678,11 @@ var PROVIDERS={
 $$('[data-auth-provider]',gate).forEach(function(b){
  b.addEventListener('click',function(){
   var key=b.dataset.authProvider,prov=PROVIDERS[key];
+  if(SB){
+   buzz(6);
+   SB.auth.signInWithOAuth({provider:key==='meta'?'facebook':'google',options:{redirectTo:location.origin+location.pathname}});
+   return;
+  }
   $('#authProviderTitle').textContent=prov.title;
   $('#authProviderSub').textContent=prov.sub;
   var box=$('#authProviderAccounts');box.innerHTML='';
@@ -1633,7 +1712,7 @@ function renderAccountPanel(){
  if(sess){
   panel.innerHTML='<h3>'+(sess.method==='guest'?'أنت داخل كضيف':'أهلاً، '+esc(sess.name))+'</h3>'+
    '<div><span class="auth-method">طريقة الدخول: '+esc(METHOD_LABEL[sess.method]||sess.method)+'</span></div>'+
-   '<p class="sub">'+(sess.method==='guest'?'تقدر تتصفح وتحجز كضيف، أو سجّل دخولك عشان تنحفظ معلوماتك.':'جلستك محفوظة على هذا الجهاز، وما بنطلب منك الدخول كل مرة.')+'</p>'+
+   '<p class="sub">'+(sess.method==='guest'?'تقدر تتصفح وتحجز كضيف، أو سجّل دخولك عشان تنحفظ معلوماتك.':(sess.real?'جلستك حقيقية ومحفوظة، وحجوزاتك تتزامن عبر أجهزتك.':'جلستك محفوظة على هذا الجهاز، وما بنطلب منك الدخول كل مرة.'))+'</p>'+
    '<div class="actions"><button type="button" class="btn glass danger" id="authLogoutBtn" style="flex:none;min-width:150px">تسجيل الخروج</button></div>';
  }else{
   panel.innerHTML='<h3>ما سجلت دخولك بعد</h3><p class="sub">سجّل دخولك أو أنشئ حساباً عشان تنحفظ معلوماتك وحجوزاتك على هذا الجهاز.</p>'+
@@ -1660,13 +1739,185 @@ function renderGateSetting(){
   paint();buzz(8);
  });
 }
+
+/* ===== الربط الحقيقي المجاني: Supabase Auth =====
+   يعمل فعلياً متى وُضع url وanonKey في HJZ_AUTH_CONFIG أعلاه.
+   بدون مفاتيح لا يُحمَّل العميل أصلاً ويبقى الوضع التجريبي كما هو. */
+var SB=null,sbUser=null,sbReady=false;
+function sbConfigured(){var c=window.HJZ_AUTH_CONFIG&&window.HJZ_AUTH_CONFIG.supabase;return !!(c&&c.url&&c.anonKey);}
+function validEmail(e){return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(e||'').trim());}
+function sbErrAr(err){
+ var m=String((err&&err.message)||err||'');
+ if(/Invalid login credentials/i.test(m))return 'البريد أو كلمة المرور غير صحيحة.';
+ if(/Email not confirmed/i.test(m))return 'بريدك ما تأكد بعد؛ افتح رسالة التأكيد اللي وصلتك واضغط الرابط ثم سجّل دخولك.';
+ if(/already registered|already exists/i.test(m))return 'هذا البريد مسجل عندنا، سجّل دخولك بدل إنشاء حساب.';
+ if(/rate limit|too many/i.test(m))return 'طلبات كثيرة في وقت قصير، انتظر دقيقة وجرّب مرة ثانية.';
+ if(/expired|invalid.*token|otp/i.test(m))return 'الرمز غير صحيح أو انتهت صلاحيته، اطلب رمزاً جديداً.';
+ if(/password/i.test(m))return 'كلمة المرور قصيرة أو غير مقبولة؛ خلّها ٦ أحرف أو أكثر.';
+ if(/network|fetch/i.test(m))return 'ما قدرنا نتصل بالخادم، تأكد من اتصالك وجرّب مرة ثانية.';
+ return 'صار خطأ: '+m;
+}
+function sbName(user){
+ var md=(user&&user.user_metadata)||{};
+ return md.full_name||md.name||(user&&user.email?user.email.split('@')[0]:'مستخدم احجز');
+}
+function sbMethod(user){
+ var p=user&&user.app_metadata&&user.app_metadata.provider;
+ if(p==='google')return 'google';
+ if(p==='facebook')return 'meta';
+ return 'email';
+}
+function sbEnter(user,announce){
+ sbUser=user;
+ var md=user.user_metadata||{};
+ enterApp({name:sbName(user),phone:md.phone||'',email:user.email||'',method:sbMethod(user),real:true,uid:user.id,at:new Date().toISOString()},announce);
+ sbSyncProfile();sbSyncBookings();
+}
+function sbLoadClient(cb){
+ if(window.supabase&&window.supabase.createClient)return cb();
+ var sc=document.createElement('script');
+ sc.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
+ sc.onload=cb;sc.onerror=function(){cb(new Error('cdn'));};
+ document.head.appendChild(sc);
+}
+function sbInit(){
+ if(!sbConfigured())return;
+ sbLoadClient(function(err){
+  if(err||!window.supabase)return;
+  try{
+   SB=window.supabase.createClient(window.HJZ_AUTH_CONFIG.supabase.url,window.HJZ_AUTH_CONFIG.supabase.anonKey);
+  }catch(e){return;}
+  window.HJZ_SUPABASE=SB;
+  SB.auth.onAuthStateChange(function(event,sess){
+   if(sess&&sess.user){
+    var cur=session();
+    if(event==='PASSWORD_RECOVERY'){sbUser=sess.user;sbPromptNewPassword();return;}
+    if(!cur||cur.uid!==sess.user.id||!cur.real)sbEnter(sess.user,event==='SIGNED_IN');
+    else{sbUser=sess.user;sbSyncBookings();}
+   }else if(event==='SIGNED_OUT'){sbUser=null;}
+  });
+  SB.auth.getSession().then(function(r){
+   sbReady=true;
+   var sess=r&&r.data&&r.data.session;
+   if(sess&&sess.user){var cur=session();if(!cur||cur.uid!==sess.user.id)sbEnter(sess.user,false);else sbUser=sess.user;}
+  }).catch(function(){});
+ });
+}
+function sbPromptNewPassword(){
+ openGate('login');showEmailTab(true);
+ var err=$('#authEmailLoginErr');
+ err.textContent='وصلت من رابط استرجاع كلمة المرور. اكتب كلمة مرور جديدة في خانة كلمة المرور ثم اضغط «دخول بالبريد» لحفظها.';
+ var form=$('#authEmailLoginForm');
+ form.dataset.recovery='1';
+}
+function sbSyncProfile(){
+ if(!SB||!sbUser)return;
+ var md=sbUser.user_metadata||{};
+ SB.from('profiles').upsert({id:sbUser.id,full_name:sbName(sbUser),phone:md.phone||null,email:sbUser.email||null,updated_at:new Date().toISOString()}).then(function(){},function(){});
+}
+function bookingKey(b,i){return String(b.code||b.bookingCode||b.ref||b.id||('local-'+i));}
+function sbSyncBookings(){
+ if(!SB||!sbUser)return;
+ var local=read('hjz-bookings-v2',[]);if(!Array.isArray(local))local=[];
+ var rows=local.map(function(b,i){return {user_id:sbUser.id,booking_code:bookingKey(b,i),data:b,updated_at:new Date().toISOString()};});
+ var push=rows.length?SB.from('bookings').upsert(rows,{onConflict:'user_id,booking_code'}):Promise.resolve();
+ Promise.resolve(push).then(function(){
+  return SB.from('bookings').select('booking_code,data').eq('user_id',sbUser.id);
+ }).then(function(r){
+  if(!r||r.error||!Array.isArray(r.data))return;
+  var have={};local.forEach(function(b,i){have[bookingKey(b,i)]=1;});
+  var added=0;
+  r.data.forEach(function(row){if(row&&row.data&&!have[row.booking_code]){local.push(row.data);added++;}});
+  if(added){write('hjz-bookings-v2',local);try{window.dispatchEvent(new Event('hjz-bookings-synced'));}catch(e){}}
+ }).catch(function(){});
+}
+/* مزامنة عند كل تغيير محلي للحجوزات أثناء الجلسة الحقيقية */
+(function(){
+ var orig=localStorage.setItem.bind(localStorage),t=null;
+ localStorage.setItem=function(k,v){orig(k,v);if(k==='hjz-bookings-v2'&&SB&&sbUser){clearTimeout(t);t=setTimeout(sbSyncBookings,1200);}};
+})();
+/* تبويبا الدخول: جوال / بريد */
+function showEmailTab(email){
+ $('#authTabPhone').classList.toggle('on',!email);
+ $('#authTabEmail').classList.toggle('on',!!email);
+ $('#authLoginForm').hidden=!!email;
+ $('#authEmailLoginForm').hidden=!email;
+ $('#authLoginSub').textContent=email?'ببريدك وكلمة المرور، حساب حقيقي يشتغل على كل أجهزتك بعد تفعيل مفاتيح Supabase المجانية.':'برقم جوالك وكلمة المرور اللي أنشأت بها حسابك على هذا الجهاز.';
+}
+$('#authTabPhone').addEventListener('click',function(){buzz(6);showEmailTab(false);});
+$('#authTabEmail').addEventListener('click',function(){buzz(6);showEmailTab(true);});
+function needKeys(errEl){
+ errEl.textContent='الربط الحقيقي جاهز بالكود وينتظر مفاتيح Supabase المجانية الخاصة بفهد؛ لين تنحط جرّب الدخول برقم الجوال التجريبي أو كضيف.';
+ buzz([40,40,40]);
+}
+$('#authEmailLoginForm').addEventListener('submit',function(e){
+ e.preventDefault();
+ var email=$('#authLoginEmail').value.trim(),pass=$('#authLoginEmailPass').value,err=$('#authEmailLoginErr');
+ err.textContent='';
+ if(this.dataset.recovery==='1'){
+  if(!SB){needKeys(err);return;}
+  if(pass.length<6){err.textContent='كلمة المرور الجديدة لازم تكون ٦ أحرف أو أكثر.';return;}
+  var form=this;
+  SB.auth.updateUser({password:pass}).then(function(r){
+   if(r.error){err.textContent=sbErrAr(r.error);return;}
+   delete form.dataset.recovery;
+   SB.auth.getUser().then(function(u){if(u.data&&u.data.user)sbEnter(u.data.user);});
+  });
+  return;
+ }
+ if(!validEmail(email)){err.textContent='اكتب بريداً إلكترونياً صحيحاً.';buzz([40,40,40]);return;}
+ if(!pass){err.textContent='اكتب كلمة المرور.';buzz([40,40,40]);return;}
+ if(!SB){needKeys(err);return;}
+ SB.auth.signInWithPassword({email:email,password:pass}).then(function(r){
+  if(r.error){err.textContent=sbErrAr(r.error);buzz([40,40,40]);return;}
+  if(r.data&&r.data.user)sbEnter(r.data.user);
+ });
+});
+$('#authForgotBtn').addEventListener('click',function(){
+ var email=$('#authLoginEmail').value.trim(),err=$('#authEmailLoginErr');
+ err.textContent='';
+ if(!validEmail(email)){err.textContent='اكتب بريدك أولاً عشان نرسل لك رابط استرجاع كلمة المرور.';$('#authLoginEmail').focus();return;}
+ if(!SB){needKeys(err);return;}
+ SB.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname}).then(function(r){
+  err.textContent=r.error?sbErrAr(r.error):'أرسلنا رابط استرجاع كلمة المرور إلى بريدك، افتحه واكتب كلمة مرور جديدة.';
+ });
+});
+/* رمز تحقق بالبريد: البديل المجاني الحقيقي عن SMS */
+$('#authEmailOtpForm').addEventListener('submit',function(e){
+ e.preventDefault();
+ var email=$('#authOtpEmail').value.trim(),err=$('#authEmailOtpErr');
+ err.textContent='';
+ if(!validEmail(email)){err.textContent='اكتب بريداً إلكترونياً صحيحاً.';buzz([40,40,40]);return;}
+ if(!SB){needKeys(err);return;}
+ SB.auth.signInWithOtp({email:email,options:{shouldCreateUser:true}}).then(function(r){
+  if(r.error){err.textContent=sbErrAr(r.error);buzz([40,40,40]);return;}
+  pending={name:email.split('@')[0],phone:'',email:email,pass:null};
+  startEmailOtp(email);
+ });
+});
+function startEmailOtp(email){
+ otpContext='email';
+ $('#authOtpSub').textContent='أرسلنا رمزاً من ٦ خانات إلى بريدك '+email+'، أدخله هنا.';
+ $('#authOtpNote').innerHTML='<b>رمز حقيقي:</b> وصلك على بريدك فعلياً عبر Supabase، وما يظهر داخل الصفحة. شيّك مجلد الرسائل غير المرغوبة إن تأخر.';
+ $('#authDemoWrap').style.display='none';
+ $('#authOtpErr').textContent='';
+ otpBoxes.forEach(function(b){b.value='';b.classList.remove('filled');});
+ show('otp');startResendTimer();
+ setTimeout(function(){otpBoxes[0].focus();},350);
+}
+
 /* البداية: أول فتح بلا جلسة تظهر الصفحة؛ والجلسة المحفوظة تدخل مباشرة إلا إذا اختار إظهارها دائماً */
 renderAccountPanel();
 renderGateSetting();
+if(sbConfigured()){
+ var rn=$('#authRealNote');if(rn)rn.innerHTML='<b>الربط الحقيقي مفعّل:</b> دخولك بالبريد أو Google أو Meta حقيقي، وجلستك وحجوزاتك تتزامن عبر أجهزتك.';
+ var en=$('#authEmailOtpNote');if(en)en.innerHTML='<b>مفعّل:</b> بنرسل الرمز فعلياً إلى بريدك عبر Supabase.';
+ sbInit();
+}
 var sess=session();
 if(sess)syncProfile(sess);
 if(!sess||gatePref()==='always')openGate('welcome');
-window.HJZ_AUTH={open:function(){openGate('welcome');},logout:logout,session:session};
+window.HJZ_AUTH={open:function(){openGate('welcome');},logout:logout,session:session,realConfigured:sbConfigured,syncBookings:sbSyncBookings};
 })();
 </script>
 <!-- hjz-auth:end -->
