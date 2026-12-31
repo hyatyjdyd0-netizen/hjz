@@ -8,6 +8,7 @@
 <meta name="theme-color" content="#2f6f66">
 <script>try{var t=localStorage.getItem('hjz-theme');if(!t)t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t;if(localStorage.getItem('hjz-motion')==='reduce')document.documentElement.classList.add('reduce-motion');}catch(e){document.documentElement.dataset.theme='light';}</script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%232f6f66'/%3E%3Cpath d='M20 50V24l4-6 4 6 4-6 4 6 4-6 4 6v26z' fill='%23f2ead8'/%3E%3Cpath d='M32 30c-3.6 0-6.5 2.8-6.5 6.2C25.5 41 32 47 32 47s6.5-6 6.5-10.8C38.5 32.8 35.6 30 32 30z' fill='%232f6f66'/%3E%3C/svg%3E">
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -543,7 +544,7 @@ window.initBooking=function(place,placeIndex){
   '<div class="cal-head"><button class="cal-nav glass" id="calPrev" aria-label="الشهر السابق">›</button><b id="calTitle"></b><button class="cal-nav glass" id="calNext" aria-label="الشهر التالي">‹</button></div>'+
   '<div class="cal-grid" id="calGrid" role="group" aria-label="تقويم التوفر"></div>'+
   '<div class="cal-legend"><span><i style="background:var(--glass-bg)"></i>متاح</span><span><i style="background:rgba(190,80,70,.25)"></i>محجوز</span><span><i style="background:var(--teal)"></i>اختيارك</span></div>'+
-  '<div class="bk-form" style="margin-top:12px">'+optHtml+'</div>'+
+  '<div id="bkAlts"></div><div class="bk-form" style="margin-top:12px">'+optHtml+'</div>'+
   '<div class="bk-summary glass" id="bkSummary">اختر يوماً واحداً أو يوم بداية ونهاية من التقويم.</div>'+
   '<div class="bk-nav"><button class="btn primary" id="toStep2">التالي: بيانات الضيف</button></div></div>'+
 
@@ -608,7 +609,7 @@ window.initBooking=function(place,placeIndex){
    if(selStart&&key>=selStart&&key<=(selEnd||selStart))cls+=(key===selStart||key===selEnd)?' sel':' in-range';
    var tag='';
    if(rule&&!isPast&&!isBooked){var v=rule.day(dt.getDay(),optVal());if(v!=null)tag='<small>'+arNum(v)+'</small>';}
-   html+='<button class="'+cls+'" data-day="'+key+'"'+((isPast||isBooked)?' disabled':'')+' aria-label="'+fmtDate(key)+(isBooked?' محجوز':' متاح')+'">'+arNum(d)+(isBooked?'<small>محجوز</small>':tag)+'</button>';
+   html+='<button class="'+cls+'" data-day="'+key+'"'+(isBooked?' data-booked="1"':'')+(isPast?' disabled':'')+' aria-label="'+fmtDate(key)+(isBooked?' محجوز — اضغط لعرض بدائل متاحة':' متاح')+'">'+arNum(d)+(isBooked?'<small>محجوز</small>':tag)+'</button>';
   }
   grid.innerHTML=html;
   prev.disabled=(viewY===now.getFullYear()&&viewM===now.getMonth());
@@ -727,6 +728,8 @@ window.initBooking=function(place,placeIndex){
  grid.addEventListener('click',function(e){
   var btn=e.target.closest('[data-day]');if(!btn||btn.disabled)return;
   var key=btn.dataset.day;setMsg('');
+  if(btn.dataset.booked){if(window.hjzShowAlternatives)hjzShowAlternatives(place,key,box.querySelector('#bkAlts'));buzz(10);return;}
+  box.querySelector('#bkAlts').innerHTML='';
   if(!selStart||(selStart&&selEnd)){selStart=key;selEnd=null;}
   else if(key<selStart){selStart=key;selEnd=null;}
   else{
@@ -825,6 +828,218 @@ document.addEventListener('click',function(e){
  if(l){try{var old=JSON.parse(localStorage.getItem('hjz-bookings'))||[];old.splice(Number(l.dataset.delLegacy),1);localStorage.setItem('hjz-bookings',JSON.stringify(old));}catch(err){}renderBookings();}
 });
 cleanup();renderBookings();
+})();
+</script>
+<script id="hjz-auto-features">
+/* ميزات تلقائية لاحجز: تذكير، بدائل، مفضلة ومقارنة، مشاركة، فلترة توفر، تفضيلات، مزامنة بين تبويبات الجهاز، عمل دون اتصال */
+(function(){
+"use strict";
+var BK_KEY='hjz-bookings-v2',FAV_KEY='hjz-favorites',PREF_KEY='hjz-search-prefs',REM_KEY='hjz-reminded';
+function load(k,d){try{var v=JSON.parse(localStorage.getItem(k));return v==null?d:v;}catch(e){return d;}}
+function save(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
+function iso(dt){return dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')+'-'+String(dt.getDate()).padStart(2,'0');}
+function bookings(){return load(BK_KEY,[]);}
+function isBookedOn(placeName,dateIso){
+ return bookings().some(function(b){
+  return b.placeName===placeName&&(b.status==='confirmed'||(b.status==='hold'&&b.holdExpiresAt>Date.now()))&&dateIso>=b.start&&dateIso<=b.end;
+ });
+}
+function toast(text){
+ var t=document.createElement('div');t.className='hjz-toast glass-strong';t.setAttribute('role','status');t.textContent=text;
+ document.body.appendChild(t);setTimeout(function(){t.classList.add('out');setTimeout(function(){t.remove();},450);},4200);
+}
+function shareText(title,text,url){
+ if(navigator.share){navigator.share({title:title,text:text,url:url}).catch(function(){});}
+ else if(navigator.clipboard){navigator.clipboard.writeText(text+' '+url).then(function(){toast('نُسخ رابط المشاركة');});}
+ else toast(url);
+}
+
+/* ===== بدائل متاحة عند الضغط على يوم محجوز ===== */
+window.hjzShowAlternatives=function(place,dateIso,container){
+ var alts=PLACES.map(function(p,i){return [p,i];}).filter(function(x){
+  return x[0].name!==place.name&&!isBookedOn(x[0].name,dateIso);
+ }).sort(function(a,b){
+  var sa=(a[0].cat===place.cat?0:1)-(b[0].cat===place.cat?0:1);
+  if(sa)return sa;
+  return (a[0].price?0:1)-(b[0].price?0:1);
+ }).slice(0,4);
+ container.innerHTML='<div class="bk-summary glass"><b>هذا اليوم محجوز هنا — أماكن بديلة متاحة بنفس التاريخ:</b>'+
+  alts.map(function(x){
+   return '<div class="bk-line"><span>'+esc(x[0].name)+'<br><small style="color:var(--muted)">'+esc(x[0].price||'السعر عند التواصل')+'</small></span><button class="btn glass" style="padding:7px 14px;font-size:13px" data-alt-open="'+x[1]+'">عرضه</button></div>';
+  }).join('')+'</div>';
+ container.querySelectorAll('[data-alt-open]').forEach(function(btn){
+  btn.addEventListener('click',function(){openDetail(Number(btn.dataset.altOpen));});
+ });
+};
+
+/* ===== مفضلة ومقارنة ومشاركة في صفحة المكان ===== */
+function favs(){return load(FAV_KEY,[]);}
+var compareSet=[];
+var origInit=window.initBooking;
+window.initBooking=function(place,placeIndex){
+ origInit(place,placeIndex);
+ var actions=document.querySelector('#detailBox .actions');
+ if(actions&&!actions.querySelector('#favBtn')){
+  var isFav=favs().includes(placeIndex);
+  var fav=document.createElement('button');fav.className='btn glass';fav.id='favBtn';
+  fav.textContent=isFav?'❤️ في المفضلة':'🤍 أضف للمفضلة';
+  fav.setAttribute('aria-pressed',isFav);
+  fav.addEventListener('click',function(){
+   var f=favs();
+   if(f.includes(placeIndex)){f=f.filter(function(x){return x!==placeIndex;});fav.textContent='🤍 أضف للمفضلة';toast('أُزيل من المفضلة');}
+   else{f.push(placeIndex);fav.textContent='❤️ في المفضلة';toast('أُضيف للمفضلة — تجده في حسابي');}
+   save(FAV_KEY,f);renderFavPanel();buzz(8);
+  });
+  var sh=document.createElement('button');sh.className='btn glass';sh.textContent='مشاركة المكان';
+  sh.addEventListener('click',function(){
+   shareText(place.name,place.name+' — احجزه عبر احجز'+(place.price?' · '+place.price:''),location.origin+location.pathname+'#place-'+placeIndex);
+  });
+  actions.appendChild(fav);actions.appendChild(sh);
+ }
+ /* رابط مباشر للمكان */
+ try{history.replaceState(null,'','#place-'+placeIndex);}catch(e){}
+};
+
+/* ===== لوحة المفضلة والمقارنة والتذكير في حسابي ===== */
+function renderFavPanel(){
+ var panel=document.getElementById('favPanel');if(!panel)return;
+ var f=favs();
+ var list=panel.querySelector('#favList');
+ if(!f.length){list.innerHTML='<p class="sub" style="margin:0">لا توجد أماكن مفضلة بعد. افتح أي مكان واضغط «أضف للمفضلة».</p>';panel.querySelector('#compareBox').innerHTML='';return;}
+ list.innerHTML=f.map(function(i){
+  var p=PLACES[i];if(!p)return '';
+  return '<div class="booking"><div class="info"><b>'+esc(p.name)+'</b><div class="meta">'+esc(p.price||'السعر عند التواصل')+' · '+esc(p.area||'')+'</div></div>'+
+  '<div class="acts"><button class="btn glass" data-fav-open="'+i+'">عرضه</button>'+
+  '<button class="btn glass" data-compare="'+i+'" aria-pressed="'+compareSet.includes(i)+'">'+(compareSet.includes(i)?'✓ للمقارنة':'قارن')+'</button></div></div>';
+ }).join('');
+ list.querySelectorAll('[data-fav-open]').forEach(function(b){b.addEventListener('click',function(){openDetail(Number(b.dataset.favOpen));});});
+ list.querySelectorAll('[data-compare]').forEach(function(b){
+  b.addEventListener('click',function(){
+   var i=Number(b.dataset.compare);
+   if(compareSet.includes(i))compareSet=compareSet.filter(function(x){return x!==i;});
+   else if(compareSet.length>=3){toast('المقارنة لثلاثة أماكن كحد أقصى');return;}
+   else compareSet.push(i);
+   renderFavPanel();
+  });
+ });
+ var box=panel.querySelector('#compareBox');
+ if(compareSet.length<2){box.innerHTML=compareSet.length?'<p class="sub">اختر مكاناً ثانياً على الأقل لإظهار المقارنة.</p>':'';return;}
+ var rows=[['المكان',function(p){return p.name;}],['السعر',function(p){return p.price||'عند التواصل';}],
+  ['المنطقة',function(p){return p.area||'—';}],['العنوان',function(p){return p.address||'—';}],
+  ['التواصل',function(p){return p.phone||'قيد التحقق';}]];
+ box.innerHTML='<div style="overflow-x:auto;margin-top:12px"><table style="width:100%;border-collapse:collapse;font-size:13.5px">'+
+  rows.map(function(r){
+   return '<tr><th style="text-align:right;padding:8px;border-bottom:1px solid var(--glass-line);color:var(--muted);white-space:nowrap">'+r[0]+'</th>'+
+   compareSet.map(function(i){return '<td style="padding:8px;border-bottom:1px solid var(--glass-line)">'+esc(r[1](PLACES[i]))+'</td>';}).join('')+'</tr>';
+  }).join('')+'</table></div>';
+}
+function injectAccountPanels(){
+ var account=document.getElementById('view-account');if(!account||document.getElementById('favPanel'))return;
+ var panel=document.createElement('div');panel.className='panel glass';panel.id='favPanel';
+ panel.innerHTML='<h3>المفضلة والمقارنة</h3><p class="sub">أماكنك المفضلة محفوظة على جهازك، وقارن بينها بسعرها ومنطقتها.</p><div id="favList"></div><div id="compareBox"></div>'+
+ '<div class="actions" style="margin-top:14px"><button class="btn glass" id="notifBtn">🔔 تفعيل تنبيهات التذكير بالحجز</button></div>'+
+ '<p class="note-inline" id="notifMsg"></p>';
+ account.appendChild(panel);
+ panel.querySelector('#notifBtn').addEventListener('click',function(){
+  var m=panel.querySelector('#notifMsg');
+  if(!('Notification' in window)){m.textContent='متصفحك لا يدعم التنبيهات، وسيصلك التذكير داخل الموقع.';return;}
+  Notification.requestPermission().then(function(p){
+   m.textContent=p==='granted'?'فعّلنا التنبيهات — نذكّرك قبل موعد حجزك.':'لم تُفعَّل التنبيهات، وسيصلك التذكير داخل الموقع.';
+   if(p==='granted')checkReminders(true);
+  });
+ });
+ renderFavPanel();
+}
+
+/* ===== تذكير تلقائي قبل الحجز ===== */
+function checkReminders(force){
+ var today=new Date();today.setHours(0,0,0,0);
+ var reminded=load(REM_KEY,{});
+ bookings().filter(function(b){return b.status==='confirmed';}).forEach(function(b){
+  var start=new Date(b.start+'T00:00:00');
+  var diff=Math.round((start-today)/86400000);
+  if(diff<0||diff>3)return;
+  var key=b.id+'-'+diff;
+  if(reminded[key]&&!force)return;
+  reminded[key]=1;
+  var when=diff===0?'اليوم':diff===1?'بكرة':'بعد '+arNum(diff)+' أيام';
+  var text='⏰ تذكير: حجزك في '+b.placeName+' '+when+' ('+b.id+')';
+  toast(text);
+  if('Notification' in window&&Notification.permission==='granted'){
+   try{new Notification('احجز — تذكير بالحجز',{body:text});}catch(e){}
+  }
+ });
+ save(REM_KEY,reminded);
+}
+
+/* ===== فلترة «متاح في تاريخي» + حفظ تفضيلات البحث ===== */
+function injectAvailabilityFilter(){
+ var chips=document.getElementById('chips');if(!chips||document.getElementById('availBar'))return;
+ var tomorrow=new Date();tomorrow.setDate(tomorrow.getDate()+1);
+ var bar=document.createElement('div');bar.id='availBar';bar.className='glass';
+ bar.style.cssText='display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:12px 15px;border-radius:18px;margin-bottom:16px';
+ bar.innerHTML='<b style="font-size:14.5px">متاح في تاريخي</b>'+
+ '<input type="date" id="availDate" value="'+iso(tomorrow)+'" min="'+iso(new Date())+'" aria-label="تاريخ التوفر" style="padding:9px 12px;border-radius:12px;border:1px solid var(--glass-line);background:var(--glass-bg);color:var(--ink);font-family:inherit">'+
+ '<button class="chip glass" id="availToggle" aria-pressed="false">إظهار المتاح فقط</button>'+
+ '<span id="availCount" style="font-size:13px;color:var(--muted)"></span>';
+ chips.after(bar);
+ var on=false;
+ function apply(){
+  var date=bar.querySelector('#availDate').value;
+  var cards=document.querySelectorAll('#grid .card');var visible=0;
+  cards.forEach(function(card){
+   var p=PLACES[Number(card.dataset.open)];
+   var hide=on&&p&&isBookedOn(p.name,date);
+   card.style.display=hide?'none':'';
+   if(!hide)visible++;
+  });
+  bar.querySelector('#availCount').textContent=on?('يظهر '+arNum(visible)+' مكاناً متاحاً في هذا التاريخ حسب حجوزات جهازك'):'';
+ }
+ bar.querySelector('#availToggle').addEventListener('click',function(){
+  on=!on;this.classList.toggle('on',on);this.setAttribute('aria-pressed',on);apply();buzz(6);
+ });
+ bar.querySelector('#availDate').addEventListener('change',apply);
+ var grid=document.getElementById('grid');
+ if(grid&&'MutationObserver' in window){
+  var guard=false;
+  new MutationObserver(function(){if(guard||!on)return;guard=true;apply();guard=false;}).observe(grid,{childList:true});
+ }
+}
+function searchPrefs(){
+ var q=document.getElementById('q');if(!q)return;
+ var prefs=load(PREF_KEY,{});
+ if(prefs.q){q.value=prefs.q;q.dispatchEvent(new Event('input',{bubbles:true}));}
+ if(prefs.filter&&prefs.filter!=='all'){
+  var chip=document.querySelector('[data-filter="'+prefs.filter+'"]');
+  if(chip)chip.click();
+ }
+ q.addEventListener('input',function(){var p=load(PREF_KEY,{});p.q=q.value;save(PREF_KEY,p);});
+ document.addEventListener('click',function(e){
+  var chip=e.target.closest('[data-filter]');
+  if(chip){var p=load(PREF_KEY,{});p.filter=chip.dataset.filter;save(PREF_KEY,p);}
+ });
+}
+
+/* ===== مزامنة فورية بين تبويبات نفس الجهاز ===== */
+window.addEventListener('storage',function(e){
+ if(e.key===BK_KEY){if(window.renderBookings)renderBookings();toast('حُدّثت حجوزاتك من تبويب آخر');}
+ if(e.key===FAV_KEY)renderFavPanel();
+});
+
+/* ===== رابط مباشر + عمل دون اتصال ===== */
+function deepLink(){
+ var m=location.hash.match(/^#place-(\d+)$/);
+ if(m&&PLACES[Number(m[1])])openDetail(Number(m[1]));
+}
+if('serviceWorker' in navigator&&location.protocol==='https:'){
+ navigator.serviceWorker.register('sw.js').catch(function(){});
+}
+
+injectAccountPanels();
+injectAvailabilityFilter();
+searchPrefs();
+checkReminders(false);
+deepLink();
 })();
 </script>
 </body>

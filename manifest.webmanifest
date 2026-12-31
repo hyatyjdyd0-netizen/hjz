@@ -1,0 +1,14 @@
+{
+  "name": "احجز — ملاعب واستراحات وشاليهات المجمعة وحرمة",
+  "short_name": "احجز",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f4f1e8",
+  "theme_color": "#2f6f66",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
