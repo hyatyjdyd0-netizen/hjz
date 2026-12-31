@@ -1340,7 +1340,7 @@ html.reduce-motion #authGate,html.reduce-motion .auth-card,html.reduce-motion .a
 </div>
 <button type="button" class="auth-btn glass" data-auth-go="email" style="margin-top:11px">✉️ الدخول برمز تحقق بالبريد</button>
 <button type="button" class="auth-guest" id="authGuest">الدخول كضيف ←</button>
-<div class="auth-real-note glass" id="authRealNote"><b>الربط الحقيقي جاهز بالكود</b> وينتظر مفاتيح Supabase المجانية الخاصة بفهد؛ لين تنحط، الدخول هنا تجريبي على هذا الجهاز. رمز البريد هو البديل المجاني الحقيقي عن رسائل SMS.</div>
+<div class="auth-real-note glass" id="authRealNote"><b>الدخول بالبريد حقيقي الآن:</b> أنشئ حسابك ببريدك أو ادخل برمز تحقق يصلك على بريدك، وجلستك وحجوزاتك تتزامن عبر أجهزتك. رمز الجوال ما زال تجريبياً، وGoogle وMeta بانتظار تفعيلهما.</div>
 </section>
 
 <section class="auth-view" data-auth-view="login">
@@ -1409,14 +1409,14 @@ html.reduce-motion #authGate,html.reduce-motion .auth-card,html.reduce-motion .a
 <p class="auth-err" id="authEmailOtpErr" role="alert"></p>
 <button type="submit" class="auth-btn primary">إرسال رمز التحقق بالبريد</button>
 </form>
-<div class="auth-note glass" id="authEmailOtpNote" style="margin-top:16px"><b>ينتظر التفعيل:</b> إرسال الرمز فعلياً يشتغل أول ما تنحط مفاتيح Supabase المجانية الخاصة بفهد في إعدادات الموقع. لين ذاك الوقت جرّب رمز الجوال التجريبي من صفحة الدخول.</div>
+<div class="auth-note glass" id="authEmailOtpNote" style="margin-top:16px"><b>مفعّل:</b> بنرسل الرمز فعلياً إلى بريدك، ويدخّلك بدون كلمة مرور.</div>
 </section>
 
 <section class="auth-view" data-auth-view="provider">
 <button type="button" class="auth-back" data-auth-go="welcome">→ رجوع</button>
 <h2 id="authProviderTitle">اختر حساباً</h2>
 <p class="auth-sub" id="authProviderSub"></p>
-<div class="auth-note glass"><b>وضع تجريبي:</b> هذا اختيار حساب تجريبي داخل الصفحة، وليس ربطاً حقيقياً بحسابك. الربط الحقيقي يحتاج مفاتيح OAuth رسمية من Google / Meta.</div>
+<div class="auth-note glass"><b>بانتظار التفعيل:</b> الدخول بـGoogle وMeta ما تفعّل بعد في لوحة Supabase، فهذا اختيار حساب تجريبي داخل الصفحة وليس ربطاً حقيقياً بحسابك. الدخول بالبريد ورمزه حقيقي الآن.</div>
 <div id="authProviderAccounts"></div>
 </section>
 
@@ -1429,7 +1429,7 @@ html.reduce-motion #authGate,html.reduce-motion .auth-card,html.reduce-motion .a
 </div>
 </section>
 </div>
-<p class="auth-foot">في الوضع التجريبي حسابك محفوظ على هذا الجهاز فقط؛ وبعد وضع مفاتيح Supabase المجانية تصير جلستك وحجوزاتك حقيقية عبر أجهزتك.<br>احجز — المجمعة وحرمة</p>
+<p class="auth-foot">حسابك بالبريد حقيقي وجلستك وحجوزاتك تتزامن عبر أجهزتك؛ الدخول برقم الجوال وكضيف يبقى على هذا الجهاز فقط.<br>احجز — المجمعة وحرمة</p>
 </div>
 </div>
 <script id="hjz-auth-js">
@@ -1443,8 +1443,9 @@ html.reduce-motion #authGate,html.reduce-motion .auth-card,html.reduce-motion .a
    جلسة حقيقية عبر الأجهزة ومزامنة الحجوزات. anon key آمن للنشر مع Row Level Security.
    ما دامت القيم فارغة يعمل الوضع التجريبي الحالي دون أي كسر. لا تضع service_role هنا أبداً. */
 window.HJZ_AUTH_CONFIG={
- mode:'demo',
- supabase:{url:'',anonKey:''},
+ mode:'live',
+ supabase:{url:'https://rlohmvrtmphjcybomrpd.supabase.co',anonKey:'sb_publishable_sVFyP9KkblN0GC-TS_mSVA_7_hzmkI9'},
+ oauth:{google:false,meta:false},
  otp:{provider:'',apiKey:'',senderId:''},
  google:{clientId:''},
  meta:{appId:''}
@@ -1678,7 +1679,7 @@ var PROVIDERS={
 $$('[data-auth-provider]',gate).forEach(function(b){
  b.addEventListener('click',function(){
   var key=b.dataset.authProvider,prov=PROVIDERS[key];
-  if(SB){
+  if(SB&&window.HJZ_AUTH_CONFIG.oauth&&window.HJZ_AUTH_CONFIG.oauth[key]){
    buzz(6);
    SB.auth.signInWithOAuth({provider:key==='meta'?'facebook':'google',options:{redirectTo:location.origin+location.pathname}});
    return;
@@ -1842,12 +1843,12 @@ function showEmailTab(email){
  $('#authTabEmail').classList.toggle('on',!!email);
  $('#authLoginForm').hidden=!!email;
  $('#authEmailLoginForm').hidden=!email;
- $('#authLoginSub').textContent=email?'ببريدك وكلمة المرور، حساب حقيقي يشتغل على كل أجهزتك بعد تفعيل مفاتيح Supabase المجانية.':'برقم جوالك وكلمة المرور اللي أنشأت بها حسابك على هذا الجهاز.';
+ $('#authLoginSub').textContent=email?'ببريدك وكلمة المرور، حساب حقيقي يشتغل على كل أجهزتك.':'برقم جوالك وكلمة المرور اللي أنشأت بها حسابك على هذا الجهاز.';
 }
 $('#authTabPhone').addEventListener('click',function(){buzz(6);showEmailTab(false);});
 $('#authTabEmail').addEventListener('click',function(){buzz(6);showEmailTab(true);});
 function needKeys(errEl){
- errEl.textContent='الربط الحقيقي جاهز بالكود وينتظر مفاتيح Supabase المجانية الخاصة بفهد؛ لين تنحط جرّب الدخول برقم الجوال التجريبي أو كضيف.';
+ errEl.textContent='جارٍ الاتصال بخادم الدخول، انتظر لحظة وجرّب مرة ثانية.';
  buzz([40,40,40]);
 }
 $('#authEmailLoginForm').addEventListener('submit',function(e){
@@ -1910,8 +1911,8 @@ function startEmailOtp(email){
 renderAccountPanel();
 renderGateSetting();
 if(sbConfigured()){
- var rn=$('#authRealNote');if(rn)rn.innerHTML='<b>الربط الحقيقي مفعّل:</b> دخولك بالبريد أو Google أو Meta حقيقي، وجلستك وحجوزاتك تتزامن عبر أجهزتك.';
- var en=$('#authEmailOtpNote');if(en)en.innerHTML='<b>مفعّل:</b> بنرسل الرمز فعلياً إلى بريدك عبر Supabase.';
+ var rn=$('#authRealNote');if(rn)rn.innerHTML='<b>الدخول بالبريد حقيقي الآن:</b> أنشئ حسابك ببريدك أو ادخل برمز تحقق يصلك على بريدك، وجلستك وحجوزاتك تتزامن عبر أجهزتك. رمز الجوال ما زال تجريبياً، وGoogle وMeta بانتظار تفعيلهما.';
+ var en=$('#authEmailOtpNote');if(en)en.innerHTML='<b>مفعّل:</b> بنرسل الرمز فعلياً إلى بريدك، ويدخّلك بدون كلمة مرور.';
  sbInit();
 }
 var sess=session();
