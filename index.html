@@ -108,6 +108,20 @@ html.nav-anim .glass,html.nav-anim .glass-strong{-webkit-backdrop-filter:blur(14
 .bk{margin-top:22px;padding:20px;border-radius:24px}
 .bk h3{font-size:20px;font-weight:700}
 .bk .sub{color:var(--muted);font-size:14px;margin:4px 0 14px}
+.bk-steps{display:flex;align-items:center;gap:6px;margin:6px 0 18px}
+.bk-step-dot{flex:1;text-align:center;font-size:12px;font-weight:600;color:var(--muted);position:relative;padding-top:20px;transition:color .3s}
+.bk-step-dot::before{content:"";position:absolute;top:4px;inset-inline-start:50%;transform:translateX(50%);width:13px;height:13px;border-radius:50%;background:var(--glass-bg);border:2px solid var(--glass-line);transition:all .45s var(--spring)}
+.bk-step-dot::after{content:"";position:absolute;top:10px;inset-inline-start:calc(50% + 10px);width:calc(100% - 20px);height:2px;background:var(--glass-line);border-radius:2px}
+.bk-step-dot:last-child::after{display:none}
+.bk-step-dot.on{color:var(--teal)}
+.bk-step-dot.on::before{background:var(--teal);border-color:var(--teal);transform:translateX(50%) scale(1.25);box-shadow:0 4px 14px rgba(47,111,102,.4)}
+.bk-step-dot.done{color:var(--teal)}
+.bk-step-dot.done::before{background:var(--sand);border-color:var(--sand)}
+.bk-panel{display:none}
+.bk-panel.on{display:block;animation:bkIn .5s var(--ease) both}
+@keyframes bkIn{from{opacity:0;transform:translate3d(0,16px,0) scale(.995)}to{opacity:1;transform:none}}
+.bk-nav{display:flex;gap:10px;margin-top:16px}
+.bk-nav .btn{flex:1}
 .cal-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
 .cal-head b{font-size:17px}
 .cal-nav{width:42px;height:42px;border-radius:14px;font-size:19px;font-weight:700;display:grid;place-items:center;transition:transform .35s var(--spring)}
@@ -119,6 +133,7 @@ html.nav-anim .glass,html.nav-anim .glass-strong{-webkit-backdrop-filter:blur(14
 .cal-day small{font-size:9.5px;font-weight:500;color:var(--muted);line-height:1}
 .cal-day:not([disabled]):hover{transform:translateY(-2px)}
 .cal-day:not([disabled]):active{transform:scale(.92)}
+.cal-day:focus-visible,.btn:focus-visible,.cal-nav:focus-visible,.pay-method:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
 .cal-day[disabled]{opacity:.38;cursor:default}
 .cal-day.booked{opacity:.55;text-decoration:line-through;background:rgba(190,80,70,.12)}
 .cal-day.booked small{color:#b0503f;text-decoration:none}
@@ -128,22 +143,44 @@ html.nav-anim .glass,html.nav-anim .glass-strong{-webkit-backdrop-filter:blur(14
 .cal-day.sel small{color:rgba(255,255,255,.85)}
 .cal-legend{display:flex;gap:14px;flex-wrap:wrap;margin:12px 2px 4px;font-size:12.5px;color:var(--muted)}
 .cal-legend i{display:inline-block;width:12px;height:12px;border-radius:4px;margin-inline-end:5px;vertical-align:-1px;border:1px solid var(--glass-line)}
-.bk-summary{margin:16px 0;padding:14px 16px;border-radius:18px;font-size:15px;line-height:1.9}
+.bk-summary{margin:16px 0;padding:14px 16px;border-radius:18px;font-size:14.5px;line-height:1.9}
 .bk-summary .total{font-size:19px;font-weight:800;color:var(--teal)}
+.bk-line{display:flex;justify-content:space-between;gap:12px;border-bottom:1px dashed var(--glass-line);padding:2px 0}
+.bk-line:last-of-type{border-bottom:none}
 .bk-form{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
 .bk-form .field.full{grid-column:1/-1}
 .bk-form textarea,.bk-form select{width:100%;padding:13px 17px;border-radius:16px;color:var(--ink);font-family:inherit;font-size:16px;outline:none;background:var(--glass-bg);border:1px solid var(--glass-border)}
+.field .hint{font-size:12.5px;color:var(--muted);margin-top:4px}
+.field input.invalid{box-shadow:0 0 0 2px rgba(190,80,70,.55)}
 .bk-msg{min-height:22px;font-size:14px;margin-top:10px;color:var(--muted)}
 .bk-msg.err{color:#b0503f;font-weight:600}
-.bk-done{margin-top:16px;padding:18px;border-radius:20px;text-align:center;animation:cardIn .55s var(--spring) both}
+.bk-done{padding:18px;border-radius:20px;text-align:center;animation:cardIn .55s var(--spring) both}
 .bk-done .code{font-size:24px;font-weight:800;letter-spacing:1px;color:var(--teal);direction:ltr}
+.test-banner{padding:13px 16px;border-radius:16px;background:rgba(191,160,111,.18);border:1px dashed var(--sand);font-weight:700;font-size:14.5px;margin-bottom:14px;text-align:center}
+.pay-methods{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.pay-method{padding:15px;border-radius:17px;font-weight:700;font-size:15.5px;text-align:center;background:var(--glass-bg);border:1.5px solid var(--glass-line);transition:all .35s var(--spring)}
+.pay-method small{display:block;font-weight:500;font-size:12px;color:var(--muted)}
+.pay-method.on{border-color:var(--teal);background:var(--ind-bg);transform:translateY(-2px);box-shadow:0 10px 24px rgba(47,111,102,.18)}
+.hold-bar{display:flex;justify-content:space-between;align-items:center;padding:11px 15px;border-radius:15px;margin-bottom:14px;font-size:14px;font-weight:600}
+.hold-bar .t{font-variant-numeric:tabular-nums;color:var(--teal);font-weight:800;direction:ltr}
+.spin{display:inline-block;width:17px;height:17px;border:2.5px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:bkSpin .7s linear infinite;vertical-align:-3px;margin-inline-end:8px}
+@keyframes bkSpin{to{transform:rotate(360deg)}}
 .booking .meta{font-size:13.5px;color:var(--muted);line-height:1.8}
 .booking .st{font-size:12px;font-weight:700;padding:2px 10px;border-radius:99px;background:var(--ind-bg);color:var(--teal)}
-.booking .st.cancelled{background:rgba(190,80,70,.14);color:#b0503f}
-.booking.cancelled .info{opacity:.55}
+.booking .st.cancelled,.booking .st.expired{background:rgba(190,80,70,.14);color:#b0503f}
+.booking.cancelled .info,.booking.expired .info{opacity:.55}
 .booking .acts{display:flex;flex-direction:column;gap:7px;flex:none}
 .booking .acts .btn{padding:8px 15px;font-size:13.5px;border-radius:13px;min-width:0}
-@media(max-width:560px){.bk-form{grid-template-columns:1fr}.bk{padding:16px}.cal-day{font-size:14px;border-radius:11px}}
+.bk-tools{display:flex;flex-direction:column;gap:10px;margin-bottom:8px}
+.bk-tools input{width:100%;padding:12px 16px;border-radius:15px;color:var(--ink);font-family:inherit;font-size:15px;outline:none;background:var(--glass-bg);border:1px solid var(--glass-border)}
+.bk-filters{display:flex;gap:7px;flex-wrap:wrap}
+.bk-filters button{padding:6px 15px;border-radius:99px;font-size:13px;font-weight:600;color:var(--muted);background:var(--glass-bg);border:1px solid var(--glass-line);transition:all .3s var(--spring)}
+.bk-filters button.on{background:var(--teal);color:#fff;border-color:transparent}
+.hjz-toast{position:fixed;bottom:108px;inset-inline:0;margin:0 auto;width:fit-content;max-width:calc(100vw - 32px);z-index:200;padding:12px 20px;border-radius:99px;font-size:14px;font-weight:600;text-align:center;animation:toastIn .5s var(--spring) both;pointer-events:none}
+@keyframes toastIn{from{opacity:0;transform:translateY(18px) scale(.95)}to{opacity:1;transform:none}}
+.hjz-toast.out{transition:all .4s var(--ease);opacity:0;transform:translateY(12px)}
+@media(max-width:560px){.bk-form{grid-template-columns:1fr}.bk{padding:16px}.cal-day{font-size:14px;border-radius:11px}.pay-methods{grid-template-columns:1fr 1fr}}
+@media(prefers-reduced-motion:reduce){.bk-panel.on,.bk-done,.hjz-toast{animation:none}}
 </style>
 </head>
 <body>
@@ -201,7 +238,7 @@ html.nav-anim .glass,html.nav-anim .glass-strong{-webkit-backdrop-filter:blur(14
 </div>
 <div class="panel glass" style="--d:90ms">
 <h3>حجوزاتي</h3>
-<p class="sub">حجوزاتك المؤكدة من هذا الجهاز، محفوظة محلياً في متصفحك. الإلغاء يحرر اليوم في التقويم.</p>
+<p class="sub">حجوزاتك من هذا الجهاز، محفوظة محلياً في متصفحك. الإلغاء يحرر اليوم في التقويم.</p>
 <div id="bookings"></div>
 </div>
 </section>
@@ -383,10 +420,13 @@ parallax();
 </script>
 
 <script id="hjz-booking-system-js">
-/* نظام حجز احجز — حجوزات محلية على جهاز المستخدم (قابلة للنقل لخادم لاحقاً بنفس البنية) */
+/* نظام حجز احجز المتطور — حجوزات محلية على جهاز المستخدم (بنية قابلة للنقل لخادم لاحقاً) */
+/* إعدادات بوابة الدفع: الوضع التجريبي الآن. عند تفعيل ميسر لاحقاً يوضع المفتاح العام هنا ويُبدَّل mode إلى live عبر خادم. */
+window.HJZ_PAYMENT_CONFIG={mode:'test',provider:'moyasar',publishableKey:''};
 (function(){
 "use strict";
 var BK2_KEY='hjz-bookings-v2';
+var HOLD_MS=5*60*1000;
 var MONTHS=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 var DOW=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
 /* أسعار معروفة فقط من ردود الأماكن/السعر المنشور — اليوم: 0 أحد .. 6 سبت */
@@ -401,27 +441,59 @@ var PRICING={
  'قاعة وسم':{options:[['قسم واحد بدون خدمات',7000],['القسمان مع الخدمات',14000]],day:function(d,opt){return opt;}},
  'استراحة الراقية':{options:[['قسم الرجال',2000],['قسم النساء',1500]],day:function(d,opt){return (d>=0&&d<=3)?1500:opt;}}
 };
+/* عربون/تأمين معروف من ردود الأماكن فقط */
+var DEPOSITS={'ملعب واستراحة الواحة':['عربون',500],'استراحة الراقية':['عربون',500],'شاليه مكان':['تأمين',200]};
+var PAY_METHODS=[['mada','مدى','بطاقة مدى التجريبية'],['applepay','Apple Pay','محاكاة'],['stcpay','STC Pay','محاكاة'],['card','بطاقة ائتمانية','فيزا / ماستركارد تجريبية']];
+var TEST_CARD_OK='4111111111111111', TEST_CARD_FAIL='4000000000000002';
+
 function load(){try{var v=JSON.parse(localStorage.getItem(BK2_KEY));return Array.isArray(v)?v:[];}catch(e){return[];}}
 function store(list){try{localStorage.setItem(BK2_KEY,JSON.stringify(list));}catch(e){}}
+function cleanup(){
+ var now=Date.now(),list=load(),changed=false;
+ list.forEach(function(b){if(b.status==='hold'&&b.holdExpiresAt&&b.holdExpiresAt<now){b.status='expired';changed=true;}});
+ if(changed)store(list);
+ return list;
+}
 function iso(dt){return dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')+'-'+String(dt.getDate()).padStart(2,'0');}
 function parseISO(x){var a=x.split('-');return new Date(+a[0],+a[1]-1,+a[2]);}
 function fmtDate(x){var d=parseISO(x);return DOW[d.getDay()]+' '+arNum(d.getDate())+' '+MONTHS[d.getMonth()]+' '+arNum(d.getFullYear());}
 function money(n){return arNum(n.toLocaleString('en-US'))+' ر.س';}
-function bookedSet(placeName){
+function rangeDays(a,b){var out=[],d=parseISO(a),end=parseISO(b);while(d<=end){out.push(new Date(d));d.setDate(d.getDate()+1);}return out;}
+function bookedSet(placeName,excludeId){
  var set={};
- load().forEach(function(b){
-  if(b.placeName!==placeName||b.status!=='confirmed')return;
-  var d=parseISO(b.start),end=parseISO(b.end);
-  while(d<=end){set[iso(d)]=1;d.setDate(d.getDate()+1);}
+ cleanup().forEach(function(b){
+  if(b.placeName!==placeName||b.id===excludeId)return;
+  if(b.status!=='confirmed'&&b.status!=='hold')return;
+  rangeDays(b.start,b.end).forEach(function(d){set[iso(d)]=1;});
  });
  return set;
 }
-function rangeDays(a,b){var out=[],d=parseISO(a),end=parseISO(b);while(d<=end){out.push(new Date(d));d.setDate(d.getDate()+1);}return out;}
-function quote(place,start,end,optVal){
- var rule=PRICING[place.name]; if(!rule)return null;
- var days=rangeDays(start,end),total=0;
- for(var i=0;i<days.length;i++){var v=rule.day(days[i].getDay(),optVal);if(v==null)return null;total+=v;}
- return {total:total,from:!!rule.from,days:days.length};
+function dayType(d){return d===4?'خميس':d===5?'جمعة':d===6?'سبت':(d===0?'أحد':'وسط أسبوع');}
+function quoteDetailed(place,start,end,optVal){
+ var rule=PRICING[place.name];
+ var lines=rangeDays(start,end).map(function(dt){
+  var v=rule?rule.day(dt.getDay(),optVal):null;
+  return {date:iso(dt),dow:dt.getDay(),amount:v};
+ });
+ var known=lines.every(function(l){return l.amount!=null;});
+ var total=known?lines.reduce(function(s,l){return s+l.amount;},0):null;
+ var dep=DEPOSITS[place.name]||null;
+ return {lines:lines,total:total,from:!!(rule&&rule.from),days:lines.length,
+  deposit:dep?{label:dep[0],amount:dep[1]}:null,
+  payNow:total==null?null:(dep?Math.min(dep[1],total):total)};
+}
+function decideTestPayment(method,cardNumber){
+ if(method==='applepay'||method==='stcpay')return 'success';
+ var n=String(cardNumber||'').replace(/\D/g,'');
+ if(n===TEST_CARD_OK)return 'success';
+ if(n===TEST_CARD_FAIL)return 'failed';
+ return 'invalid';
+}
+function notify(text){
+ var t=document.createElement('div');
+ t.className='hjz-toast glass-strong';t.setAttribute('role','status');t.textContent=text;
+ document.body.appendChild(t);
+ setTimeout(function(){t.classList.add('out');setTimeout(function(){t.remove();},450);},3600);
 }
 function waMsg(b){
  var lines=['السلام عليكم ورحمة الله وبركاته، حجزت عندكم في '+b.placeName+' عبر موقع احجز.',
@@ -436,153 +508,323 @@ function waMsg(b){
  lines.push('أبغى أثبّت الحجز معكم، وش المطلوب؟');
  return lines.join('\n');
 }
+function icsBlob(b){
+ function d(x){return x.replace(/-/g,'');}
+ var endNext=parseISO(b.end);endNext.setDate(endNext.getDate()+1);
+ var ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//hjz//booking//AR','BEGIN:VEVENT',
+ 'UID:'+b.id+'@hjz','DTSTAMP:'+new Date().toISOString().replace(/[-:]/g,'').split('.')[0]+'Z',
+ 'DTSTART;VALUE=DATE:'+d(b.start),'DTEND;VALUE=DATE:'+d(iso(endNext)),
+ 'SUMMARY:حجز '+b.placeName+' — '+b.id,
+ 'DESCRIPTION:رقم الحجز '+b.id+' · '+b.guests+' شخص'+(b.total!=null?' · '+b.total+' ر.س':''),
+ 'END:VEVENT','END:VCALENDAR'].join('\r\n');
+ return new Blob([ics],{type:'text/calendar;charset=utf-8'});
+}
+
+var holdTimer=null;
 window.initBooking=function(place,placeIndex){
  var box=document.getElementById('bookingBox'); if(!box)return;
+ if(holdTimer){clearInterval(holdTimer);holdTimer=null;}
  var rule=PRICING[place.name];
  var now=new Date(); now.setHours(0,0,0,0);
  var viewY=now.getFullYear(),viewM=now.getMonth();
- var selStart=null,selEnd=null;
+ var selStart=null,selEnd=null,step=1,holdId=null,payMethod='mada',paying=false;
  var pf={}; try{pf=JSON.parse(localStorage.getItem('hjz-profile'))||{};}catch(e){}
  var optHtml='';
  if(rule&&rule.options){
   optHtml='<div class="field full"><label for="bkOpt">الخيار</label><select id="bkOpt" class="glass">'+
    rule.options.map(function(o){return '<option value="'+o[1]+'">'+esc(o[0])+' — '+money(o[1])+'</option>';}).join('')+'</select></div>';
  }
- box.innerHTML='<div class="bk glass"><h3>احجز موعدك</h3>'+
-  '<p class="sub">اختر يوماً واحداً أو يوم بداية ونهاية من التقويم. حجوزاتك محفوظة على هذا الجهاز، وبعد التأكيد ترسل التفاصيل للمكان عبر واتساب لتثبيت الحجز معهم.</p>'+
+ box.innerHTML='<div class="bk glass"><h3 tabindex="-1" id="bkTitle">احجز موعدك</h3>'+
+  '<p class="sub">حجوزاتك محفوظة على هذا الجهاز، وبعد التأكيد ترسل التفاصيل للمكان عبر واتساب لتثبيت الحجز معهم.</p>'+
+  '<div class="bk-steps" role="list" aria-label="خطوات الحجز">'+
+  ['التاريخ','بيانات الضيف','الدفع التجريبي','التأكيد'].map(function(s,i){return '<div class="bk-step-dot" data-dot="'+(i+1)+'" role="listitem">'+s+'</div>';}).join('')+'</div>'+
+
+  '<div class="bk-panel" data-panel="1">'+
   '<div class="cal-head"><button class="cal-nav glass" id="calPrev" aria-label="الشهر السابق">›</button><b id="calTitle"></b><button class="cal-nav glass" id="calNext" aria-label="الشهر التالي">‹</button></div>'+
-  '<div class="cal-grid" id="calGrid"></div>'+
+  '<div class="cal-grid" id="calGrid" role="group" aria-label="تقويم التوفر"></div>'+
   '<div class="cal-legend"><span><i style="background:var(--glass-bg)"></i>متاح</span><span><i style="background:rgba(190,80,70,.25)"></i>محجوز</span><span><i style="background:var(--teal)"></i>اختيارك</span></div>'+
-  '<div class="bk-summary glass" id="bkSummary">اختر التاريخ من التقويم أولاً.</div>'+
-  '<div class="bk-form">'+optHtml+
-  '<div class="field"><label for="bkName">الاسم</label><input class="glass" id="bkName" type="text" placeholder="اسمك" autocomplete="name" value="'+esc(pf.name||'')+'"></div>'+
-  '<div class="field"><label for="bkPhone">رقم الجوال</label><input class="glass" id="bkPhone" type="tel" placeholder="05xxxxxxxx" autocomplete="tel" dir="ltr" style="text-align:right" value="'+esc(pf.phone||'')+'"></div>'+
+  '<div class="bk-form" style="margin-top:12px">'+optHtml+'</div>'+
+  '<div class="bk-summary glass" id="bkSummary">اختر يوماً واحداً أو يوم بداية ونهاية من التقويم.</div>'+
+  '<div class="bk-nav"><button class="btn primary" id="toStep2">التالي: بيانات الضيف</button></div></div>'+
+
+  '<div class="bk-panel" data-panel="2"><div class="bk-form">'+
+  '<div class="field"><label for="bkName">الاسم الكامل</label><input class="glass" id="bkName" type="text" placeholder="اسمك" autocomplete="name" value="'+esc(pf.name||'')+'"><div class="hint">يثبت الحجز بهذا الاسم.</div></div>'+
+  '<div class="field"><label for="bkPhone">رقم الجوال</label><input class="glass" id="bkPhone" type="tel" placeholder="05xxxxxxxx" autocomplete="tel" dir="ltr" style="text-align:right" value="'+esc(pf.phone||'')+'"><div class="hint">للتواصل بشأن الحجز.</div></div>'+
   '<div class="field"><label for="bkGuests">عدد الأشخاص</label><input class="glass" id="bkGuests" type="number" min="1" max="1000" value="10"></div>'+
-  '<div class="field"><label for="bkNotes">ملاحظات (اختياري)</label><input class="glass" id="bkNotes" type="text" placeholder="أي طلب خاص؟"></div>'+
-  '</div>'+
-  '<button class="btn primary" id="bkConfirm" style="width:100%">تأكيد الحجز</button>'+
-  '<p class="bk-msg" id="bkMsg"></p><div id="bkDone"></div></div>';
+  '<div class="field"><label for="bkNotes">ملاحظات (اختياري)</label><input class="glass" id="bkNotes" type="text" maxlength="200" placeholder="أي طلب خاص؟"></div>'+
+  '</div><div class="bk-summary glass" id="bkSummary2"></div>'+
+  '<div class="bk-nav"><button class="btn glass" id="backStep1">رجوع</button><button class="btn primary" id="toStep3">التالي: الدفع التجريبي</button></div></div>'+
+
+  '<div class="bk-panel" data-panel="3">'+
+  '<div class="test-banner">🧪 وضع تجريبي — لا يتم خصم مبلغ حقيقي، ولا تدخل بيانات بطاقتك الحقيقية أبداً.</div>'+
+  '<div class="hold-bar glass"><span>⏳ موعدك محجوز مؤقتاً أثناء إكمال الدفع</span><span class="t" id="holdClock">5:00</span></div>'+
+  '<div class="bk-summary glass" id="bkSummary3"></div>'+
+  '<div id="payArea"><div class="pay-methods" role="radiogroup" aria-label="وسيلة الدفع التجريبية">'+
+  PAY_METHODS.map(function(m){return '<button class="pay-method'+(m[0]==='mada'?' on':'')+'" data-method="'+m[0]+'" role="radio" aria-checked="'+(m[0]==='mada')+'">'+m[1]+'<small>'+m[2]+'</small></button>';}).join('')+'</div>'+
+  '<div class="bk-form" id="cardFields">'+
+  '<div class="field full"><label for="payCard">رقم البطاقة التجريبية</label><input class="glass" id="payCard" type="text" inputmode="numeric" dir="ltr" style="text-align:left" value="4111 1111 1111 1111" autocomplete="off"><div class="hint">للنجاح: 4111 1111 1111 1111 · لمحاكاة الفشل: 4000 0000 0000 0002 — لا تُحفظ هذه البيانات.</div></div>'+
+  '<div class="field"><label for="payExp">الانتهاء</label><input class="glass" id="payExp" type="text" dir="ltr" style="text-align:left" value="12/30" maxlength="5" autocomplete="off"></div>'+
+  '<div class="field"><label for="payCvc">CVC</label><input class="glass" id="payCvc" type="text" inputmode="numeric" dir="ltr" style="text-align:left" value="123" maxlength="4" autocomplete="off"></div>'+
+  '</div></div>'+
+  '<div class="bk-nav"><button class="btn glass" id="backStep2">رجوع وإلغاء الحجز المؤقت</button><button class="btn primary" id="payBtn">ادفع تجريبياً</button></div>'+
+  '<div style="text-align:center;margin-top:10px"><button id="payFailSim" style="color:var(--muted);font-size:13px;text-decoration:underline">محاكاة عملية دفع فاشلة</button></div></div>'+
+
+  '<div class="bk-panel" data-panel="4"><div id="bkDone"></div></div>'+
+  '<p class="bk-msg" id="bkMsg" role="alert"></p></div>';
+
  var grid=box.querySelector('#calGrid'),title=box.querySelector('#calTitle'),
-     prev=box.querySelector('#calPrev'),next=box.querySelector('#calNext'),
-     summary=box.querySelector('#bkSummary'),msg=box.querySelector('#bkMsg');
+     prev=box.querySelector('#calPrev'),next=box.querySelector('#calNext'),msg=box.querySelector('#bkMsg');
  function optVal(){var el=box.querySelector('#bkOpt');return el?Number(el.value):null;}
  function optLabel(){var el=box.querySelector('#bkOpt');return el?el.options[el.selectedIndex].text.split(' — ')[0]:null;}
  function setMsg(t,err){msg.textContent=t||'';msg.className='bk-msg'+(err?' err':'');}
- function renderSummary(){
-  if(!selStart){summary.innerHTML='اختر التاريخ من التقويم أولاً.';return;}
-  var end=selEnd||selStart, days=rangeDays(selStart,end).length;
-  var q=quote(place,selStart,end,optVal());
-  var html='📅 '+fmtDate(selStart)+(end!==selStart?' إلى '+fmtDate(end):'')+' · '+arNum(days)+(days===1?' يوم':' أيام')+'<br>';
-  if(q)html+='<span class="total">'+(q.from?'يبدأ من ':'الإجمالي: ')+money(q.total)+'</span>'+(q.from?' <span style="color:var(--muted)">(سعر ابتدائي، يؤكد النهائي مع المكان)</span>':'');
-  else html+='<span class="total">يؤكد السعر مع المكان</span>';
-  summary.innerHTML=html;
+ function currentQuote(){return selStart?quoteDetailed(place,selStart,selEnd||selStart,optVal()):null;}
+ function summaryHtml(q){
+  if(!q)return 'اختر يوماً واحداً أو يوم بداية ونهاية من التقويم.';
+  var end=selEnd||selStart;
+  var html='📅 '+fmtDate(selStart)+(end!==selStart?' إلى '+fmtDate(end):'')+' · '+arNum(q.days)+(q.days===1?' يوم':' أيام');
+  html+=q.lines.map(function(l){
+   return '<div class="bk-line"><span>'+DOW[l.dow]+' '+arNum(parseISO(l.date).getDate())+' '+MONTHS[parseISO(l.date).getMonth()]+' ('+dayType(l.dow)+')</span><b>'+(l.amount!=null?money(l.amount):'يؤكد مع المكان')+'</b></div>';
+  }).join('');
+  if(q.total!=null){
+   html+='<div class="bk-line"><span>'+(q.from?'المجموع يبدأ من':'المجموع')+'</span><span class="total">'+money(q.total)+'</span></div>';
+   if(q.deposit)html+='<div class="bk-line"><span>'+q.deposit.label+' يُدفع الآن</span><b>'+money(q.payNow)+'</b></div><div class="bk-line"><span>الباقي عند المكان</span><b>'+money(q.total-q.payNow)+'</b></div>';
+  }else html+='<div class="bk-line"><span>السعر</span><span class="total">يؤكد السعر مع المكان</span></div>';
+  return html;
+ }
+ function renderSummaries(){
+  var h=summaryHtml(currentQuote());
+  ['#bkSummary','#bkSummary2','#bkSummary3'].forEach(function(sel){var el=box.querySelector(sel);if(el)el.innerHTML=h;});
  }
  function renderCal(){
   title.textContent=MONTHS[viewM]+' '+arNum(viewY);
-  var first=new Date(viewY,viewM,1), dim=new Date(viewY,viewM+1,0).getDate();
-  var booked=bookedSet(place.name), todayIso=iso(now);
+  var first=new Date(viewY,viewM,1),dim=new Date(viewY,viewM+1,0).getDate();
+  var booked=bookedSet(place.name,holdId),todayIso=iso(now);
   var html=DOW.map(function(d){return '<div class="cal-dow">'+d+'</div>';}).join('');
   for(var i=0;i<first.getDay();i++)html+='<div></div>';
   for(var d=1;d<=dim;d++){
-   var dt=new Date(viewY,viewM,d), key=iso(dt);
-   var isPast=dt<now, isBooked=!!booked[key];
+   var dt=new Date(viewY,viewM,d),key=iso(dt);
+   var isPast=dt<now,isBooked=!!booked[key];
    var cls='cal-day'+(key===todayIso?' today':'')+(isBooked?' booked':'');
    if(selStart&&key>=selStart&&key<=(selEnd||selStart))cls+=(key===selStart||key===selEnd)?' sel':' in-range';
-   var priceTag='';
-   if(rule&&!isPast&&!isBooked){var v=rule.day(dt.getDay(),optVal());if(v!=null)priceTag='<small>'+arNum(v)+'</small>';}
-   html+='<button class="'+cls+'" data-day="'+key+'"'+((isPast||isBooked)?' disabled':'')+' aria-label="'+fmtDate(key)+(isBooked?' محجوز':'')+'">'+arNum(d)+(isBooked?'<small>محجوز</small>':priceTag)+'</button>';
+   var tag='';
+   if(rule&&!isPast&&!isBooked){var v=rule.day(dt.getDay(),optVal());if(v!=null)tag='<small>'+arNum(v)+'</small>';}
+   html+='<button class="'+cls+'" data-day="'+key+'"'+((isPast||isBooked)?' disabled':'')+' aria-label="'+fmtDate(key)+(isBooked?' محجوز':' متاح')+'">'+arNum(d)+(isBooked?'<small>محجوز</small>':tag)+'</button>';
   }
   grid.innerHTML=html;
-  var minY=now.getFullYear(),minM=now.getMonth();
-  prev.disabled=(viewY===minY&&viewM===minM);
-  var max=new Date(minY,minM+12,1);
-  next.disabled=(new Date(viewY,viewM,1)>=max);
-  renderSummary();
+  prev.disabled=(viewY===now.getFullYear()&&viewM===now.getMonth());
+  next.disabled=(new Date(viewY,viewM,1)>=new Date(now.getFullYear(),now.getMonth()+12,1));
+  renderSummaries();
  }
+ function goStep(n){
+  step=n;setMsg('');
+  box.querySelectorAll('.bk-panel').forEach(function(p){p.classList.toggle('on',+p.dataset.panel===n);});
+  box.querySelectorAll('.bk-step-dot').forEach(function(d){
+   var i=+d.dataset.dot;d.classList.toggle('on',i===n);d.classList.toggle('done',i<n);
+  });
+  renderSummaries();
+  var t=box.querySelector('#bkTitle');if(t)t.focus({preventScroll:true});
+  box.scrollIntoView({behavior:reduced()?'auto':'smooth',block:'start'});
+ }
+ function guestData(){
+  return {name:box.querySelector('#bkName').value.trim(),
+   phone:box.querySelector('#bkPhone').value.replace(/[\s-]/g,''),
+   guests:parseInt(box.querySelector('#bkGuests').value,10),
+   notes:box.querySelector('#bkNotes').value.trim()};
+ }
+ function validateGuest(){
+  var g=guestData(),ok=true;
+  function mark(sel,bad){var el=box.querySelector(sel);el.classList.toggle('invalid',bad);if(bad&&ok){el.focus();}if(bad)ok=false;}
+  mark('#bkName',g.name.length<2);
+  mark('#bkPhone',!/^(\+?966|0)?5\d{8}$/.test(g.phone));
+  mark('#bkGuests',!g.guests||g.guests<1||g.guests>1000);
+  if(!ok)setMsg('راجع الحقول المحددة: الاسم، وجوال يبدأ بـ05، وعدد أشخاص صحيح.',true);
+  return ok?g:null;
+ }
+ function releaseHold(status){
+  if(holdTimer){clearInterval(holdTimer);holdTimer=null;}
+  if(!holdId)return;
+  var list=load();
+  list.forEach(function(b){if(b.id===holdId&&b.status==='hold')b.status=status||'expired';});
+  store(list);holdId=null;renderBookings();
+ }
+ function startHold(g,q){
+  var end=selEnd||selStart,booked=bookedSet(place.name);
+  if(rangeDays(selStart,end).some(function(d){return booked[iso(d)];}))return null;
+  var b={id:'HJZ-'+Date.now().toString(36).toUpperCase().slice(-6),
+   placeIndex:placeIndex,placeName:place.name,start:selStart,end:end,days:q.days,
+   guests:g.guests,name:g.name,phone:g.phone,notes:g.notes,option:optLabel(),
+   total:q.total,priceFrom:q.from,deposit:q.deposit?q.payNow:null,
+   status:'hold',holdExpiresAt:Date.now()+HOLD_MS,
+   payment:{mode:'test',method:null,status:'pending',amount:q.payNow},
+   createdAt:new Date().toISOString()};
+  var list=load();list.unshift(b);store(list);holdId=b.id;
+  try{localStorage.setItem('hjz-profile',JSON.stringify({name:g.name,phone:g.phone}));}catch(e){}
+  var clock=box.querySelector('#holdClock');
+  if(holdTimer)clearInterval(holdTimer);
+  holdTimer=setInterval(function(){
+   var left=b.holdExpiresAt-Date.now();
+   if(left<=0){
+    releaseHold('expired');renderCal();goStep(1);
+    setMsg('انتهى وقت الحجز المؤقت وتحرر اليوم. اختر موعدك من جديد.',true);
+    notify('انتهى الحجز المؤقت وتحرر اليوم');
+    return;
+   }
+   var s=Math.ceil(left/1000);
+   if(clock)clock.textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+  },500);
+  return b;
+ }
+ function finishBooking(paidMethod){
+  var list=load(),b=null;
+  list.forEach(function(x){if(x.id===holdId){x.status='confirmed';x.holdExpiresAt=null;
+   x.payment={mode:'test',method:paidMethod,status:paidMethod?'paid-test':'no-payment',amount:x.payment?x.payment.amount:null};b=x;}});
+  store(list);
+  if(holdTimer){clearInterval(holdTimer);holdTimer=null;}
+  holdId=null;renderBookings();buzz(18);
+  var wa=place.phone?'<a class="btn primary" style="width:100%;margin-top:12px" target="_blank" rel="noopener" href="https://wa.me/'+place.phone.replace(/\D/g,'')+'?text='+encodeURIComponent(waMsg(b))+'">إرسال تفاصيل الحجز للمكان عبر واتساب</a>':'';
+  box.querySelector('#bkDone').innerHTML='<div class="bk-done glass"><div style="font-size:34px">✅</div><div>تم تأكيد حجزك</div><div class="code">'+b.id+'</div>'+
+   '<div>'+esc(place.name)+'<br>'+fmtDate(b.start)+(b.end!==b.start?' إلى '+fmtDate(b.end):'')+' · '+arNum(b.guests)+' شخص<br>'+
+   (b.total!=null?(b.priceFrom?'المبلغ يبدأ من ':'الإجمالي: ')+money(b.total):'السعر يؤكد مع المكان')+
+   (paidMethod?'<br><span style="color:var(--muted)">دُفع تجريبياً '+money(b.payment.amount)+' عبر '+esc(paidMethod)+' — لم يُخصم مبلغ حقيقي.</span>':'')+'</div>'+
+   '<p class="sub" style="margin-top:8px">حجزك ظاهر في تبويب «حسابي». أرسل التفاصيل للمكان عبر واتساب لتثبيته معهم.</p>'+wa+
+   '<div class="bk-nav"><button class="btn glass" id="icsBtn">📅 إضافة للتقويم (ICS)</button><button class="btn glass" id="againBtn">حجز جديد</button></div></div>';
+  goStep(4);notify('تم تأكيد حجزك '+b.id);
+  box.querySelector('#icsBtn').addEventListener('click',function(){
+   var a=document.createElement('a');a.href=URL.createObjectURL(icsBlob(b));a.download='hjz-'+b.id+'.ics';a.click();
+   setTimeout(function(){URL.revokeObjectURL(a.href);},2000);
+  });
+  box.querySelector('#againBtn').addEventListener('click',function(){selStart=null;selEnd=null;renderCal();goStep(1);});
+ }
+ function attemptPayment(forceFail){
+  if(paying||!holdId)return;
+  var q=currentQuote();
+  if(q.total==null){finishBooking(null);return;}
+  var result=forceFail?'failed':decideTestPayment(payMethod,box.querySelector('#payCard').value);
+  if(result==='invalid'){setMsg('استخدم رقم البطاقة التجريبية الموضح، ولا تدخل بيانات حقيقية.',true);return;}
+  if((payMethod==='mada'||payMethod==='card')&&!forceFail){
+   if(!/^\d{2}\/\d{2}$/.test(box.querySelector('#payExp').value.trim())){setMsg('صيغة الانتهاء MM/YY، مثال 12/30.',true);return;}
+   if(!/^\d{3,4}$/.test(box.querySelector('#payCvc').value.trim())){setMsg('رمز CVC التجريبي ٣ أرقام.',true);return;}
+  }
+  paying=true;setMsg('');
+  var btn=box.querySelector('#payBtn');
+  btn.disabled=true;btn.innerHTML='<span class="spin"></span>جارٍ معالجة الدفع التجريبي…';
+  setTimeout(function(){
+   paying=false;btn.disabled=false;updatePayBtn();
+   if(result==='success'){finishBooking(PAY_METHODS.filter(function(m){return m[0]===payMethod;})[0][1]);}
+   else{setMsg('فشلت عملية الدفع التجريبية. موعدك ما زال محجوزاً مؤقتاً، جرّب مرة ثانية أو غيّر الوسيلة.',true);buzz(40);notify('فشل الدفع التجريبي — الحجز المؤقت ما زال سارياً');}
+  },1100);
+ }
+ function updatePayBtn(){
+  var q=currentQuote(),btn=box.querySelector('#payBtn');
+  if(!q||q.total==null){btn.textContent='إتمام الحجز بدون دفع (السعر يؤكد مع المكان)';}
+  else btn.textContent='ادفع تجريبياً '+money(q.payNow)+(q.deposit?' ('+q.deposit.label+')':'');
+  box.querySelector('#payArea').style.display=(q&&q.total==null)?'none':'';
+  box.querySelector('#payFailSim').style.display=(q&&q.total==null)?'none':'';
+ }
+
  prev.addEventListener('click',function(){viewM--;if(viewM<0){viewM=11;viewY--;}buzz(6);renderCal();});
  next.addEventListener('click',function(){viewM++;if(viewM>11){viewM=0;viewY++;}buzz(6);renderCal();});
  grid.addEventListener('click',function(e){
-  var btn=e.target.closest('[data-day]'); if(!btn||btn.disabled)return;
-  var key=btn.dataset.day; setMsg('');
+  var btn=e.target.closest('[data-day]');if(!btn||btn.disabled)return;
+  var key=btn.dataset.day;setMsg('');
   if(!selStart||(selStart&&selEnd)){selStart=key;selEnd=null;}
   else if(key<selStart){selStart=key;selEnd=null;}
   else{
-   var booked=bookedSet(place.name),bad=rangeDays(selStart,key).some(function(d){return booked[iso(d)];});
-   if(bad){setMsg('فيه يوم محجوز داخل الفترة المختارة، اختر فترة ثانية.',true);buzz(30);return;}
+   var booked=bookedSet(place.name,holdId);
+   if(rangeDays(selStart,key).some(function(d){return booked[iso(d)];})){
+    setMsg('فيه يوم محجوز داخل الفترة المختارة، اختر فترة ثانية.',true);buzz(30);return;
+   }
    selEnd=key;
   }
-  buzz(8); renderCal();
+  buzz(8);renderCal();
  });
- var optEl=box.querySelector('#bkOpt'); if(optEl)optEl.addEventListener('change',renderCal);
- box.querySelector('#bkConfirm').addEventListener('click',function(){
-  setMsg('');
+ var optEl=box.querySelector('#bkOpt');if(optEl)optEl.addEventListener('change',renderCal);
+ box.querySelector('#toStep2').addEventListener('click',function(){
   if(!selStart){setMsg('اختر تاريخ الحجز من التقويم أولاً.',true);return;}
-  var name=box.querySelector('#bkName').value.trim();
-  var phone=box.querySelector('#bkPhone').value.replace(/[\s-]/g,'');
-  var guests=parseInt(box.querySelector('#bkGuests').value,10);
-  var notes=box.querySelector('#bkNotes').value.trim();
-  if(name.length<2){setMsg('اكتب الاسم عشان يثبت الحجز باسمك.',true);return;}
-  if(!/^(\+?966|0)?5\d{8}$/.test(phone)){setMsg('تأكد من رقم الجوال، مثال: 05xxxxxxxx',true);return;}
-  if(!guests||guests<1){setMsg('حدد عدد الأشخاص.',true);return;}
-  var end=selEnd||selStart, booked=bookedSet(place.name);
-  if(rangeDays(selStart,end).some(function(d){return booked[iso(d)];})){
-   setMsg('هذا اليوم صار محجوزاً، اختر يوماً ثانياً.',true);renderCal();return;
-  }
-  var q=quote(place,selStart,end,optVal());
-  var b={id:'HJZ-'+Date.now().toString(36).toUpperCase().slice(-6),
-   placeIndex:placeIndex,placeName:place.name,start:selStart,end:end,
-   days:rangeDays(selStart,end).length,guests:guests,name:name,phone:phone,notes:notes,
-   option:optLabel(),total:q?q.total:null,priceFrom:q?q.from:false,
-   status:'confirmed',createdAt:new Date().toISOString()};
-  var list=load(); list.unshift(b); store(list);
-  try{localStorage.setItem('hjz-profile',JSON.stringify({name:name,phone:phone}));}catch(e){}
-  renderBookings(); buzz(18);
-  var wa='';
-  if(place.phone){
-   wa='<a class="btn primary" style="width:100%;margin-top:12px" target="_blank" rel="noopener" href="https://wa.me/'+place.phone.replace(/\D/g,'')+'?text='+encodeURIComponent(waMsg(b))+'">إرسال تفاصيل الحجز للمكان عبر واتساب</a>';
-  }
-  box.querySelector('#bkDone').innerHTML='<div class="bk-done glass"><div>✅ تم تأكيد حجزك</div><div class="code">'+b.id+'</div>'+
-   '<div>'+esc(place.name)+'<br>'+fmtDate(b.start)+(b.end!==b.start?' إلى '+fmtDate(b.end):'')+'<br>'+
-   (b.total!=null?(b.priceFrom?'المبلغ يبدأ من ':'الإجمالي: ')+money(b.total):'السعر يؤكد مع المكان')+'</div>'+
-   '<p class="sub" style="margin-top:8px">حجزك ظاهر في تبويب «حسابي»، وتقدر تلغيه من هناك. أرسل التفاصيل للمكان عبر واتساب لتثبيته معهم.</p>'+wa+'</div>';
-  selStart=null;selEnd=null;renderCal();
-  box.querySelector('#bkDone').scrollIntoView({behavior:reduced()?'auto':'smooth',block:'center'});
+  buzz(8);goStep(2);
  });
- renderCal();
+ box.querySelector('#backStep1').addEventListener('click',function(){goStep(1);});
+ box.querySelector('#toStep3').addEventListener('click',function(){
+  var g=validateGuest();if(!g)return;
+  var b=startHold(g,currentQuote());
+  if(!b){setMsg('هذا اليوم صار محجوزاً، اختر يوماً ثانياً.',true);renderCal();goStep(1);return;}
+  updatePayBtn();buzz(10);goStep(3);
+  notify('حجزنا موعدك مؤقتاً ٥ دقائق لإكمال الدفع التجريبي');
+ });
+ box.querySelector('#backStep2').addEventListener('click',function(){
+  releaseHold('expired');renderCal();goStep(2);
+  notify('أُلغي الحجز المؤقت وتحرر اليوم');
+ });
+ box.querySelectorAll('.pay-method').forEach(function(el){
+  el.addEventListener('click',function(){
+   payMethod=el.dataset.method;
+   box.querySelectorAll('.pay-method').forEach(function(x){x.classList.toggle('on',x===el);x.setAttribute('aria-checked',x===el);});
+   box.querySelector('#cardFields').style.display=(payMethod==='mada'||payMethod==='card')?'':'none';
+   buzz(6);
+  });
+ });
+ box.querySelector('#payBtn').addEventListener('click',function(){attemptPayment(false);});
+ box.querySelector('#payFailSim').addEventListener('click',function(){attemptPayment(true);});
+ renderCal();goStep(1);
 };
-/* حجوزاتي في حسابي */
+
+/* حجوزاتي في حسابي: بحث وفلترة وإدارة */
+var bkFilter='all',bkQuery='';
+var STATUS_AR={confirmed:'مؤكد',cancelled:'ملغي',expired:'منتهي',hold:'حجز مؤقت'};
 window.renderBookings=function(){
- var el=document.getElementById('bookings'); if(!el)return;
- var list=load();
- var legacy=[]; try{legacy=JSON.parse(localStorage.getItem('hjz-bookings'))||[];}catch(e){}
- if(!list.length&&!legacy.length){
-  el.innerHTML='<p class="sub" style="margin:0">لا توجد حجوزات بعد. اختر مكاناً وحدد موعدك من تقويم الحجز في صفحته.</p>';return;
+ var el=document.getElementById('bookings');if(!el)return;
+ if(!el.querySelector('.bk-tools')){
+  el.innerHTML='<div class="bk-tools"><input id="bkSearch" type="search" placeholder="ابحث برقم الحجز أو اسم المكان…" aria-label="بحث في الحجوزات">'+
+  '<div class="bk-filters" role="group" aria-label="فلترة الحجوزات">'+
+  [['all','الكل'],['confirmed','مؤكد'],['cancelled','ملغي'],['expired','منتهي']].map(function(f){
+   return '<button data-bk-filter="'+f[0]+'" class="'+(f[0]==='all'?'on':'')+'">'+f[1]+'</button>';}).join('')+'</div></div><div id="bkList"></div>';
+  el.querySelector('#bkSearch').addEventListener('input',function(e){bkQuery=e.target.value.trim();renderBookings();});
+  el.querySelectorAll('[data-bk-filter]').forEach(function(btn){
+   btn.addEventListener('click',function(){
+    bkFilter=btn.dataset.bkFilter;
+    el.querySelectorAll('[data-bk-filter]').forEach(function(x){x.classList.toggle('on',x===btn);});
+    renderBookings();
+   });
+  });
  }
- var html=list.map(function(b,i){
-  var cancelled=b.status==='cancelled';
+ var list=cleanup();
+ var legacy=[];try{legacy=JSON.parse(localStorage.getItem('hjz-bookings'))||[];}catch(e){}
+ var shown=list.filter(function(b){
+  if(bkFilter!=='all'&&b.status!==bkFilter)return false;
+  if(bkQuery&&!(b.id+' '+b.placeName).includes(bkQuery))return false;
+  return true;
+ });
+ var html=shown.map(function(b,i){
   var place=PLACES[b.placeIndex];
-  var waBtn=(!cancelled&&place&&place.phone)?'<a class="btn glass" target="_blank" rel="noopener" href="https://wa.me/'+place.phone.replace(/\D/g,'')+'?text='+encodeURIComponent(waMsg(b))+'">إرسال واتساب</a>':'';
-  return '<div class="booking'+(cancelled?' cancelled':'')+'" style="--d:'+(reduced()?0:i*60)+'ms"><div class="info"><b>'+esc(b.placeName)+'</b> <span class="st'+(cancelled?' cancelled':'')+'">'+(cancelled?'ملغي':'مؤكد')+'</span>'+
+  var waBtn=(b.status==='confirmed'&&place&&place.phone)?'<a class="btn glass" target="_blank" rel="noopener" href="https://wa.me/'+place.phone.replace(/\D/g,'')+'?text='+encodeURIComponent(waMsg(b))+'">إرسال واتساب</a>':'';
+  var icsBtn=b.status==='confirmed'?'<button class="btn glass" data-ics-bk="'+b.id+'">إضافة للتقويم</button>':'';
+  return '<div class="booking '+b.status+'" style="--d:'+(reduced()?0:i*60)+'ms"><div class="info"><b>'+esc(b.placeName)+'</b> <span class="st '+b.status+'">'+(STATUS_AR[b.status]||b.status)+'</span>'+
    '<div class="meta">رقم الحجز: <span dir="ltr">'+esc(b.id)+'</span><br>'+fmtDate(b.start)+(b.end!==b.start?' إلى '+fmtDate(b.end):'')+' · '+arNum(b.days)+(b.days===1?' يوم':' أيام')+' · '+arNum(b.guests)+' شخص'+(b.option?'<br>'+esc(b.option):'')+'<br>'+
-   (b.total!=null?(b.priceFrom?'يبدأ من ':'الإجمالي: ')+money(b.total):'السعر يؤكد مع المكان')+'</div></div>'+
-   '<div class="acts">'+waBtn+(cancelled
-     ?'<button class="btn glass danger" data-del-bk2="'+b.id+'">حذف</button>'
-     :'<button class="btn glass danger" data-cancel-bk="'+b.id+'">إلغاء الحجز</button>')+'</div></div>';
+   (b.total!=null?(b.priceFrom?'يبدأ من ':'الإجمالي: ')+money(b.total):'السعر يؤكد مع المكان')+
+   (b.payment&&b.payment.status==='paid-test'?'<br>دفع تجريبي: '+money(b.payment.amount)+' عبر '+esc(b.payment.method||''):'')+'</div></div>'+
+   '<div class="acts">'+waBtn+icsBtn+(b.status==='confirmed'
+     ?'<button class="btn glass danger" data-cancel-bk="'+b.id+'">إلغاء الحجز</button>'
+     :'<button class="btn glass danger" data-del-bk2="'+b.id+'">حذف</button>')+'</div></div>';
  }).join('');
- html+=legacy.map(function(b,i){
-  return '<div class="booking"><div class="info"><b>'+esc(b.name)+'</b><div class="meta">طلب سابق: '+esc(b.at||'')+'</div></div><div class="acts"><button class="btn glass danger" data-del-legacy="'+i+'">حذف</button></div></div>';
- }).join('');
- el.innerHTML=html;
+ if(bkFilter==='all'&&!bkQuery){
+  html+=legacy.map(function(b,i){
+   return '<div class="booking"><div class="info"><b>'+esc(b.name)+'</b><div class="meta">طلب سابق: '+esc(b.at||'')+'</div></div><div class="acts"><button class="btn glass danger" data-del-legacy="'+i+'">حذف</button></div></div>';
+  }).join('');
+ }
+ el.querySelector('#bkList').innerHTML=html||'<p class="sub" style="margin:0">'+(list.length||legacy.length?'لا توجد حجوزات مطابقة.':'لا توجد حجوزات بعد. اختر مكاناً وحدد موعدك من تقويم الحجز في صفحته.')+'</p>';
 };
 document.addEventListener('click',function(e){
  var c=e.target.closest('[data-cancel-bk]');
- if(c){var list=load();list.forEach(function(b){if(b.id===c.dataset.cancelBk)b.status='cancelled';});store(list);renderBookings();buzz(12);return;}
+ if(c){var list=load();list.forEach(function(b){if(b.id===c.dataset.cancelBk)b.status='cancelled';});store(list);renderBookings();buzz(12);notify('أُلغي الحجز وتحرر اليوم في التقويم');return;}
  var d=e.target.closest('[data-del-bk2]');
  if(d){store(load().filter(function(b){return b.id!==d.dataset.delBk2;}));renderBookings();return;}
+ var ic=e.target.closest('[data-ics-bk]');
+ if(ic){var b=load().filter(function(x){return x.id===ic.dataset.icsBk;})[0];
+  if(b){var a=document.createElement('a');a.href=URL.createObjectURL(icsBlob(b));a.download='hjz-'+b.id+'.ics';a.click();setTimeout(function(){URL.revokeObjectURL(a.href);},2000);}return;}
  var l=e.target.closest('[data-del-legacy]');
  if(l){try{var old=JSON.parse(localStorage.getItem('hjz-bookings'))||[];old.splice(Number(l.dataset.delLegacy),1);localStorage.setItem('hjz-bookings',JSON.stringify(old));}catch(err){}renderBookings();}
 });
-renderBookings();
+cleanup();renderBookings();
 })();
 </script>
 </body>
