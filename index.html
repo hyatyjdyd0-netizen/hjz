@@ -3545,7 +3545,7 @@ html.reduce-motion #hjzAiFab:active{transform:none}
 <div id="hjzAiLog" aria-live="polite"></div>
 <div id="hjzAiChips"></div>
 <form class="hjz-ai-form" id="hjzAiForm">
-<input id="hjzAiInput" type="text" autocomplete="off" placeholder="مثال: شاليه في حرمة تحت ٥٠٠ الجمعة…" aria-label="اكتب طلبك للمساعد">
+<input id="hjzAiInput" type="text" autocomplete="off" placeholder="مثال: أبي شاليه لي ولعائلتي…" aria-label="اكتب طلبك للمساعد">
 <button id="hjzAiSend" type="submit">أرسل</button>
 </form>
 </section>
@@ -3563,7 +3563,25 @@ var greeted=false;
 function esc(x){return String(x==null?'':x).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
 function arNum(n){return String(n).replace(/\d/g,function(d){return '٠١٢٣٤٥٦٧٨٩'[d];});}
 function norm(s){return String(s||'').replace(/[٠-٩]/g,function(d){return '٠١٢٣٤٥٦٧٨٩'.indexOf(d);})
- .replace(/[إأآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/ـ/g,'').toLowerCase();}
+ .replace(/[إأآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/ـ/g,'').toLowerCase()
+ .replace(/شاليها?ت/g,'شاليه').replace(/استراحا?ت/g,'استراحه').replace(/ملاعب/g,'ملعب')
+ .replace(/ابغي|ابغى|ابي|ودي|عايز|بدي/g,'ابغى').replace(/عيلتي|عيالي|اهلي/g,'عائلتي')
+ .replace(/حرمه|حرماء/g,'حرمه').replace(/المجمعا|المجمعه/g,'المجمعه')
+ .replace(/رخص|رخيصه|رخيص/g,'ارخص').replace(/غالي|غاليه/g,'غالي')
+ .replace(/بكره|باكر/g,'بكره').replace(/الويكند|نهايه الاسبوع/g,'الجمعه');}
+function fuzzyHas(q,word){
+ if(q.indexOf(word)>-1)return true;
+ if(word.length<4)return false;
+ var toks=q.split(/[^\u0600-\u06FFa-z0-9]+/);
+ for(var i=0;i<toks.length;i++){var t=toks[i];
+  if(Math.abs(t.length-word.length)<=1){
+   var d=0,j=0,k=0;
+   while(j<t.length&&k<word.length){if(t[j]===word[k]){j++;k++;}else{d++;if(t.length>word.length)j++;else if(word.length>t.length)k++;else{j++;k++;}}}
+   d+=Math.abs(t.length-word.length);
+   if(d<=1)return true;
+  }}
+ return false;
+}
 function iso(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
 function read(k,f){try{var v=JSON.parse(localStorage.getItem(k));return v==null?f:v;}catch(e){return f;}}
 function scrollLog(){log.scrollTop=log.scrollHeight;}
@@ -3627,16 +3645,24 @@ function openPlace(i,book){
  },450);
 }
 function parse(raw){
- var q=norm(raw),out={cat:null,area:null,maxPrice:null,date:null,guests:null,media:false,facility:null,cheapest:false};
+ var q=norm(raw),out={cat:null,area:null,maxPrice:null,date:null,guests:null,media:false,facility:null,cheapest:false,family:false};
  var cats=[['شاليه','chalet'],['منتجع','chalet'],['استراحه','rest'],['مزرعه','rest'],
   ['ملعب','field'],['بادل','field'],['كره قدم','field'],['مخيم','camp'],['قاعه','camp']];
- cats.forEach(function(c){if(!out.cat&&q.indexOf(c[0])>-1)out.cat=c[1];});
- if(q.indexOf('حرمه')>-1)out.area='حرمة';
- else if(q.indexOf('المجمعه')>-1)out.area='المجمعة';
+ var negM=q.match(/(?:مو|لا|ليس|بدل|غير)\s+(\S+(?:\s+\S+)?)/);
+ cats.forEach(function(c){
+  if(fuzzyHas(q,c[0])&&!(negM&&negM[1].indexOf(c[0])>-1))out.cat=c[1];});
+ var negH=/مو\s+حرمه|لا\s+حرمه/.test(q),negMaj=/مو\s+المجمعه|لا\s+المجمعه/.test(q);
+ if(fuzzyHas(q,'حرمه')&&!negH)out.area='حرمة';
+ else if(fuzzyHas(q,'المجمعه')&&!negMaj)out.area='المجمعة';
+ if(negH&&fuzzyHas(q,'المجمعه'))out.area='المجمعة';
+ if(negMaj&&fuzzyHas(q,'حرمه'))out.area='حرمة';
  var pm=q.match(/(?:اقل من|تحت|بحدود|حتى|ما يزيد عن|ميزانيتي|بسعر)\s*(\d[\d,]*)/)||q.match(/(\d[\d,]*)\s*(?:ريال|ر\.?س)/);
  if(pm)out.maxPrice=Number(pm[1].replace(/,/g,''));
- var gm=q.match(/(\d+)\s*(?:شخص|ضيف|نفر|فرد|اشخاص|ضيوف)/);
+ var gm=q.match(/(\d+)\s*(?:شخص|ضيف|نفر|فرد|اشخاص|ضيوف|لاعب|واحد منا)/);
  if(gm)out.guests=Number(gm[1]);
+ if(!out.guests){var gw={'شخصين':2,'اثنين':2,'ثلاثه':3,'اربعه':4,'خمسه':5,'سته':6,'سبعه':7,'ثمانيه':8,'تسعه':9,'عشره':10,'عشرين':20,'ثلاثين':30,'اربعين':40,'خمسين':50,'مئه':100,'ميه':100};
+  Object.keys(gw).forEach(function(k){if(!out.guests&&q.indexOf(k)>-1)out.guests=gw[k];});}
+ if(/عائلتي|عائله|عيال|اطفال/.test(q))out.family=true;
  var today=new Date();today.setHours(0,0,0,0);
  var dm=q.match(/(20\d\d)-(\d{1,2})-(\d{1,2})/)||q.match(/(\d{1,2})[\/](\d{1,2})(?:[\/](20\d\d))?/);
  if(dm&&dm[0].indexOf('-')>-1)out.date=dm[1]+'-'+String(dm[2]).padStart(2,'0')+'-'+String(dm[3]).padStart(2,'0');
@@ -3653,8 +3679,10 @@ function parse(raw){
  }
  if(/صور|مقاطع|فيديو/.test(q))out.media=true;
  if(/ارخص|الارخص|اقل سعر/.test(q))out.cheapest=true;
- var facs=['مسبح','بادل','بيت شعر','خيمه','العاب مائيه','قسم النساء','قسم الرجال','جلسات','ملعب'];
- facs.forEach(function(f){if(!out.facility&&q.indexOf(f)>-1)out.facility=f;});
+ var facs=[['مسبح','مسبح'],['بركه','مسبح'],['بادل','بادل'],['بيت شعر','بيت شعر'],['خيمه','خيمه'],
+  ['العاب مائيه','العاب مائيه'],['قسم النساء','قسم النساء'],['نسائي','قسم النساء'],['قسم الرجال','قسم الرجال'],
+  ['رجالي','قسم الرجال'],['جلسات','جلسات'],['جلسه','جلسات'],['ملعب','ملعب'],['العاب اطفال','العاب']];
+ facs.forEach(function(f){if(!out.facility&&fuzzyHas(q,f[0]))out.facility=f[1];});
  return out;
 }
 function match(p,f,relax){
@@ -3670,8 +3698,83 @@ function match(p,f,relax){
  }
  return true;
 }
-function recommend(raw){
- var f=parse(raw);
+var state=null,pending=null,lastTop=[];
+function newState(){return{cat:null,area:null,maxPrice:null,date:null,guests:null,media:false,facility:null,cheapest:false,family:false,asked:{},done:false};}
+function mergeInto(f){
+ if(!state)state=newState();
+ ['cat','area','maxPrice','date','guests','facility'].forEach(function(k){if(f[k]!=null)state[k]=f[k];});
+ if(f.media)state.media=true;
+ if(f.cheapest)state.cheapest=true;
+ if(f.family)state.family=true;
+}
+function cleanState(){
+ var f={};Object.keys(state).forEach(function(k){f[k]=state[k];});
+ ['cat','area','maxPrice','date','guests'].forEach(function(k){if(f[k]==='any')f[k]=null;});
+ return f;
+}
+function summary(){
+ var f=cleanState(),parts=[];
+ if(f.cat)parts.push(CAT_LABEL[f.cat]);
+ if(f.area)parts.push('في '+f.area);
+ if(f.guests)parts.push(arNum(f.guests)+' شخص');
+ if(f.family&&!f.guests)parts.push('لعائلة');
+ if(f.date)parts.push('بتاريخ '+arNum(f.date));
+ if(f.maxPrice!=null)parts.push('تحت '+arNum(f.maxPrice)+' ر.س');
+ if(f.facility)parts.push('فيه '+f.facility);
+ if(f.media)parts.push('بصور حقيقية');
+ return parts.join(' · ');
+}
+function why(p,f){
+ var r=[],mp=minPrice(p);
+ if(f.cat&&p.cat===f.cat)r.push('نوعه '+CAT_LABEL[p.cat]);
+ if(f.area&&((p.area||'')+' '+(p.address||'')).indexOf(f.area)>-1)r.push('في '+f.area);
+ if(f.maxPrice!=null&&mp!=null&&mp<=f.maxPrice)r.push('سعره يبدأ '+arNum(mp)+' ر.س ضمن ميزانيتك');
+ else if(mp!=null)r.push('سعره يبدأ '+arNum(mp)+' ر.س');
+ if(p.media&&p.media.length)r.push('عنده '+arNum(p.media.length)+' صورة/مقطع حقيقي');
+ if(f.date&&!busyOn(p.name,f.date))r.push('لا يظهر محجوزاً في تاريخك');
+ if(f.facility&&norm([p.name,p.tag,p.note,p.area,p.address].join(' ')).indexOf(f.facility)>-1)r.push('يذكر '+f.facility+' في بياناته');
+ return r.length?'ليش رشحته: '+r.join('، ')+'.':'';
+}
+function setChips(items){
+ chipsBox.innerHTML='';
+ items.forEach(function(c){
+  var b=document.createElement('button');b.type='button';b.textContent=c;
+  b.addEventListener('click',function(){say(c,true);answer(c);});
+  chipsBox.appendChild(b);
+ });
+}
+var QUESTIONS={
+ cat:{q:function(){return state.family?'تمام، مكان لعائلتك. وش نوعه: شاليه ولا استراحة ولا غيرها؟':'تمام، وش نوع المكان اللي تدور عليه؟';},
+      chips:['شاليه','استراحة','ملعب','قاعة أو مخيم']},
+ guests:{q:function(){return state.cat==='field'?'كم عدد اللاعبين تقريباً؟':'كم عدد الأشخاص؟';},
+      chips:['٢','٤','٦','١٠','٢٠','٥٠+','مو مهم']},
+ area:{q:function(){return 'تبغاه في المجمعة ولا حرمة؟';},
+      chips:['المجمعة','حرمة','ما تفرق']},
+ date:{q:function(){return 'متى تبغاه؟';},
+      chips:['اليوم','بكره','الخميس','الجمعة','لسا ما حددت']},
+ maxPrice:{q:function(){return 'كم ميزانيتك تقريباً؟';},
+      chips:['تحت ٣٠٠','تحت ٥٠٠','تحت ٨٠٠','تحت ١٠٠٠','مو مهم']},
+ facility:{q:function(){return 'فيه مرفق مهم لك؟';},
+      chips:['مسبح','بيت شعر','جلسات','صور حقيقية','بدون مرافق محددة']}
+};
+function missingField(){
+ if(!state.cat)return'cat';
+ if(state.guests==null)return'guests';
+ if(!state.area)return'area';
+ if(!state.date)return'date';
+ if(state.maxPrice==null)return'maxPrice';
+ if(!state.facility&&!state.media&&!state.asked.facility)return'facility';
+ return null;
+}
+function nextQuestion(){
+ var m=missingField();
+ if(!m){pending=null;state.done=true;recommend(cleanState());return;}
+ pending=m;
+ say(QUESTIONS[m].q());
+ setChips(QUESTIONS[m].chips);
+ input.placeholder='جاوب هنا أو اختر من الأزرار…';
+}
+function recommend(f){
  if(f.guests&&f.guests>=50&&!f.cat)f.cat='camp';
  var list=PLACES.filter(function(p){return match(p,f,{});});
  var relaxed='';
@@ -3684,12 +3787,25 @@ function recommend(raw){
   var sa=(pa==null?1e9:pa)-(a.media&&a.media.length?1:0),sb=(pb==null?1e9:pb)-(b.media&&b.media.length?1:0);
   return sa-sb;
  });
- var top=list.slice(0,4);
- var intro=relaxed||('لقيت لك '+arNum(list.length)+' مكاناً يناسب طلبك، وهذي أفضل الترشيحات:');
+ var top=list.slice(0,4);lastTop=top;
+ var sum=summary();
+ var intro=(sum?'تمام، فهمت عليك: '+sum+'.\n':'')+
+  (relaxed||('لقيت لك '+arNum(list.length)+' مكاناً يناسب طلبك، وهذي أفضل الترشيحات:'));
  if(f.guests)intro+='\nتنبيه: سعة الضيوف غير مذكورة عندنا لكل مكان، فتأكد منها من المالك قبل التأكيد.';
  say(intro);
- top.forEach(function(p){card(p,f.date);});
- say('تبي أضيّقها أكثر؟ قل لي الميزانية أو التاريخ أو المنطقة.');
+ top.forEach(function(p){card(p,f.date);var w=why(p,f);if(w)say(w);});
+ if(top.length>1){
+  var lines=top.map(function(p,i){
+   var mp=minPrice(p);
+   return arNum(i+1)+') '+p.name+' — '+(mp!=null?'يبدأ '+arNum(mp)+' ر.س':'السعر يؤكد مع المكان')+
+    (p.media&&p.media.length?' · '+arNum(p.media.length)+' صورة/مقطع':' · بلا صور عندنا')+
+    (f.date?(busyOn(p.name,f.date)?' · يظهر مشغولاً في تاريخك':' · لا يظهر محجوزاً في تاريخك'):'');
+  });
+  say('مقارنة سريعة بين المرشحين:\n'+lines.join('\n')+
+   '\nالأرخص أولاً في القائمة، واختر «ابدأ الحجز» عند اللي يعجبك وأكمل معك خطواته.');
+ }
+ say('إذا تبغى تعدّل شي قل لي، مثل: «خلها في المجمعة» أو «ميزانيتي ٨٠٠» أو «لا، أبي استراحة»، أو «طلب جديد» للبدء من جديد.');
+ setChips(['قارن بينهم','خلها في حرمة','خلها في المجمعة','طلب جديد','كيف أحجز؟']);
 }
 function placeMentioned(raw){
  var q=norm(raw),best=null;
@@ -3699,6 +3815,9 @@ function placeMentioned(raw){
  });
  return best;
 }
+function reask(){
+ if(pending&&state){say('ونرجع لطلبك: '+QUESTIONS[pending].q());setChips(QUESTIONS[pending].chips);}
+}
 function answer(raw){
  var q=norm(raw);
  var p=placeMentioned(raw);
@@ -3707,43 +3826,82 @@ function answer(raw){
    '\nالسعر: '+priceText(p)+(p.note?'\n'+p.note:''));
   card(p,parse(raw).date);return;
  }
- if(/^(السلام|هلا|مرحبا|اهلا|صباح|مساء)/.test(q)){
+ if(/^(السلام|هلا|مرحبا|اهلا|صباح|مساء)/.test(q)&&q.length<25){
   say('هلا فيك في «احجز» 👋 قل لي وش تدور عليه: نوع المكان والمنطقة والميزانية والتاريخ، وأرشح لك من أماكن المجمعة وحرمة الحقيقية.');return;
  }
  if(/كيف احجز|طريقه الحجز|خطوات الحجز/.test(q)){
-  say('الحجز بأقل خطوات:\n١) اختر المكان والتاريخ من تقويم التوفر.\n٢) أكمل بياناتك، وهي محفوظة لحجزك الجاي.\n٣) أرسل تفاصيل الحجز للمالك بزر واتساب في صفحة التأكيد.\nحالة طلبك تظهر في «حسابي»، والمالك المعتمد يؤكد أو يرفض من لوحته.');return;
+  say('الحجز بأقل خطوات:\n١) اختر المكان والتاريخ من تقويم التوفر.\n٢) أكمل بياناتك، وهي محفوظة لحجزك الجاي.\n٣) أرسل تفاصيل الحجز للمالك بزر واتساب في صفحة التأكيد.\nحالة طلبك تظهر في «حسابي»، والمالك المعتمد يؤكد أو يرفض من لوحته.');reask();return;
  }
  if(/دفع|ادفع|تحويل|احول|عربون|تأمين/.test(q)){
-  say('الدفع داخل الموقع تجريبي حالياً ولا يُخصم مبلغ حقيقي ولا نطلب بيانات بطاقتك الحقيقية. العربون والتأمين يظهران في صفحة المكان إن كانا معروفين، وادفع للمالك بالطريقة التي يؤكدها لك، ولا تحوّل قبل تأكيده لحجزك.');return;
+  say('الدفع داخل الموقع تجريبي حالياً ولا يُخصم مبلغ حقيقي ولا نطلب بيانات بطاقتك الحقيقية. العربون والتأمين يظهران في صفحة المكان إن كانا معروفين، وادفع للمالك بالطريقة التي يؤكدها لك، ولا تحوّل قبل تأكيده لحجزك.');reask();return;
  }
  if(/الغاء|الغي|تعديل|اعدل|استرجاع/.test(q)){
-  say('من «حسابي» ثم حجوزاتك تقدر تلغي، والإلغاء يحرر اليوم في التقويم. تعديل التاريخ يكون بإلغاء الحجز وإنشاء حجز جديد، أو بالتواصل مع المالك عبر واتساب إن كان قد أكّد. أي مبلغ دفعته للمالك مباشرة فاسترجاعه باتفاقك معه.');return;
+  say('من «حسابي» ثم حجوزاتك تقدر تلغي، والإلغاء يحرر اليوم في التقويم. تعديل التاريخ يكون بإلغاء الحجز وإنشاء حجز جديد، أو بالتواصل مع المالك عبر واتساب إن كان قد أكّد. أي مبلغ دفعته للمالك مباشرة فاسترجاعه باتفاقك معه.');reask();return;
  }
  if(/تأكيد|يؤكد|المالك|متى يرد/.test(q)){
-  say('إذا كان للمكان مالك معتمد، يصله طلبك في لوحته داخل الموقع فيؤكد أو يرفض، وتظهر الحالة في حسابك. وإذا ما كان معتمداً بعد، أرسل التفاصيل له بزر واتساب في صفحة التأكيد. لا تحوّل أي مبلغ قبل التأكيد.');return;
+  say('إذا كان للمكان مالك معتمد، يصله طلبك في لوحته داخل الموقع فيؤكد أو يرفض، وتظهر الحالة في حسابك. وإذا ما كان معتمداً بعد، أرسل التفاصيل له بزر واتساب في صفحة التأكيد. لا تحوّل أي مبلغ قبل التأكيد.');reask();return;
  }
  if(/تقييم|اراء|نجوم/.test(q)){
-  say('التقييمات عندنا حقيقية: لا تُقبل إلا من مستخدم مسجل أكّد المالك حجزه نفسه، وتظهر على بطاقة المكان وصفحته. ما عندنا تقييمات مخترعة.');return;
+  say('التقييمات عندنا حقيقية: لا تُقبل إلا من مستخدم مسجل أكّد المالك حجزه نفسه، وتظهر على بطاقة المكان وصفحته. ما عندنا تقييمات مخترعة.');reask();return;
  }
  if(/تسجيل|حساب|دخول|قوقل|جوجل|بريد/.test(q)){
-  say('تقدر تدخل بالبريد وكلمة المرور، أو رابط دخول يصلك على بريدك، أو Google، أو كضيف. التسجيل يفيدك في مزامنة حجوزاتك وتخصيصك وحالة طلبك.');return;
+  say('تقدر تدخل بالبريد وكلمة المرور، أو رابط دخول يصلك على بريدك، أو Google، أو كضيف. التسجيل يفيدك في مزامنة حجوزاتك وتخصيصك وحالة طلبك.');reask();return;
  }
  if(/تواصل|واتساب|رقم|اتصال/.test(q)){
-  say('أرقام التواصل وروابط واتساب والاتجاهات تظهر في صفحة كل مكان إن كانت موثقة عندنا. قل لي اسم المكان وأعرضه لك مباشرة.');return;
+  say('أرقام التواصل وروابط واتساب والاتجاهات تظهر في صفحة كل مكان إن كانت موثقة عندنا. قل لي اسم المكان وأعرضه لك مباشرة.');reask();return;
  }
- if(/شكرا|يعطيك العافيه|تمام/.test(q)){say('العفو، مكانك ينتظرك في «احجز». إذا احتجت ترشيحاً ثانياً أنا هنا.');return;}
- recommend(raw);
+ if(/شكرا|يعطيك العافيه/.test(q)){say('العفو، مكانك ينتظرك في «احجز». إذا احتجت ترشيحاً ثانياً أنا هنا.');return;}
+ /* محادثة متعددة الخطوات بذاكرة وتصحيحات */
+ if(/طلب جديد|من جديد|ابدأ من جديد|ابدا من جديد/.test(q)){
+  state=newState();pending=null;lastTop=[];
+  say('تمام، نبدأ من جديد. وش تدور عليه؟');
+  setChips(['أبي شاليه لي ولعائلتي','استراحة فيها مسبح','ملعب بادل','قاعة مناسبات']);
+  return;
+ }
+ if(/قارن|مقارنه|الفرق بينهم|ايهم افضل/.test(q)&&lastTop.length>1){
+  var f2=state?cleanState():{};
+  say('هذي مقارنة المرشحين من بياناتنا:\n'+lastTop.map(function(p,i){
+   var mp=minPrice(p);
+   return arNum(i+1)+') '+p.name+' — '+(mp!=null?'يبدأ '+arNum(mp)+' ر.س':'السعر يؤكد مع المكان')+
+    ' · '+(CAT_LABEL[p.cat]||'')+(p.area?' · '+p.area:'')+
+    (p.media&&p.media.length?' · '+arNum(p.media.length)+' صورة/مقطع حقيقي':' · بلا صور عندنا')+
+    (f2.date?(busyOn(p.name,f2.date)?' · يظهر مشغولاً في تاريخك':' · لا يظهر محجوزاً في تاريخك'):'');
+  }).join('\n')+'\nالسعة والمرافق الدقيقة تتأكد من المالك، و«ابدأ الحجز» عند أي مرشح يكمل معك.');
+  return;
+ }
+ var parsed=parse(raw);
+ var bare=norm(raw).trim().match(/^(\d+)\+?$/);
+ if(pending==='guests'&&bare)parsed.guests=Number(bare[1]);
+ if(pending==='maxPrice'&&bare)parsed.maxPrice=Number(bare[1]);
+ var skip=/مو مهم|ما تفرق|اي شي|لسا ما حددت|ما حددت|غير محدد|بدون مرافق/.test(q);
+ if(pending&&skip){
+  if(!state)state=newState();
+  if(pending==='facility')state.asked.facility=true;
+  else state[pending]='any';
+  mergeInto(parsed);
+  if(pending==='facility'&&parsed.media)state.asked.facility=true;
+  nextQuestion();return;
+ }
+ var hasInfo=parsed.cat||parsed.area||parsed.maxPrice!=null||parsed.date||parsed.guests!=null||parsed.media||parsed.facility||parsed.family;
+ if(hasInfo||pending){
+  var wasDone=state&&state.done;
+  mergeInto(parsed);
+  if(pending==='facility'&&(parsed.facility||parsed.media))state.asked.facility=true;
+  if(wasDone&&!pending){recommend(cleanState());return;}
+  if(pending&&!hasInfo){
+   say('ما فهمت عليك تماماً، جاوبني على سؤالي أو اختر من الأزرار:');
+   say(QUESTIONS[pending].q());setChips(QUESTIONS[pending].chips);return;
+  }
+  nextQuestion();return;
+ }
+ say('ما فهمت طلبك تماماً. قل لي مثلاً: «أبي شاليه لي ولعائلتي» وأسألك خطوة خطوة، أو اكتب النوع والمنطقة والميزانية والتاريخ بجملة وحدة.');
+ setChips(['أبي شاليه لي ولعائلتي','استراحة فيها مسبح','ملعب بادل في المجمعة','كيف أحجز؟']);
 }
-var CHIPS=['شاليه في حرمة تحت ٥٠٠ الجمعة','أرخص استراحة بصور حقيقية','ملعب بادل في المجمعة','قاعة لـ١٠٠ شخص','كيف أحجز؟','متى أدفع؟'];
-CHIPS.forEach(function(c){
- var b=document.createElement('button');b.type='button';b.textContent=c;
- b.addEventListener('click',function(){say(c,true);answer(c);});
- chipsBox.appendChild(b);
-});
+setChips(['أبي شاليه لي ولعائلتي','شاليه في حرمة تحت ٥٠٠ الجمعة','أرخص استراحة بصور حقيقية','ملعب بادل في المجمعة','كيف أحجز؟','متى أدفع؟']);
 function openPanel(){
  panel.hidden=false;
  if(!greeted){greeted=true;
-  say('هلا فيك، أنا مساعد «احجز» 👋\nقل لي طلبك بجملة وحدة، مثل: «شاليه في حرمة تحت ٥٠٠ الجمعة» أو «استراحة فيها مسبح لعشرين شخص»، وأرشح لك أماكن حقيقية بأسعارها وتوفرها.');
+  say('هلا فيك، أنا مساعد «احجز» 👋\nقل لي وش تدور عليه، مثل: «أبي شاليه لي ولعائلتي»، وأسألك خطوة خطوة عن العدد والمنطقة والتاريخ والميزانية، أو اكتبها كلها بجملة وحدة وأرشح لك مباشرة.');
  }
  setTimeout(function(){input.focus();},60);scrollLog();
 }
