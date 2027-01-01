@@ -1808,7 +1808,7 @@ function sbEnter(user,announce){
 }
 function sbLoadClient(cb){
  if(window.supabase&&window.supabase.createClient)return cb();
- var cdns=['https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2','https://unpkg.com/@supabase/supabase-js@2'],i=0,done=false;
+ var cdns=['./supabase.js','https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js','https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js','https://fastly.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js','https://gcore.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js'],i=0,done=false;
  function finish(err){if(done)return;done=true;cb(err);}
  function attempt(){
   if(window.supabase&&window.supabase.createClient)return finish();
@@ -1830,7 +1830,7 @@ function sbReq(promise,ms){
 function sbWith(errEl,fn,done){
  errEl.textContent='جارٍ الاتصال بخادم الدخول…';
  sbEnsure(function(ok){
-  if(!ok||!SB){errEl.textContent='ما قدرنا نحمّل مكتبة الدخول من الشبكة، تأكد من اتصالك وجرّب مرة ثانية.';buzz([40,40,40]);return;}
+  if(!ok||!SB){errEl.textContent='ما قدرنا نحمّل مكتبة الدخول. إذا كنت في Brave فجرّب إيقاف Shields لهذا الموقع، وتأكد من اتصالك، ثم جرّب مرة ثانية.';buzz([40,40,40]);return;}
   errEl.textContent='جارٍ تنفيذ الطلب…';
   var p;try{p=fn(SB);}catch(e){errEl.textContent=sbErrAr(e);buzz([40,40,40]);return;}
   sbReq(p).then(function(r){
