@@ -1563,12 +1563,12 @@ $('#authRegisterForm').addEventListener('submit',function(e){
   sbEnsure(function(ok){
    if(!ok){err.textContent='ما قدرنا نتصل بخادم الدخول، تأكد من اتصالك وجرّب مرة ثانية.';buzz([40,40,40]);return;}
    err.textContent='';
-   SB.auth.signUp({email:email,password:pass,options:{data:{full_name:name,phone:phone},emailRedirectTo:location.origin+location.pathname}}).then(function(r){
+   sbReq(SB.auth.signUp({email:email,password:pass,options:{data:{full_name:name,phone:phone},emailRedirectTo:location.origin+location.pathname}})).then(function(r){
    if(r.error){err.textContent=sbErrAr(r.error);buzz([40,40,40]);return;}
    if(r.data&&r.data.session&&r.data.user){sbEnter(r.data.user);return;}
    err.textContent='أنشأنا حسابك الحقيقي؛ أكّد بريدك من الرسالة اللي وصلتك ثم سجّل دخولك من تبويب البريد.';
    show('login');showEmailTab(true);$('#authLoginEmail').value=email;
-   });
+   }).catch(function(e){err.textContent=sbErrAr(e);buzz([40,40,40]);});
   });
   return;
  }
@@ -1611,8 +1611,13 @@ function startResendTimer(){
 $('#authOtpResend').addEventListener('click',function(){
  if(!pending)return;
  if(otpContext==='email'){
-  if(SB)SB.auth.signInWithOtp({email:pending.email,options:{shouldCreateUser:true,emailRedirectTo:location.origin+location.pathname}});
-  $('#authOtpErr').textContent='';
+  var rerr=$('#authOtpErr');rerr.textContent='جارٍ إعادة إرسال الرمز…';
+  sbEnsure(function(ok){
+   if(!ok||!SB){rerr.textContent='ما قدرنا نحمّل مكتبة الدخول من الشبكة، تأكد من اتصالك وجرّب مرة ثانية.';return;}
+   sbReq(SB.auth.signInWithOtp({email:pending.email,options:{shouldCreateUser:true,emailRedirectTo:location.origin+location.pathname}}))
+    .then(function(r){rerr.textContent=r.error?sbErrAr(r.error):'أعدنا إرسال الرمز إلى بريدك.';})
+    .catch(function(e){rerr.textContent=sbErrAr(e);});
+  });
   otpBoxes.forEach(function(b){b.value='';b.classList.remove('filled');});
   startResendTimer();buzz(8);otpBoxes[0].focus();return;
  }
@@ -1649,8 +1654,10 @@ function verifyOtp(){
  var err=$('#authOtpErr');
  if(entered.length<6){err.textContent='أكمل خانات الرمز الست.';return;}
  if(otpContext==='email'){
-  if(!SB){needKeys(err);return;}
-  SB.auth.verifyOtp({email:pending.email,token:entered,type:'email'}).then(function(r){
+  err.textContent='جارٍ التحقق من الرمز…';
+  sbEnsure(function(ok){
+  if(!ok||!SB){err.textContent='ما قدرنا نحمّل مكتبة الدخول من الشبكة، تأكد من اتصالك وجرّب مرة ثانية.';buzz([40,40,40]);return;}
+  sbReq(SB.auth.verifyOtp({email:pending.email,token:entered,type:'email'})).then(function(r){
    if(r.error){
     err.textContent=sbErrAr(r.error);
     var wrap=$('#authOtpBoxes');wrap.classList.remove('shake');void wrap.offsetWidth;wrap.classList.add('shake');
@@ -1661,6 +1668,7 @@ function verifyOtp(){
    if(otpTimer){clearInterval(otpTimer);otpTimer=null;}
    pending=null;
    if(r.data&&r.data.user)sbEnter(r.data.user);
+  }).catch(function(e){err.textContent=sbErrAr(e);buzz([40,40,40]);});
   });
   return;
  }
@@ -1774,8 +1782,13 @@ function sbErrAr(err){
  if(/rate limit|too many/i.test(m))return 'طلبات كثيرة في وقت قصير، انتظر دقيقة وجرّب مرة ثانية.';
  if(/expired|invalid.*token|otp/i.test(m))return 'الرمز غير صحيح أو انتهت صلاحيته، اطلب رمزاً جديداً.';
  if(/password/i.test(m))return 'كلمة المرور قصيرة أو غير مقبولة؛ خلّها ٦ أحرف أو أكثر.';
- if(/network|fetch/i.test(m))return 'ما قدرنا نتصل بالخادم، تأكد من اتصالك وجرّب مرة ثانية.';
- return 'صار خطأ: '+m;
+ if(/hjz_timeout/i.test(m))return 'تأخر رد خادم الدخول أكثر من اللازم، فأوقفنا الانتظار. تأكد من اتصالك وجرّب مرة ثانية.';
+ if(/network|fetch|failed to fetch|load failed/i.test(m))return 'ما قدرنا نتصل بخادم الدخول، تأكد من اتصالك بالإنترنت وجرّب مرة ثانية.';
+ if(/signups not allowed|signup.*disabled/i.test(m))return 'إنشاء الحسابات بالبريد موقوف حالياً من إعدادات الخادم.';
+ if(/invalid email|email.*invalid|unable to validate email/i.test(m))return 'صيغة البريد غير مقبولة عند الخادم، تأكد منه وجرّب بريداً آخر.';
+ if(/captcha/i.test(m))return 'الخادم يطلب تحققاً إضافياً غير مفعّل في الموقع حالياً.';
+ if(/database error|unexpected_failure|internal/i.test(m))return 'صار خطأ داخلي في خادم الدخول، جرّب بعد قليل.';
+ return 'صار خطأ من خادم الدخول: '+m;
 }
 function sbName(user){
  var md=(user&&user.user_metadata)||{};
@@ -1795,10 +1808,37 @@ function sbEnter(user,announce){
 }
 function sbLoadClient(cb){
  if(window.supabase&&window.supabase.createClient)return cb();
- var sc=document.createElement('script');
- sc.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
- sc.onload=cb;sc.onerror=function(){cb(new Error('cdn'));};
- document.head.appendChild(sc);
+ var cdns=['https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2','https://unpkg.com/@supabase/supabase-js@2'],i=0,done=false;
+ function finish(err){if(done)return;done=true;cb(err);}
+ function attempt(){
+  if(window.supabase&&window.supabase.createClient)return finish();
+  if(i>=cdns.length)return finish(new Error('cdn'));
+  var sc=document.createElement('script'),settled=false;
+  var timer=setTimeout(function(){if(settled)return;settled=true;i++;attempt();},7000);
+  sc.src=cdns[i];
+  sc.onload=function(){if(settled)return;settled=true;clearTimeout(timer);if(window.supabase&&window.supabase.createClient)finish();else{i++;attempt();}};
+  sc.onerror=function(){if(settled)return;settled=true;clearTimeout(timer);i++;attempt();};
+  document.head.appendChild(sc);
+ }
+ attempt();
+}
+/* مهلة لأي طلب دخول حتى لا يعلّق الواجهة بلا نهاية */
+function sbReq(promise,ms){
+ return Promise.race([Promise.resolve(promise),new Promise(function(_,rej){setTimeout(function(){rej(new Error('hjz_timeout'));},ms||20000);})]);
+}
+/* تشغيل عملية بريد بعد ضمان تحميل العميل، مع حالة واضحة وخطأ محدد */
+function sbWith(errEl,fn,done){
+ errEl.textContent='جارٍ الاتصال بخادم الدخول…';
+ sbEnsure(function(ok){
+  if(!ok||!SB){errEl.textContent='ما قدرنا نحمّل مكتبة الدخول من الشبكة، تأكد من اتصالك وجرّب مرة ثانية.';buzz([40,40,40]);return;}
+  errEl.textContent='جارٍ تنفيذ الطلب…';
+  var p;try{p=fn(SB);}catch(e){errEl.textContent=sbErrAr(e);buzz([40,40,40]);return;}
+  sbReq(p).then(function(r){
+   if(r&&r.error){errEl.textContent=sbErrAr(r.error);buzz([40,40,40]);return;}
+   errEl.textContent='';
+   if(done)done(r);
+  }).catch(function(e){errEl.textContent=sbErrAr(e);buzz([40,40,40]);});
+ });
 }
 function sbEnsure(cb){
  if(SB)return cb(true);
@@ -1883,7 +1923,7 @@ function showEmailTab(email){
 $('#authTabPhone').addEventListener('click',function(){buzz(6);showEmailTab(false);});
 $('#authTabEmail').addEventListener('click',function(){buzz(6);showEmailTab(true);});
 function needKeys(errEl){
- errEl.textContent='جارٍ الاتصال بخادم الدخول، انتظر لحظة وجرّب مرة ثانية.';
+ errEl.textContent='مكتبة الدخول ما حمّلت بعد، تأكد من اتصالك وجرّب مرة ثانية.';
  buzz([40,40,40]);
 }
 $('#authEmailLoginForm').addEventListener('submit',function(e){
@@ -1891,32 +1931,20 @@ $('#authEmailLoginForm').addEventListener('submit',function(e){
  var email=$('#authLoginEmail').value.trim(),pass=$('#authLoginEmailPass').value,err=$('#authEmailLoginErr');
  err.textContent='';
  if(this.dataset.recovery==='1'){
-  if(!SB){needKeys(err);return;}
   if(pass.length<6){err.textContent='كلمة المرور الجديدة لازم تكون ٦ أحرف أو أكثر.';return;}
   var form=this;
-  SB.auth.updateUser({password:pass}).then(function(r){
-   if(r.error){err.textContent=sbErrAr(r.error);return;}
-   delete form.dataset.recovery;
-   SB.auth.getUser().then(function(u){if(u.data&&u.data.user)sbEnter(u.data.user);});
-  });
+  sbWith(err,function(sb){return sb.auth.updateUser({password:pass});},function(){delete form.dataset.recovery;sbReq(SB.auth.getUser()).then(function(u){if(u.data&&u.data.user)sbEnter(u.data.user);}).catch(function(e){err.textContent=sbErrAr(e);});});
   return;
  }
  if(!validEmail(email)){err.textContent='اكتب بريداً إلكترونياً صحيحاً.';buzz([40,40,40]);return;}
  if(!pass){err.textContent='اكتب كلمة المرور.';buzz([40,40,40]);return;}
- if(!SB){needKeys(err);return;}
- SB.auth.signInWithPassword({email:email,password:pass}).then(function(r){
-  if(r.error){err.textContent=sbErrAr(r.error);buzz([40,40,40]);return;}
-  if(r.data&&r.data.user)sbEnter(r.data.user);
- });
+ sbWith(err,function(sb){return sb.auth.signInWithPassword({email:email,password:pass});},function(r){if(r.data&&r.data.user)sbEnter(r.data.user);else err.textContent='وصل رد غير متوقع من خادم الدخول، جرّب رمز البريد.';});
 });
 $('#authForgotBtn').addEventListener('click',function(){
  var email=$('#authLoginEmail').value.trim(),err=$('#authEmailLoginErr');
  err.textContent='';
  if(!validEmail(email)){err.textContent='اكتب بريدك أولاً عشان نرسل لك رابط استرجاع كلمة المرور.';$('#authLoginEmail').focus();return;}
- if(!SB){needKeys(err);return;}
- SB.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname}).then(function(r){
-  err.textContent=r.error?sbErrAr(r.error):'أرسلنا رابط استرجاع كلمة المرور إلى بريدك، افتحه واكتب كلمة مرور جديدة.';
- });
+ sbWith(err,function(sb){return sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});},function(){err.textContent='أرسلنا رابط استرجاع كلمة المرور إلى بريدك، افتحه واكتب كلمة مرور جديدة.';});
 });
 /* رمز تحقق بالبريد: البديل المجاني الحقيقي عن SMS */
 $('#authEmailOtpForm').addEventListener('submit',function(e){
@@ -1924,12 +1952,7 @@ $('#authEmailOtpForm').addEventListener('submit',function(e){
  var email=$('#authOtpEmail').value.trim(),err=$('#authEmailOtpErr');
  err.textContent='';
  if(!validEmail(email)){err.textContent='اكتب بريداً إلكترونياً صحيحاً.';buzz([40,40,40]);return;}
- if(!SB){needKeys(err);return;}
- SB.auth.signInWithOtp({email:email,options:{shouldCreateUser:true,emailRedirectTo:location.origin+location.pathname}}).then(function(r){
-  if(r.error){err.textContent=sbErrAr(r.error);buzz([40,40,40]);return;}
-  pending={name:email.split('@')[0],phone:'',email:email,pass:null};
-  startEmailOtp(email);
- });
+ sbWith(err,function(sb){return sb.auth.signInWithOtp({email:email,options:{shouldCreateUser:true,emailRedirectTo:location.origin+location.pathname}});},function(){pending={name:email.split('@')[0],phone:'',email:email,pass:null};startEmailOtp(email);});
 });
 function startEmailOtp(email){
  otpContext='email';
@@ -1953,6 +1976,7 @@ if(sbConfigured()){
 var sess=session();
 if(sess)syncProfile(sess);
 if(!sess||gatePref()==='always')openGate('welcome');
+window.HJZ_SB_ENSURE=function(cb){sbEnsure(function(ok){cb(ok?SB:null);});};
 window.HJZ_AUTH={open:function(){openGate('welcome');},logout:logout,session:session,realConfigured:sbConfigured,syncBookings:sbSyncBookings};
 })();
 </script>
@@ -1981,13 +2005,10 @@ function cfg(){return window.HJZ_AUTH_CONFIG&&window.HJZ_AUTH_CONFIG.supabase;}
 function ensureClient(cb){
  if(SB)return cb(SB);
  if(window.HJZ_SUPABASE){SB=window.HJZ_SUPABASE;return cb(SB);}
- var c=cfg();if(!c||!c.url||!c.anonKey)return cb(null);
- function make(){try{SB=window.supabase.createClient(c.url,c.anonKey);cb(SB);}catch(e){cb(null);}}
- if(window.supabase&&window.supabase.createClient)return make();
- var sc=document.createElement('script');
- sc.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
- sc.onload=make;sc.onerror=function(){cb(null);};
- document.head.appendChild(sc);
+ /* عميل واحد مشترك مع صفحة الدخول: إنشاء عميل ثانٍ بنفس مفتاح الجلسة
+    يسبب تنافس أقفال GoTrue ويعلّق تسجيل الدخول بالبريد. */
+ if(window.HJZ_SB_ENSURE)return window.HJZ_SB_ENSURE(function(sb){SB=sb;cb(sb);});
+ cb(null);
 }
 
 /* ---------- التوفر العام + بيانات الملاك (قراءة للكل) ---------- */
