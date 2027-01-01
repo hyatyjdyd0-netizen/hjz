@@ -75,7 +75,10 @@ function injectCss(){
  if(document.getElementById('hjz-admin-css'))return;
  var st=document.createElement('style');st.id='hjz-admin-css';
  st.textContent=[
- '.adm-entry{margin-top:16px;padding:12px 16px;border-radius:18px;border:1px solid var(--glass-line);background:linear-gradient(150deg,var(--ind-bg),transparent);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}',
+ '.adm-entry{margin-top:16px;padding:12px 16px;border-radius:18px;border:1px solid rgba(201,168,106,.65);background:linear-gradient(150deg,rgba(201,168,106,.20),rgba(201,168,106,.05));box-shadow:0 6px 22px rgba(201,168,106,.18);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}',
+ '.adm-gold-badge{display:inline-block;vertical-align:2px;margin-inline-start:8px;padding:2px 11px;border-radius:99px;font-size:12px;font-weight:800;color:#5c4718;background:linear-gradient(135deg,#e8d5a3,#c9a86a);border:1px solid rgba(160,128,64,.55)}',
+ '.adm-entry .btn.primary{background:linear-gradient(150deg,#c9a86a,#a9853f);color:#fff8ea;box-shadow:0 8px 22px rgba(169,133,63,.35)}',
+ '.adm-gold-panel{border:1px solid rgba(201,168,106,.55)!important;box-shadow:0 8px 26px rgba(201,168,106,.16)}',
  '.adm-entry h3{margin:0;font-size:17px}.adm-entry .btn{flex:none;min-width:0;padding:10px 18px}',
  '.adm-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:22px 0 14px}',
  '.adm-head h2{font-size:28px;margin:0}.adm-head p{color:var(--muted);line-height:1.75;margin:4px 0 0;max-width:760px}',
@@ -145,10 +148,12 @@ function createEntryAndView(){
  if(!account)return false;
  if(!entry){
   entry=document.createElement('div');entry.id='hjzAdminEntry';entry.className='adm-entry glass';
-  entry.innerHTML='<h3>الإدارة</h3><button type="button" class="btn primary" id="hjzAdminOpen">فتح الإدارة</button>';
+  entry.innerHTML='<h3>الإدارة<span class="adm-gold-badge">مشرف</span></h3><button type="button" class="btn primary" id="hjzAdminOpen">فتح الإدارة</button>';
   account.insertBefore(entry,account.firstChild);
   entry.querySelector('#hjzAdminOpen').addEventListener('click',function(){openAdmin(this);});
  }
+ var panel=document.getElementById('authAccountPanel');
+ if(panel&&!panel.querySelector('.adm-gold-badge')){panel.classList.add('adm-gold-panel');var h=panel.querySelector('h3');if(h){var bd=document.createElement('span');bd.className='adm-gold-badge';bd.textContent='مشرف';h.appendChild(bd);}}
  if(!view){
   view=document.createElement('section');view.className='view';view.id='view-admin';view.setAttribute('aria-label','صفحة الإدارة الخاصة');
   account.parentNode.insertBefore(view,account.nextSibling);
