@@ -332,7 +332,7 @@ document.addEventListener('visibilitychange',function(){document.documentElement
 <div class="panel glass">
 <div class="avatar" id="pfAvatar">؟</div>
 <h3 id="pfHello">معلومات المستخدم</h3>
-<p class="sub">اسمك ورقم جوالك محفوظة على جهازك فقط، ولا تُرسل لأي خادم.</p>
+<p class="sub">اسمك ورقم جوالك لتعبئة حجوزاتك بسرعة.</p>
 <div class="field"><label for="pfName">الاسم</label><input class="glass" id="pfName" type="text" placeholder="اسمك" autocomplete="name"></div>
 <div class="field"><label for="pfPhone">رقم الجوال</label><input class="glass" id="pfPhone" type="tel" placeholder="05xxxxxxxx" autocomplete="tel" dir="ltr" style="text-align:right"></div>
 <div class="actions" style="margin-top:6px">
@@ -343,7 +343,7 @@ document.addEventListener('visibilitychange',function(){document.documentElement
 </div>
 <div class="panel glass" style="--d:90ms">
 <h3>حجوزاتي</h3>
-<p class="sub">حجوزاتك من هذا الجهاز، محفوظة محلياً في متصفحك. الإلغاء يحرر اليوم في التقويم.</p>
+<p class="sub">حجوزاتك وإدارتها. الإلغاء يحرر اليوم في التقويم.</p>
 <div id="bookings"></div>
 </div>
 </section>
@@ -655,7 +655,7 @@ window.initBooking=function(place,placeIndex){
    rule.options.map(function(o){return '<option value="'+o[1]+'">'+esc(o[0])+' — '+money(o[1])+'</option>';}).join('')+'</select></div>';
  }
  box.innerHTML='<div class="bk glass"><h3 tabindex="-1" id="bkTitle">احجز موعدك</h3>'+
-  '<p class="sub">حجوزاتك محفوظة على هذا الجهاز، وبعد التأكيد ترسل التفاصيل للمكان عبر واتساب لتثبيت الحجز معهم.</p>'+
+  '<p class="sub">اختر موعدك، وبعد التأكيد أرسل التفاصيل للمكان عبر واتساب لتثبيت الحجز.</p>'+
   '<div class="bk-steps" role="list" aria-label="خطوات الحجز">'+
   ['التاريخ','بيانات الضيف','الدفع التجريبي','التأكيد'].map(function(s,i){return '<div class="bk-step-dot" data-dot="'+(i+1)+'" role="listitem">'+s+'</div>';}).join('')+'</div>'+
 
@@ -1057,7 +1057,7 @@ function renderFavPanel(){
 function injectAccountPanels(){
  var account=document.getElementById('view-account');if(!account||document.getElementById('favPanel'))return;
  var panel=document.createElement('div');panel.className='panel glass';panel.id='favPanel';
- panel.innerHTML='<h3>المفضلة والمقارنة</h3><p class="sub">أماكنك المفضلة محفوظة على جهازك، وقارن بينها بسعرها ومنطقتها.</p><div id="favList"></div><div id="compareBox"></div>'+
+ panel.innerHTML='<h3>المفضلة والمقارنة</h3><p class="sub">أماكنك المفضلة، وقارن بينها بسعرها ومنطقتها.</p><div id="favList"></div><div id="compareBox"></div>'+
  '<div class="actions" style="margin-top:14px"><button class="btn glass" id="notifBtn">🔔 تفعيل تنبيهات التذكير بالحجز</button></div>'+
  '<p class="note-inline" id="notifMsg"></p>';
  account.appendChild(panel);
@@ -1445,7 +1445,7 @@ html.reduce-motion #authGate,html.reduce-motion .auth-card,html.reduce-motion .a
 <button type="button" class="auth-back" id="authOtpBack">→ رجوع</button>
 <h2 id="authOtpTitle">رمز التحقق</h2>
 <p class="auth-sub" id="authOtpSub">أدخل الرمز المكوّن من ٦ خانات.</p>
-<div class="auth-note glass" id="authOtpNote"><b>وضع تجريبي:</b> الرمز يظهر لك هنا داخل الصفحة للتجربة فقط، ولا يُرسل فعلياً برسالة نصية إلى جوالك. الإرسال الحقيقي برسائل SMS يحتاج مزود رسائل مدفوعاً، ورابط البريد هو البديل المجاني.</div>
+<div class="auth-note glass" id="authOtpNote"><b>رمز تجريبي</b> يظهر هنا ولا يُرسل لجوالك. للدخول الحقيقي استخدم رابط البريد أو Google.</div>
 <p class="auth-demo-code" id="authDemoWrap">رمزك التجريبي: <b id="authDemoCode">------</b></p>
 <div class="auth-otp" id="authOtpBoxes" dir="ltr">
 <input class="glass" inputmode="numeric" autocomplete="one-time-code" maxlength="1" aria-label="خانة رمز التحقق ١">
@@ -1476,7 +1476,7 @@ html.reduce-motion #authGate,html.reduce-motion .auth-card,html.reduce-motion .a
 <button type="button" class="auth-back" data-auth-go="welcome">→ رجوع</button>
 <h2 id="authProviderTitle">اختر حساباً</h2>
 <p class="auth-sub" id="authProviderSub"></p>
-<div class="auth-note glass"><b>بانتظار التفعيل:</b> الدخول بـMeta ما تفعّل بعد في لوحة Supabase، فهذا اختيار حساب تجريبي داخل الصفحة وليس ربطاً حقيقياً بحسابك. الدخول بالبريد ورابطه وGoogle حقيقي الآن.</div>
+<div class="auth-note glass"><b>Meta تجريبي حالياً.</b> ادخل بالبريد أو Google.</div>
 <div id="authProviderAccounts"></div>
 </section>
 
@@ -1645,7 +1645,7 @@ function startOtp(context){
  otpCode=String(Math.floor(100000+Math.random()*900000));
  $('#authDemoCode').textContent=otpCode;
  $('#authDemoWrap').style.display='';
- $('#authOtpNote').innerHTML='<b>وضع تجريبي:</b> الرمز يظهر لك هنا داخل الصفحة للتجربة فقط، ولا يُرسل فعلياً برسالة نصية إلى جوالك. الإرسال الحقيقي برسائل SMS يحتاج مزود رسائل مدفوعاً، ورابط البريد هو البديل المجاني.';
+ $('#authOtpNote').innerHTML='<b>رمز تجريبي</b> يظهر هنا ولا يُرسل لجوالك. للدخول الحقيقي استخدم رابط البريد أو Google.';
  $('#authOtpSub').textContent=(context==='register'?'عشان نكمل إنشاء حسابك، أدخل':'أدخل')+' الرمز المكوّن من ٦ خانات لرقم '+pending.phone+'.';
  $('#authOtpErr').textContent='';
  otpBoxes.forEach(function(b){b.value='';b.classList.remove('filled');});
@@ -1796,7 +1796,7 @@ function renderAccountPanel(){
  if(sess){
   panel.innerHTML='<h3>'+(sess.method==='guest'?'أنت داخل كضيف':'أهلاً، '+esc(sess.name))+'</h3>'+
    '<div><span class="auth-method">طريقة الدخول: '+esc(METHOD_LABEL[sess.method]||sess.method)+'</span></div>'+
-   '<p class="sub">'+(sess.method==='guest'?'تقدر تتصفح وتحجز كضيف، أو سجّل دخولك عشان تنحفظ معلوماتك.':(sess.real?(typeof sbSyncState!=='undefined'&&sbSyncState==='denied'?'جلستك حقيقية ومحفوظة، لكن مزامنة الحجوزات تنتظر تفعيل صلاحيات قاعدة البيانات من لوحة Supabase.':(typeof sbSyncState!=='undefined'&&sbSyncState==='ok'?'جلستك حقيقية ومحفوظة، وحجوزاتك تتزامن عبر أجهزتك.':'جلستك حقيقية ومحفوظة، ونتحقق من مزامنة حجوزاتك الآن.')):'جلستك محفوظة على هذا الجهاز، وما بنطلب منك الدخول كل مرة.'))+'</p>'+
+   '<p class="sub">'+(sess.method==='guest'?'تقدر تتصفح وتحجز كضيف، أو سجّل دخولك عشان تنحفظ معلوماتك.':(sess.real?(typeof sbSyncState!=='undefined'&&sbSyncState==='denied'?'أنت مسجل دخولك، ومزامنة حجوزاتك متوقفة مؤقتاً.':(typeof sbSyncState!=='undefined'&&sbSyncState==='ok'?'أنت مسجل دخولك، وحجوزاتك تتزامن عبر أجهزتك.':'أنت مسجل دخولك.')):'أنت مسجل دخولك على هذا الجهاز.'))+'</p>'+
    '<div class="actions"><button type="button" class="btn glass danger" id="authLogoutBtn" style="flex:none;min-width:150px">تسجيل الخروج</button></div>';
  }else{
   panel.innerHTML='<h3>ما سجلت دخولك بعد</h3><p class="sub">سجّل دخولك أو أنشئ حساباً عشان تنحفظ معلوماتك وحجوزاتك على هذا الجهاز.</p>'+
@@ -1840,11 +1840,11 @@ function sbErrAr(err){
  if(/password/i.test(m))return 'كلمة المرور قصيرة أو غير مقبولة؛ خلّها ٦ أحرف أو أكثر.';
  if(/hjz_timeout/i.test(m))return 'تأخر رد خادم الدخول أكثر من اللازم، فأوقفنا الانتظار. تأكد من اتصالك وجرّب مرة ثانية.';
  if(/network|fetch|failed to fetch|load failed/i.test(m))return 'ما قدرنا نتصل بخادم الدخول، تأكد من اتصالك بالإنترنت وجرّب مرة ثانية.';
- if(/signups not allowed|signup.*disabled/i.test(m))return 'إنشاء الحسابات بالبريد موقوف حالياً من إعدادات الخادم.';
- if(/invalid email|email.*invalid|unable to validate email/i.test(m))return 'صيغة البريد غير مقبولة عند الخادم، تأكد منه وجرّب بريداً آخر.';
- if(/captcha/i.test(m))return 'الخادم يطلب تحققاً إضافياً غير مفعّل في الموقع حالياً.';
- if(/database error|unexpected_failure|internal/i.test(m))return 'صار خطأ داخلي في خادم الدخول، جرّب بعد قليل.';
- return 'صار خطأ من خادم الدخول: '+m;
+ if(/signups not allowed|signup.*disabled/i.test(m))return 'إنشاء الحسابات بالبريد موقوف مؤقتاً.';
+ if(/invalid email|email.*invalid|unable to validate email/i.test(m))return 'صيغة البريد غير مقبولة، تأكد منه وجرّب بريداً آخر.';
+ if(/captcha/i.test(m))return 'تعذّر إتمام الطلب حالياً، جرّب بعد قليل.';
+ if(/database error|unexpected_failure|internal/i.test(m))return 'صار خطأ مؤقت، جرّب بعد قليل.';
+ return 'صار خطأ مؤقت: '+m;
 }
 function sbName(user){
  var md=(user&&user.user_metadata)||{};
@@ -2026,8 +2026,8 @@ function startEmailOtp(email){
 renderAccountPanel();
 renderGateSetting();
 if(sbConfigured()){
- var rn=$('#authRealNote');if(rn)rn.innerHTML='<b>الدخول بالبريد وGoogle حقيقي الآن:</b> أنشئ حسابك ببريدك أو ادخل برابط يصلك على بريدك أو بحساب Google، وجلستك وحجوزاتك تتزامن عبر أجهزتك. رمز الجوال وMeta ما زالا تجريبيين.';
- var en=$('#authEmailOtpNote');if(en)en.innerHTML='<b>مفعّل:</b> بنرسل رابط الدخول فعلياً إلى بريدك، تضغطه ويدخّلك بدون كلمة مرور. الرابط يستخدم مرة واحدة وينتهي بسرعة، فلا تشاركه.';
+ var rn=$('#authRealNote');if(rn)rn.innerHTML='ادخل ببريدك أو Google، وحجوزاتك تتزامن عبر أجهزتك. Meta ورمز الجوال تجريبيان حالياً.';
+ var en=$('#authEmailOtpNote');if(en)en.innerHTML='بنرسل رابط دخول إلى بريدك. يستخدم مرة واحدة وينتهي بسرعة، فلا تشاركه.';
  sbInit();
 }
 var sess=session();
@@ -2177,11 +2177,11 @@ function renderOwnerPanel(){
  if(!panel)return;
  var head='<h3 style="margin:0 0 6px">لوحة الملاك</h3>';
  if(sqlReady===false){
-  panel.innerHTML=head+'<p class="sub">لوحة الملاك ومزامنة التوفر جاهزتان في الموقع، وتعملان فور تشغيل ملف الإعداد مرة واحدة في Supabase. حتى ذلك الحين الحجوزات والتوفر يعملان على جهازك فقط.</p>';
+  panel.innerHTML=head+'<p class="sub">لوحة الملاك غير متاحة مؤقتاً.</p>';
   return;
  }
  ensureClient(function(sb){
-  if(!sb){panel.innerHTML=head+'<p class="sub">تعذّر الاتصال بالخادم حالياً.</p>';return;}
+  if(!sb){panel.innerHTML=head+'<p class="sub">تعذّر الاتصال حالياً.</p>';return;}
   sb.auth.getSession().then(function(r){
    var sess=r&&r.data&&r.data.session;currentUser=sess?sess.user:null;
    if(!currentUser){
@@ -2302,7 +2302,7 @@ function buildNotifCard(){
   });
  }else{
   card.innerHTML='<h3 style="margin:0 0 6px">إشعارات الحجز</h3>'
-   +'<p class="sub">في تطبيق أندرويد تصلك تذكيرات أصلية قبل حجزك بيوم وفي يوم الحجز حتى لو كان التطبيق مغلقاً. في المتصفح تظهر التذكيرات داخل الموقع عند فتحه.</p>';
+   +'<p class="sub">تصلك تذكيرات قبل حجزك بيوم وفي يوم الحجز.</p>';
   view.appendChild(card);
  }
 }
@@ -2330,6 +2330,225 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 })();
 </script>
 <!-- hjz-owners-availability:end -->
+<!-- hjz-admin:start -->
+<script id="hjz-admin-js">
+/* «احجز» — لوحة المدير الخاصة بفهد: لا تظهر إلا لحساب في جدول admins.
+   قبل تشغيل supabase-admin.sql لا تظهر اللوحة لأحد. */
+(function(){
+"use strict";
+function esc(x){return String(x==null?'':x).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+function iso(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+var SB=null,panel=null,msgEl=null,overview=null,claims=[],owners=[];
+function ensureClient(cb){
+ if(SB)return cb(SB);
+ if(window.HJZ_SUPABASE){SB=window.HJZ_SUPABASE;return cb(SB);}
+ if(window.HJZ_SB_ENSURE)return window.HJZ_SB_ENSURE(function(sb){SB=sb;cb(sb);});
+ cb(null);
+}
+function msg(t){if(msgEl)msgEl.textContent=t;}
+function localStats(){
+ var places=(typeof PLACES!=='undefined')?PLACES:[];
+ var priced=places.filter(function(p){return p.price;}).length;
+ var galleries=places.filter(function(p){return p.media&&p.media.length;});
+ var media=galleries.reduce(function(a,p){return a+p.media.length;},0);
+ var phones=places.filter(function(p){return p.phone;}).length;
+ var cats={};places.forEach(function(p){cats[p.cat]=(cats[p.cat]||0)+1;});
+ return {places:places.length,priced:priced,galleries:galleries.length,media:media,phones:phones,cats:cats};
+}
+function statCard(label,value){
+ return '<div class="glass" style="flex:1 1 30%;min-width:96px;padding:12px;border-radius:16px;text-align:center">'
+  +'<div style="font-size:22px;font-weight:800">'+esc(value)+'</div>'
+  +'<div class="sub" style="margin:2px 0 0">'+esc(label)+'</div></div>';
+}
+function render(){
+ if(!panel)return;
+ var ls=localStats(),ov=overview||{};
+ var catNames={field:'ملاعب',rest:'استراحات ومزارع',chalet:'شاليهات ومنتجعات',camp:'مخيمات',hall:'قاعات'};
+ var cats=Object.keys(ls.cats).map(function(k){return (catNames[k]||k)+' '+ls.cats[k];}).join(' · ');
+ var html='<h3 style="margin:0 0 6px">👑 لوحة المدير</h3>'
+  +'<p class="sub">إحصاءات وإدارة «احجز» — تظهر لحسابك فقط. لا توجد إحصاءات زيارات موثقة بعد، فالمعروض أرقام حقيقية من الموقع وقاعدة البيانات فقط.</p>'
+  +'<div style="display:flex;gap:10px;flex-wrap:wrap;margin:10px 0">'
+  +statCard('مكان',ls.places)+statCard('بسعر معروف',ls.priced)+statCard('معرض صور/فيديو',ls.galleries)
+  +statCard('صورة وفيديو',ls.media)+statCard('برقم تواصل',ls.phones)
+  +statCard('مستخدم مسجل',ov.users!=null?ov.users:'—')
+  +statCard('حجز مسجل',ov.bookings!=null?ov.bookings:'—')
+  +statCard('حجز مؤكد',ov.bookings_confirmed!=null?ov.bookings_confirmed:'—')
+  +statCard('طلب مالك بانتظارك',ov.claims_pending!=null?ov.claims_pending:'—')
+  +statCard('مالك معتمد',ov.owners!=null?ov.owners:'—')
+  +statCard('يوم محجوز قادم',ov.avail_booked!=null?ov.avail_booked:'—')
+  +statCard('يوم مغلق قادم',ov.avail_blocked!=null?ov.avail_blocked:'—')
+  +'</div><p class="sub">'+esc(cats)+'</p>'
+  +'<button class="btn glass" id="admRefresh">تحديث الإحصاءات</button>'
+  +'<h4 style="margin:18px 0 6px">طلبات الملاك</h4><div id="admClaims"></div>'
+  +'<h4 style="margin:18px 0 6px">الملاك المعتمدون</h4><div id="admOwners"></div>'
+  +'<h4 style="margin:18px 0 6px">تحرير مكان</h4>'
+  +'<div class="field"><label for="admPlace">المكان</label><select class="glass" id="admPlace" style="width:100%;padding:11px;border-radius:12px">'
+  +((typeof PLACES!=='undefined')?PLACES:[]).map(function(p){return '<option value="'+esc(p.name)+'">'+esc(p.name)+'</option>';}).join('')
+  +'</select></div>'
+  +'<div class="field"><label for="admWeekday">سعر وسط الأسبوع (ر.س)</label><input class="glass" id="admWeekday" type="number" min="0"></div>'
+  +'<div class="field"><label for="admThursday">سعر الخميس (ر.س)</label><input class="glass" id="admThursday" type="number" min="0"></div>'
+  +'<div class="field"><label for="admWeekend">سعر الجمعة والسبت (ر.س)</label><input class="glass" id="admWeekend" type="number" min="0"></div>'
+  +'<div class="field"><label for="admDeposit">العربون (ر.س)</label><input class="glass" id="admDeposit" type="number" min="0"></div>'
+  +'<div class="field"><label for="admNotes">ملاحظات للزوار</label><textarea class="glass" id="admNotes" rows="3" style="width:100%;border-radius:12px;padding:11px;font-family:inherit"></textarea></div>'
+  +'<div class="field"><label for="admPhotos">روابط الصور (رابط في كل سطر)</label><textarea class="glass" id="admPhotos" rows="3" dir="ltr" style="width:100%;border-radius:12px;padding:11px;font-family:inherit;text-align:left"></textarea></div>'
+  +'<button class="btn primary" id="admSave" style="min-width:160px">حفظ ونشر</button>'
+  +'<div class="field" style="margin-top:16px"><label for="admBlockDay">يوم مشغول / مغلق</label>'
+  +'<div style="display:flex;gap:8px;flex-wrap:wrap"><input class="glass" id="admBlockDay" type="date" min="'+iso(new Date())+'" style="padding:10px;border-radius:12px">'
+  +'<button class="btn glass" id="admBlockBtn">إغلاق اليوم</button>'
+  +'<button class="btn glass" id="admUnblockBtn">فتح اليوم</button></div></div>'
+  +'<h4 style="margin:18px 0 6px">أحدث الحجوزات المسجلة</h4><div id="admBookings"></div>'
+  +'<h4 style="margin:18px 0 6px">الأيام المشغولة القادمة</h4><div id="admAvail"></div>'
+  +'<p class="note-inline" id="admMsg"></p>';
+ panel.innerHTML=html;
+ msgEl=panel.querySelector('#admMsg');
+ renderClaims();renderOwners();renderBookings();renderAvail();fillEditor();
+ panel.querySelector('#admRefresh').addEventListener('click',load);
+ panel.querySelector('#admPlace').addEventListener('change',fillEditor);
+ panel.querySelector('#admSave').addEventListener('click',savePlace);
+ panel.querySelector('#admBlockBtn').addEventListener('click',function(){blockDay(true);});
+ panel.querySelector('#admUnblockBtn').addEventListener('click',function(){blockDay(false);});
+}
+function renderClaims(){
+ var box=panel.querySelector('#admClaims');if(!box)return;
+ if(!claims.length){box.innerHTML='<p class="sub">لا طلبات بعد.</p>';return;}
+ box.innerHTML=claims.map(function(c){
+  var st=c.status==='pending'?'قيد المراجعة':(c.status==='approved'?'معتمد':'مرفوض');
+  return '<div class="glass" style="padding:12px;border-radius:16px;margin:8px 0">'
+   +'<b>'+esc(c.place_name)+'</b> — '+esc(st)+'<br>'
+   +'<span class="sub">'+esc(c.claimant_name||'')+' '+esc(c.claimant_email||'')+' '+esc(c.phone||'')+'</span>'
+   +(c.note?'<br><span class="sub">'+esc(c.note)+'</span>':'')
+   +(c.status==='pending'
+     ?'<div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">'
+      +'<button class="btn primary" data-adm-approve="'+esc(c.id)+'">اعتماد المالك</button>'
+      +'<button class="btn glass danger" data-adm-reject="'+esc(c.id)+'">رفض</button></div>':'')
+   +'</div>';
+ }).join('');
+ box.querySelectorAll('[data-adm-approve]').forEach(function(b){
+  b.addEventListener('click',function(){decide(b.getAttribute('data-adm-approve'),true);});
+ });
+ box.querySelectorAll('[data-adm-reject]').forEach(function(b){
+  b.addEventListener('click',function(){decide(b.getAttribute('data-adm-reject'),false);});
+ });
+}
+function renderOwners(){
+ var box=panel.querySelector('#admOwners');if(!box)return;
+ if(!owners.length){box.innerHTML='<p class="sub">لا ملاك معتمدين بعد.</p>';return;}
+ box.innerHTML=owners.map(function(o){
+  return '<div class="glass" style="padding:12px;border-radius:16px;margin:8px 0"><b>'+esc(o.place_name)+'</b>'
+   +'<br><span class="sub">'+esc(o.owner_email||'')+'</span>'
+   +'<div style="margin-top:8px"><button class="btn glass danger" data-adm-remove-owner="'+esc(o.place_name)+'">إلغاء الاعتماد</button></div></div>';
+ }).join('');
+ box.querySelectorAll('[data-adm-remove-owner]').forEach(function(b){
+  b.addEventListener('click',function(){
+   ensureClient(function(sb){
+    sb.rpc('hjz_admin_remove_owner',{p_place:b.getAttribute('data-adm-remove-owner')})
+     .then(function(r){msg(r.error?'تعذّر إلغاء الاعتماد.':'أُلغي اعتماد المالك.');load();})
+     .catch(function(){msg('تعذّر إلغاء الاعتماد.');});
+   });
+  });
+ });
+}
+function renderBookings(){
+ var box=panel.querySelector('#admBookings');if(!box)return;
+ var list=(overview&&overview.recent_bookings)||[];
+ if(!list.length){box.innerHTML='<p class="sub">لا حجوزات مسجلة بعد.</p>';return;}
+ box.innerHTML=list.map(function(b){
+  return '<div class="glass" style="padding:10px 12px;border-radius:14px;margin:6px 0">'
+   +'<b>'+esc(b.place_name||'—')+'</b> <span class="sub">'+esc(b.booking_code||'')+'</span><br>'
+   +'<span class="sub">'+esc(b.start_day||'')+(b.end_day&&b.end_day!==b.start_day?' إلى '+esc(b.end_day):'')
+   +' · '+esc(b.status||'')+(b.guests?' · '+esc(b.guests)+' شخص':'')
+   +(b.total?' · '+esc(b.total)+' ر.س':'')+'</span></div>';
+ }).join('');
+}
+function renderAvail(){
+ var box=panel.querySelector('#admAvail');if(!box)return;
+ var map=window.HJZ_PUBLIC_BOOKED||{},rows=[];
+ Object.keys(map).sort().forEach(function(place){
+  Object.keys(map[place]).sort().forEach(function(day){
+   if(day>=iso(new Date()))rows.push(place+' — '+day+' — '+(map[place][day]==='blocked'?'مغلق':'محجوز'));
+  });
+ });
+ box.innerHTML=rows.length
+  ?'<p class="sub">'+rows.slice(0,60).map(esc).join('<br>')+(rows.length>60?'<br>… و'+(rows.length-60)+' يوماً آخر':'')+'</p>'
+  :'<p class="sub">لا أيام مشغولة قادمة مسجلة.</p>';
+}
+function fillEditor(){
+ var sel=panel.querySelector('#admPlace');if(!sel)return;
+ var ov=(window.HJZ_OVERRIDES||{})[sel.value]||{};
+ function set(id,v){var el=panel.querySelector(id);if(el)el.value=(v==null?'':v);}
+ set('#admWeekday',ov.weekday_price);set('#admThursday',ov.thursday_price);
+ set('#admWeekend',ov.weekend_price);set('#admDeposit',ov.deposit);
+ set('#admNotes',ov.notes||'');set('#admPhotos',(ov.photo_urls||[]).join('\n'));
+}
+function num(id){var v=panel.querySelector(id).value.trim();return v===''?null:Math.max(0,parseInt(v,10)||0);}
+function savePlace(){
+ var place=panel.querySelector('#admPlace').value;
+ var photos=panel.querySelector('#admPhotos').value.split('\n').map(function(x){return x.trim();})
+  .filter(function(u){return /^https:\/\//.test(u);}).slice(0,20);
+ ensureClient(function(sb){
+  sb.rpc('hjz_admin_set_override',{p_place:place,p_weekday:num('#admWeekday'),
+   p_thursday:num('#admThursday'),p_weekend:num('#admWeekend'),p_deposit:num('#admDeposit'),
+   p_notes:panel.querySelector('#admNotes').value.trim()||null,p_photos:photos})
+   .then(function(r){msg(r.error?'تعذّر الحفظ.':'تم حفظ ونشر بيانات '+place+'.');load();})
+   .catch(function(){msg('تعذّر الحفظ.');});
+ });
+}
+function blockDay(blocked){
+ var place=panel.querySelector('#admPlace').value;
+ var day=panel.querySelector('#admBlockDay').value;
+ if(!day){msg('اختر التاريخ أولاً.');return;}
+ ensureClient(function(sb){
+  sb.rpc('hjz_admin_block_day',{p_place:place,p_day:day,p_blocked:blocked})
+   .then(function(r){
+    msg(r.error?'تعذّر التنفيذ: اليوم قد يكون محجوزاً من زائر.':(blocked?'أُغلق اليوم في '+place+'.':'فُتح اليوم في '+place+'.'));
+    load();
+   }).catch(function(){msg('تعذّر التنفيذ.');});
+ });
+}
+function decide(id,approve){
+ ensureClient(function(sb){
+  sb.rpc('hjz_admin_decide_claim',{p_id:id,p_approve:approve})
+   .then(function(r){msg(r.error?'تعذّر تنفيذ القرار.':(approve?'اعتُمد المالك وفتحت له لوحته.':'رُفض الطلب.'));load();})
+   .catch(function(){msg('تعذّر تنفيذ القرار.');});
+ });
+}
+function load(){
+ ensureClient(function(sb){
+  if(!sb)return;
+  Promise.all([sb.rpc('hjz_admin_overview'),sb.rpc('hjz_admin_claims'),sb.rpc('hjz_admin_owners')])
+   .then(function(res){
+    if(res[0].error){msg('تعذّر تحديث الإحصاءات.');return;}
+    overview=res[0].data||{};claims=res[1].data||[];owners=res[2].data||[];
+    render();
+   }).catch(function(){});
+ });
+}
+function boot(){
+ var view=document.getElementById('view-account');if(!view)return;
+ ensureClient(function(sb){
+  if(!sb)return;
+  sb.auth.getSession().then(function(r){
+   var sess=r&&r.data&&r.data.session;
+   if(!sess)return;
+   sb.rpc('hjz_is_admin').then(function(res){
+    if(res.error||res.data!==true)return;
+    if(document.getElementById('hjzAdminPanel'))return;
+    panel=document.createElement('div');panel.id='hjzAdminPanel';panel.className='panel glass';
+    panel.style.cssText='margin-top:16px;padding:18px;border-radius:22px';
+    view.appendChild(panel);
+    render();load();
+   }).catch(function(){});
+  }).catch(function(){});
+  if(sb.auth&&sb.auth.onAuthStateChange){
+   sb.auth.onAuthStateChange(function(){setTimeout(boot,500);});
+  }
+ });
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
+})();
+</script>
+<!-- hjz-admin:end -->
+
 <noscript><section><h2>حجز ملاعب واستراحات وشاليهات في المجمعة وحرمة</h2><p>«احجز» دليل وحجز لأماكن المجمعة وحرمة: ٥٤ مكاناً تشمل الملاعب والاستراحات والشاليهات والمنتجعات والمخيمات والقاعات، مع الأسعار المعروفة والصور الحقيقية والخريطة وتقويم التوفر. فعّل الجافاسكربت لتصفح الأماكن والحجز.</p><h3>ملاعب في المجمعة</h3><ul><li>مركز الرياضات المتعددة (بيت البادل – كرة قدم)</li><li>ملعب البلدية</li><li>ملاعب البلدية</li><li>ملعب حي المطار</li></ul><h3>استراحات ومزارع في المجمعة وحرمة</h3><ul><li>ملعب واستراحة الواحة</li><li>استراحة العرفج</li><li>استراحة الروضة للإيجار اليومي</li><li>مزرعة المباركية</li><li>مزرعة فيضة الأحلام</li><li>استراحة البراق</li><li>استراحة أبو فيصل</li><li>استراحة الراقية</li><li>استراحة فانوس المجمعة</li><li>استراحة سرايا</li><li>استراحة السامرية</li><li>استراحة الحزم للمناسبات</li><li>استراحة المقصورة</li><li>استراحة كرستالة</li><li>استراحة الفوانيس</li><li>استراحة الهيام</li><li>استراحة جبر الخواطر</li><li>ريف النور</li><li>مزرعة الزاهرة</li><li>مزرعة الحزيمي</li><li>واحة المجمعة</li><li>مزرعة ومنتزه السامية</li><li>استراحة أبو سعود</li></ul><h3>شاليهات ومنتجعات في المجمعة وحرمة</h3><ul><li>منتجع المهرة</li><li>شاليه مكان</li><li>شاليهات روشيلا</li><li>منتجع أديار</li><li>شاليه المنار</li><li>شاليه الشامخة</li><li>شاليه روعة</li><li>شاليهات الدرة ٢</li><li>المجمعة لاند</li><li>شاليهات جيمستون</li><li>شاليهات بلاتنيوم</li><li>شاليهات اللؤلؤة</li><li>منتجع الوصال</li><li>منتجع وشاليهات كتارا</li><li>شاليه ميلاف</li><li>شاليهات الحزم</li><li>منتجع الحوشية</li><li>شاليه الوفاء</li><li>شاليهات ليالي السمر ٢</li><li>منتجع دريم فارم</li><li>شاليه المجمعة</li><li>شاليه دبليو واي</li><li>منتجع الأميرة</li></ul><h3>مخيمات وقاعات في المجمعة</h3><ul><li>مخيم المجمعة</li><li>مخيم ربيع المجمعة</li><li>قاعة وسم</li><li>قاعة الفيصلية للاحتفالات</li></ul></section></noscript>
 </body>
 </html>
