@@ -3943,5 +3943,13 @@ if(!document.getElementById('hjzTop')){
 }
 })();
 </script>
+<style id="hjz-v57-hero-fix">
+/* v57: عنوان الرئيسية ظاهر كاملاً تحت الرأس — بلا قص من حركة الكلمات أو التداخل */
+main.wrap{padding-top:14px}
+.hero{margin-top:0;overflow:visible;transform:none!important}
+.hero h2{position:relative;z-index:1;padding-top:2px}
+.hero h2 .w{display:inline;opacity:1!important;transform:none!important;animation:none!important}
+@media(max-width:560px){main.wrap{padding-top:12px}.hero{padding-top:26px}}
+</style>
 </body>
 </html>
