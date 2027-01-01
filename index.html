@@ -290,6 +290,37 @@ html.perf-lite .card.in{animation-duration:.35s}
 document.addEventListener('visibilitychange',function(){document.documentElement.classList.toggle('doc-hidden',document.hidden);});
 (function(){var t=0;addEventListener('scroll',function(){var h=document.documentElement;if(!h.classList.contains('is-scrolling'))h.classList.add('is-scrolling');clearTimeout(t);t=setTimeout(function(){h.classList.remove('is-scrolling');},140);},{passive:true});})();
 </script>
+
+<style id="hjz-calm-light">
+/* ===== كبسولة بسيطة خفيفة مريحة للعين + زجاج أخف عموماً ===== */
+/* زجاج أخف للهيدر واللوحات بدل blur الثقيل */
+.glass{-webkit-backdrop-filter:blur(12px) saturate(140%);backdrop-filter:blur(12px) saturate(140%)}
+.glass-strong{-webkit-backdrop-filter:blur(14px) saturate(145%);backdrop-filter:blur(14px) saturate(145%)}
+header.scrolled{box-shadow:0 8px 24px rgba(47,80,72,.14)}
+/* خلفية ملونة ناعمة بلا فلتر blur ضخم (التدرج نفسه ناعم) */
+.orbs i{filter:none;opacity:.45}
+html[data-theme="dark"] .orbs i{opacity:.3}
+/* عارض الوسائط: تعتيم صلب خفيف بدل blur كامل الشاشة */
+#viewer{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(8,18,15,.94)}
+.vbtn,.gitem .play i,.gitem .dur,.gcount{-webkit-backdrop-filter:none;backdrop-filter:none}
+/* الكبسولة: خلفية صلبة هادئة، بلا زجاج ولا لمعة متحركة، ظل خفيف */
+.capsule{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+ background:#fffdf7;background:color-mix(in srgb,var(--bg) 45%,#ffffff);
+ border:1px solid var(--glass-line);
+ box-shadow:0 6px 20px rgba(30,55,48,.14)}
+html[data-theme="dark"] .capsule{background:#1d2c27;background:color-mix(in srgb,var(--bg) 76%,#ffffff);
+ box-shadow:0 6px 20px rgba(0,0,0,.35)}
+.capsule::before,.capsule::after{display:none!important;animation:none!important}
+/* مؤشر تبويب واضح وبسيط */
+.capsule .ind{background:var(--ind-bg);border:1px solid transparent;box-shadow:none}
+/* حركة ناعمة خفيفة لا تدوّخ */
+.capsule button svg{transition:transform .3s var(--ease);will-change:auto}
+.capsule button .lbl{transition:transform .3s var(--ease),opacity .25s var(--ease)}
+.capsule button.on svg{transform:scale(1.08)}
+.capsule button.on .lbl{transform:scale(1.02)}
+.capsule button.near svg{transform:scale(1.04)}
+.capsule button:active svg{transform:scale(.94)!important}
+</style>
 </head>
 <body>
 <div class="orbs" aria-hidden="true"><i></i><i></i><i></i></div>
@@ -2775,7 +2806,7 @@ function buildUI(){
   {val:'compact',label:'مدمجة'},{val:'cozy',label:'متوازنة'},{val:'roomy',label:'واسعة'}],
   function(){return P.density;},function(v){P.density=v;}));
  panel.appendChild(optGroup('الزجاج والشفافية',[
-  {val:'full',label:'زجاج كامل'},{val:'soft',label:'زجاج ناعم'},{val:'solid',label:'صلب واضح'}],
+  {val:'full',label:'زجاج خفيف'},{val:'soft',label:'زجاج ناعم'},{val:'solid',label:'صلب واضح'}],
   function(){return P.glass;},function(v){P.glass=v;}));
  panel.appendChild(optGroup('الحركة',[
   {val:'full',label:'كاملة'},{val:'calm',label:'هادئة'},{val:'off',label:'موقوفة'}],
