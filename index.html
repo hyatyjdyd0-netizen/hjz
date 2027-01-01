@@ -30,7 +30,7 @@
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f4f1e8">
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101a17">
 <script>try{var t=localStorage.getItem('hjz-theme');if(!t)t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t;if(localStorage.getItem('hjz-motion')==='reduce')document.documentElement.classList.add('reduce-motion');}catch(e){document.documentElement.dataset.theme='light';}</script>
-<script>try{var _p=JSON.parse(localStorage.getItem('hjz-prefs-v1')||'{}');var _h=document.documentElement;_h.dataset.accent=_p.accent||'teal';_h.dataset.font=_p.font||'m';_h.dataset.density=_p.density||'cozy';_h.dataset.glass=_p.glass||'full';_h.dataset.motion=_p.motion||'full';if(_p.motion==='off')_h.classList.add('reduce-motion');_h.dataset.viewmode=(_p.viewModeExplicit===true&&(_p.viewMode==='mobile'||_p.viewMode==='desktop'))?_p.viewMode:(window.innerWidth<=760?'mobile':'desktop');}catch(e){}</script>
+<script>try{var _p=JSON.parse(localStorage.getItem('hjz-prefs-v1')||'{}');var _h=document.documentElement;_h.dataset.accent=_p.accent||'teal';_h.dataset.font=_p.font||'m';_h.dataset.density=_p.density||'cozy';_h.dataset.glass=_p.glass||'full';_h.dataset.motion=_p.motion||'full';if(_p.motion==='off')_h.classList.add('reduce-motion');var _touch=(window.matchMedia&&matchMedia('(pointer:coarse)').matches)||navigator.maxTouchPoints>0;var _small=Math.min(screen.width||9999,screen.height||9999)<=820;_h.dataset.viewmode=(_p.viewModeExplicitV2===true&&(_p.viewMode==='mobile'||_p.viewMode==='desktop'))?_p.viewMode:((window.innerWidth<=900||_touch||_small)?'mobile':'desktop');if(_touch&&window.innerWidth>900)_h.dataset.browserdesktop='1';}catch(e){}</script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%232f6f66'/%3E%3Cpath d='M32 54C32 54 15.5 39.8 15.5 27a16.5 16.5 0 1 1 33 0C48.5 39.8 32 54 32 54Z' fill='%23f2ead8'/%3E%3Cpath d='M25 40V27Q25 20.5 32 18Q39 20.5 39 27V40Z' fill='%23173f39'/%3E%3Cpath d='M26.8 31.8 30.7 35.7 38.2 27.2' fill='none' stroke='%23c9a86a' stroke-width='4.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -2733,9 +2733,40 @@ html[data-density="roomy"] .card .ph{aspect-ratio:16/11.5}
  html[data-density="roomy"] .grid{grid-template-columns:1fr}
 }
 /* ===== وضع العرض: جوال افتراضياً على الجوال، وكمبيوتر فقط باختيار صريح ===== */
-html[data-viewmode="mobile"] .wrap{max-width:680px}
+/* عرض الجوال شامل: يعمل حتى لو فعّل المتصفح «موقع سطح المكتب» فصار عرض النافذة واسعاً */
+html[data-viewmode="mobile"] .wrap{max-width:680px;width:100%}
 html[data-viewmode="mobile"] .head{max-width:680px}
-@media(max-width:560px){html[data-viewmode="mobile"] .grid{grid-template-columns:1fr 1fr}}
+html[data-viewmode="mobile"] .grid{grid-template-columns:1fr 1fr!important;gap:11px}
+html[data-viewmode="mobile"][data-density="roomy"] .grid{grid-template-columns:1fr 1fr!important;gap:16px}
+html[data-viewmode="mobile"][data-density="compact"] .grid{grid-template-columns:1fr 1fr!important}
+html[data-viewmode="mobile"][data-font="l"] .wrap,html[data-viewmode="mobile"][data-font="xl"] .wrap{zoom:1}
+html[data-viewmode="mobile"] .card h3{font-size:15px}
+html[data-viewmode="mobile"] .card .bd{padding:11px 12px 13px}
+html[data-viewmode="mobile"] .brand p{display:none}
+html[data-viewmode="mobile"] .hero h2{font-size:clamp(25px,7vw,34px)}
+html[data-viewmode="mobile"] .stat{min-width:92px;padding:11px 14px}
+html[data-viewmode="mobile"] .detail .bd{padding:17px}
+html[data-viewmode="mobile"] .btn.primary{min-width:150px}
+html[data-viewmode="mobile"] .bk-form{grid-template-columns:1fr!important}
+html[data-viewmode="mobile"] .bk{padding:16px}
+html[data-viewmode="mobile"] .cal-day{font-size:14px;border-radius:11px}
+html[data-viewmode="mobile"] .pay-methods{grid-template-columns:1fr 1fr!important}
+html[data-viewmode="mobile"] .gitem{width:86%}
+html[data-viewmode="mobile"] .vvol{display:none}
+html[data-viewmode="mobile"] #map{height:58vh;min-height:340px}
+html[data-viewmode="mobile"] .map-card-main>img,html[data-viewmode="mobile"] .map-card-main>.illus{width:88px;height:72px}
+html[data-viewmode="mobile"] .capsule{padding-inline:10px!important}
+html[data-viewmode="mobile"] .capsule button{font-size:12px}
+html[data-viewmode="mobile"] #authGate{padding-inline:12px}
+html[data-viewmode="mobile"] .auth-shell{width:100%;max-width:560px;min-height:calc(100dvh - 40px)}
+html[data-viewmode="mobile"] .auth-layout{grid-template-columns:minmax(0,1fr)!important;width:100%}
+html[data-viewmode="mobile"] .auth-hero{display:flex;width:100%;padding:0}
+html[data-viewmode="mobile"] .auth-value{display:none!important}
+html[data-viewmode="mobile"] .auth-logo{width:54px;height:54px}
+html[data-viewmode="mobile"] .auth-brand{font-size:29px}
+html[data-viewmode="mobile"] .auth-tag{font-size:13.5px}
+html[data-viewmode="mobile"] .auth-card{width:100%;padding:19px 16px 16px;border-radius:24px}
+html[data-viewmode="mobile"] .auth-btn{width:100%;white-space:normal;text-align:center}
 html[data-viewmode="desktop"] .wrap{max-width:1060px}
 html[data-viewmode="desktop"] .grid{grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}
 /* ===== الزجاج: كامل / ناعم / صلب (تقليل الشفافية) ===== */
@@ -2781,14 +2812,20 @@ function sanitize(v){
  ['remind3','remind1','remind0','notifBrowser','haptics'].forEach(function(k){
   if(typeof v[k]==='boolean')out[k]=v[k];});
  /* ترحيل قديم/فاسد: أي viewMode بلا اختيار صريح موثّق يرجع auto، فلا يُفعَّل كمبيوتر وحده */
- out.viewModeExplicit=(v.viewModeExplicit===true&&(v.viewMode==='mobile'||v.viewMode==='desktop'));
- if(!out.viewModeExplicit)out.viewMode='auto';
+ /* ترحيل مرة واحدة: اختيار قديم قبل هذا الإصلاح لا يُحتسب؛ الكمبيوتر فقط باختيار صريح جديد */
+ out.viewModeExplicitV2=(v.viewModeExplicitV2===true&&(v.viewMode==='mobile'||v.viewMode==='desktop'));
+ out.viewModeExplicit=out.viewModeExplicitV2;
+ if(!out.viewModeExplicitV2)out.viewMode='auto';
  if(typeof v.updatedAt==='number'&&isFinite(v.updatedAt)&&v.updatedAt>0)out.updatedAt=v.updatedAt;
  return out;
 }
+function isTouchDevice(){
+ try{return (window.matchMedia&&matchMedia('(pointer:coarse)').matches)||navigator.maxTouchPoints>0;}catch(e){return false;}
+}
 function effectiveViewMode(){
- if(P.viewModeExplicit&&(P.viewMode==='mobile'||P.viewMode==='desktop'))return P.viewMode;
- return window.innerWidth<=760?'mobile':'desktop';
+ if(P.viewModeExplicitV2&&(P.viewMode==='mobile'||P.viewMode==='desktop'))return P.viewMode;
+ var smallScreen=Math.min(screen.width||9999,screen.height||9999)<=820;
+ return (window.innerWidth<=900||isTouchDevice()||smallScreen)?'mobile':'desktop';
 }
 function load(){try{return sanitize(JSON.parse(localStorage.getItem(KEY)));}catch(e){return Object.assign({},DEF);}}
 var P=load();
@@ -2849,7 +2886,7 @@ function pushSync(){
   sb.auth.getSession().then(function(r){
    var sess=r&&r.data&&r.data.session;
    if(!sess){setSyncNote('حُفظ.');return;}
-   var payload=Object.assign({},P);delete payload.viewMode;delete payload.viewModeExplicit;
+   var payload=Object.assign({},P);delete payload.viewMode;delete payload.viewModeExplicit;delete payload.viewModeExplicitV2;
    sb.from('profiles').update({prefs:payload}).eq('id',sess.user.id).then(function(res){
     if(res.error){setSyncNote('حُفظ.');}
     else setSyncNote('حُفظ ✓');
@@ -2866,8 +2903,8 @@ function pullSync(){
     if(res.error||!res.data||!res.data.prefs)return;
     var remote=res.data.prefs;
     if(remote&&typeof remote==='object'&&(remote.updatedAt||0)>(P.updatedAt||0)){
-     var keepMode=P.viewMode,keepExplicit=P.viewModeExplicit;
-     P=sanitize(remote);P.viewMode=keepMode;P.viewModeExplicit=keepExplicit;
+     var keepMode=P.viewMode,keepExplicit=P.viewModeExplicit,keepExplicitV2=P.viewModeExplicitV2;
+     P=sanitize(remote);P.viewMode=keepMode;P.viewModeExplicit=keepExplicit;P.viewModeExplicitV2=keepExplicitV2;
      save(false,true);apply();buildUI();
      setSyncNote('حُفظ ✓');
     }else pushSync();
@@ -2929,7 +2966,7 @@ function buildUI(){
  panel.appendChild(optGroup('وضع العرض',[
   {val:'mobile',label:'عرض جوال'},{val:'desktop',label:'عرض ككمبيوتر'}],
   function(){return effectiveViewMode();},
-  function(v){P.viewMode=v;P.viewModeExplicit=true;}));
+  function(v){P.viewMode=v;P.viewModeExplicit=true;P.viewModeExplicitV2=true;}));
  panel.appendChild(optGroup('الزجاج والشفافية',[
   {val:'full',label:'زجاج خفيف'},{val:'soft',label:'زجاج ناعم'},{val:'solid',label:'صلب واضح'}],
   function(){return P.glass;},function(v){P.glass=v;}));
@@ -2964,6 +3001,9 @@ function buildUI(){
    }}));
  panel.appendChild(switchRow('اهتزاز اللمس','اهتزاز خفيف عند الضغط والتنقل.',
   function(){return P.haptics;},function(v){P.haptics=v;}));
+ if(document.documentElement.dataset.browserdesktop==='1'&&effectiveViewMode()==='mobile'){
+  panel.appendChild(el('p','pref-note','متصفحك يعرض الموقع ككمبيوتر؛ أوقف «موقع سطح المكتب» من قائمة المتصفح ليظهر بحجم جوالك الطبيعي.'));
+ }
  var note=el('p','pref-note','');note.id='prefSyncNote';
  panel.appendChild(note);
  var reset=el('button','chip glass','إعادة التخصيص للافتراضي');reset.type='button';
