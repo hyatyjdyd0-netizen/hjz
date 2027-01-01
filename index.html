@@ -1551,12 +1551,17 @@ $('#authRegisterForm').addEventListener('submit',function(e){
  if(!(SB&&$('#authRegEmail').value.trim())&&users().some(function(u){return u.phone===phone;})){err.textContent='هذا الرقم مسجل عندنا على هذا الجهاز، سجّل دخولك بدل إنشاء حساب.';buzz([40,40,40]);return;}
  var email=$('#authRegEmail').value.trim();
  if(email&&!validEmail(email)){err.textContent='اكتب بريداً إلكترونياً صحيحاً أو خلّه فاضياً.';buzz([40,40,40]);return;}
- if(SB&&email){
-  SB.auth.signUp({email:email,password:pass,options:{data:{full_name:name,phone:phone},emailRedirectTo:location.origin+location.pathname}}).then(function(r){
+ if(email&&sbConfigured()){
+  err.textContent='جارٍ الاتصال بخادم الدخول…';
+  sbEnsure(function(ok){
+   if(!ok){err.textContent='ما قدرنا نتصل بخادم الدخول، تأكد من اتصالك وجرّب مرة ثانية.';buzz([40,40,40]);return;}
+   err.textContent='';
+   SB.auth.signUp({email:email,password:pass,options:{data:{full_name:name,phone:phone},emailRedirectTo:location.origin+location.pathname}}).then(function(r){
    if(r.error){err.textContent=sbErrAr(r.error);buzz([40,40,40]);return;}
    if(r.data&&r.data.session&&r.data.user){sbEnter(r.data.user);return;}
    err.textContent='أنشأنا حسابك الحقيقي؛ أكّد بريدك من الرسالة اللي وصلتك ثم سجّل دخولك من تبويب البريد.';
    show('login');showEmailTab(true);$('#authLoginEmail').value=email;
+   });
   });
   return;
  }
@@ -1599,7 +1604,7 @@ function startResendTimer(){
 $('#authOtpResend').addEventListener('click',function(){
  if(!pending)return;
  if(otpContext==='email'){
-  if(SB)SB.auth.signInWithOtp({email:pending.email,options:{shouldCreateUser:true}});
+  if(SB)SB.auth.signInWithOtp({email:pending.email,options:{shouldCreateUser:true,emailRedirectTo:location.origin+location.pathname}});
   $('#authOtpErr').textContent='';
   otpBoxes.forEach(function(b){b.value='';b.classList.remove('filled');});
   startResendTimer();buzz(8);otpBoxes[0].focus();return;
@@ -1713,7 +1718,7 @@ function renderAccountPanel(){
  if(sess){
   panel.innerHTML='<h3>'+(sess.method==='guest'?'أنت داخل كضيف':'أهلاً، '+esc(sess.name))+'</h3>'+
    '<div><span class="auth-method">طريقة الدخول: '+esc(METHOD_LABEL[sess.method]||sess.method)+'</span></div>'+
-   '<p class="sub">'+(sess.method==='guest'?'تقدر تتصفح وتحجز كضيف، أو سجّل دخولك عشان تنحفظ معلوماتك.':(sess.real?'جلستك حقيقية ومحفوظة، وحجوزاتك تتزامن عبر أجهزتك.':'جلستك محفوظة على هذا الجهاز، وما بنطلب منك الدخول كل مرة.'))+'</p>'+
+   '<p class="sub">'+(sess.method==='guest'?'تقدر تتصفح وتحجز كضيف، أو سجّل دخولك عشان تنحفظ معلوماتك.':(sess.real?(typeof sbSyncState!=='undefined'&&sbSyncState==='denied'?'جلستك حقيقية ومحفوظة، لكن مزامنة الحجوزات تنتظر تفعيل صلاحيات قاعدة البيانات من لوحة Supabase.':(typeof sbSyncState!=='undefined'&&sbSyncState==='ok'?'جلستك حقيقية ومحفوظة، وحجوزاتك تتزامن عبر أجهزتك.':'جلستك حقيقية ومحفوظة، ونتحقق من مزامنة حجوزاتك الآن.')):'جلستك محفوظة على هذا الجهاز، وما بنطلب منك الدخول كل مرة.'))+'</p>'+
    '<div class="actions"><button type="button" class="btn glass danger" id="authLogoutBtn" style="flex:none;min-width:150px">تسجيل الخروج</button></div>';
  }else{
   panel.innerHTML='<h3>ما سجلت دخولك بعد</h3><p class="sub">سجّل دخولك أو أنشئ حساباً عشان تنحفظ معلوماتك وحجوزاتك على هذا الجهاز.</p>'+
@@ -1744,7 +1749,7 @@ function renderGateSetting(){
 /* ===== الربط الحقيقي المجاني: Supabase Auth =====
    يعمل فعلياً متى وُضع url وanonKey في HJZ_AUTH_CONFIG أعلاه.
    بدون مفاتيح لا يُحمَّل العميل أصلاً ويبقى الوضع التجريبي كما هو. */
-var SB=null,sbUser=null,sbReady=false;
+var SB=null,sbUser=null,sbReady=false,sbWaiters=[],sbSyncState='';
 function sbConfigured(){var c=window.HJZ_AUTH_CONFIG&&window.HJZ_AUTH_CONFIG.supabase;return !!(c&&c.url&&c.anonKey);}
 function validEmail(e){return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(e||'').trim());}
 function sbErrAr(err){
@@ -1781,14 +1786,21 @@ function sbLoadClient(cb){
  sc.onload=cb;sc.onerror=function(){cb(new Error('cdn'));};
  document.head.appendChild(sc);
 }
+function sbEnsure(cb){
+ if(SB)return cb(true);
+ if(!sbConfigured())return cb(false);
+ sbWaiters.push(cb);sbInit();
+}
+function sbFlush(ok){var w=sbWaiters;sbWaiters=[];w.forEach(function(cb){try{cb(ok);}catch(e){}});}
 function sbInit(){
- if(!sbConfigured())return;
+ if(SB||!sbConfigured())return;
+ if(sbInit.started)return;sbInit.started=true;
  sbLoadClient(function(err){
-  if(err||!window.supabase)return;
+  if(err||!window.supabase){sbInit.started=false;sbFlush(false);return;}
   try{
    SB=window.supabase.createClient(window.HJZ_AUTH_CONFIG.supabase.url,window.HJZ_AUTH_CONFIG.supabase.anonKey);
-  }catch(e){return;}
-  window.HJZ_SUPABASE=SB;
+  }catch(e){sbInit.started=false;sbFlush(false);return;}
+  window.HJZ_SUPABASE=SB;sbFlush(true);
   SB.auth.onAuthStateChange(function(event,sess){
    if(sess&&sess.user){
     var cur=session();
@@ -1801,6 +1813,7 @@ function sbInit(){
    sbReady=true;
    var sess=r&&r.data&&r.data.session;
    if(sess&&sess.user){var cur=session();if(!cur||cur.uid!==sess.user.id)sbEnter(sess.user,false);else sbUser=sess.user;}
+   else if(!(r&&r.error)){var cur2=session();if(cur2&&cur2.real){remove(SESSION_KEY);sbUser=null;renderAccountPanel();if(gatePref()!=='never')openGate('welcome');}}
   }).catch(function(){});
  });
 }
@@ -1814,7 +1827,10 @@ function sbPromptNewPassword(){
 function sbSyncProfile(){
  if(!SB||!sbUser)return;
  var md=sbUser.user_metadata||{};
- SB.from('profiles').upsert({id:sbUser.id,full_name:sbName(sbUser),phone:md.phone||null,email:sbUser.email||null,updated_at:new Date().toISOString()}).then(function(){},function(){});
+ SB.from('profiles').upsert({id:sbUser.id,full_name:sbName(sbUser),phone:md.phone||null,email:sbUser.email||null,updated_at:new Date().toISOString()}).then(function(r){
+  if(r&&r.error){sbSyncState=/permission denied|42501/i.test(String(r.error.message||r.error.code||''))?'denied':'error';renderAccountPanel();}
+  else if(sbSyncState!=='denied'){sbSyncState='ok';renderAccountPanel();}
+ },function(){sbSyncState='error';renderAccountPanel();});
 }
 function bookingKey(b,i){return String(b.code||b.bookingCode||b.ref||b.id||('local-'+i));}
 function sbSyncBookings(){
@@ -1822,15 +1838,20 @@ function sbSyncBookings(){
  var local=read('hjz-bookings-v2',[]);if(!Array.isArray(local))local=[];
  var rows=local.map(function(b,i){return {user_id:sbUser.id,booking_code:bookingKey(b,i),data:b,updated_at:new Date().toISOString()};});
  var push=rows.length?SB.from('bookings').upsert(rows,{onConflict:'user_id,booking_code'}):Promise.resolve();
- Promise.resolve(push).then(function(){
+ Promise.resolve(push).then(function(pr){
+  if(pr&&pr.error)throw pr.error;
   return SB.from('bookings').select('booking_code,data').eq('user_id',sbUser.id);
  }).then(function(r){
-  if(!r||r.error||!Array.isArray(r.data))return;
+  if(!r||r.error||!Array.isArray(r.data)){
+   if(r&&r.error){sbSyncState=/permission denied|42501/i.test(String(r.error.message||r.error.code||''))?'denied':'error';renderAccountPanel();}
+   return;
+  }
+  if(sbSyncState!=='ok'){sbSyncState='ok';renderAccountPanel();}
   var have={};local.forEach(function(b,i){have[bookingKey(b,i)]=1;});
   var added=0;
   r.data.forEach(function(row){if(row&&row.data&&!have[row.booking_code]){local.push(row.data);added++;}});
   if(added){write('hjz-bookings-v2',local);try{window.dispatchEvent(new Event('hjz-bookings-synced'));}catch(e){}}
- }).catch(function(){});
+ }).catch(function(e){sbSyncState=/permission denied|42501/i.test(String((e&&e.message)||(e&&e.code)||''))?'denied':'error';renderAccountPanel();});
 }
 /* مزامنة عند كل تغيير محلي للحجوزات أثناء الجلسة الحقيقية */
 (function(){
@@ -1890,7 +1911,7 @@ $('#authEmailOtpForm').addEventListener('submit',function(e){
  err.textContent='';
  if(!validEmail(email)){err.textContent='اكتب بريداً إلكترونياً صحيحاً.';buzz([40,40,40]);return;}
  if(!SB){needKeys(err);return;}
- SB.auth.signInWithOtp({email:email,options:{shouldCreateUser:true}}).then(function(r){
+ SB.auth.signInWithOtp({email:email,options:{shouldCreateUser:true,emailRedirectTo:location.origin+location.pathname}}).then(function(r){
   if(r.error){err.textContent=sbErrAr(r.error);buzz([40,40,40]);return;}
   pending={name:email.split('@')[0],phone:'',email:email,pass:null};
   startEmailOtp(email);
@@ -1898,7 +1919,7 @@ $('#authEmailOtpForm').addEventListener('submit',function(e){
 });
 function startEmailOtp(email){
  otpContext='email';
- $('#authOtpSub').textContent='أرسلنا رمزاً من ٦ خانات إلى بريدك '+email+'، أدخله هنا.';
+ $('#authOtpSub').textContent='أرسلنا إلى بريدك '+email+' رمزاً من ٦ خانات أو رابط دخول؛ أدخل الرمز هنا، أو اضغط الرابط إن وصلك رابط بدل الرمز.';
  $('#authOtpNote').innerHTML='<b>رمز حقيقي:</b> وصلك على بريدك فعلياً عبر Supabase، وما يظهر داخل الصفحة. شيّك مجلد الرسائل غير المرغوبة إن تأخر.';
  $('#authDemoWrap').style.display='none';
  $('#authOtpErr').textContent='';
