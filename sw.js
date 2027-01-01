@@ -1,5 +1,5 @@
 /* احجز — عمل أساسي دون اتصال: تخزين صفحة الموقع وتحديثها عند توفر الشبكة */
-const CACHE = 'hjz-v17';
+const CACHE = 'hjz-v18';
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['./', './index.html', './supabase.js', './manifest.webmanifest', './icon.svg'])).then(() => self.skipWaiting()));
 });
