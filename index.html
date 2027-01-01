@@ -1340,20 +1340,20 @@ stage.addEventListener('dblclick',function(e){
 </script>
 <!-- hjz-auth:start -->
 <style id="hjz-auth-css">
-#authGate{position:fixed;inset:0;z-index:400;overflow-y:auto;overscroll-behavior:contain;background:var(--bg);padding:calc(env(safe-area-inset-top,0px) + 16px) 14px calc(env(safe-area-inset-bottom,0px) + 24px);transition:opacity .32s ease}
+#authGate{position:fixed;inset:0;width:100%;max-width:100dvw;box-sizing:border-box;z-index:2000;overflow-y:auto;overscroll-behavior:contain;background:var(--bg);padding:calc(env(safe-area-inset-top,0px) + 16px) 14px calc(env(safe-area-inset-bottom,0px) + 24px);transition:opacity .32s ease}
 #authGate[hidden]{display:none}
 #authGate.leaving{opacity:0;pointer-events:none}
 .auth-orbs{position:fixed;inset:0;overflow:hidden;pointer-events:none;background:radial-gradient(560px 380px at 88% -8%,rgba(47,111,102,.20),transparent 68%),radial-gradient(520px 360px at 4% 104%,rgba(191,160,111,.20),transparent 68%)}
 .auth-orbs i{display:none}
 html[data-theme="dark"] .auth-orbs{background:radial-gradient(560px 380px at 88% -8%,rgba(80,150,135,.18),transparent 68%),radial-gradient(520px 360px at 4% 104%,rgba(160,130,80,.14),transparent 68%)}
-.auth-shell{position:relative;z-index:1;max-width:1040px;margin:0 auto;min-height:calc(100dvh - 40px);display:flex;align-items:center}
-.auth-layout{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;width:100%;align-items:stretch}
-.auth-hero{display:flex;align-items:center;gap:14px;padding:6px 8px 0;text-align:start}
+.auth-shell{position:relative;z-index:1;width:100%;max-width:1040px;margin:0 auto;min-height:calc(100dvh - 40px);display:grid;place-items:center}
+.auth-layout{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;width:100%;max-width:100%;min-width:0;align-items:stretch}
+.auth-hero{display:flex;align-items:center;gap:14px;padding:6px 8px 0;text-align:start;min-width:0;width:100%;position:static;margin:0}
 .auth-logo{width:64px;height:64px;flex:none;display:block;filter:drop-shadow(0 10px 20px rgba(47,111,102,.28))}
 .auth-brand{font-size:34px;font-weight:800;line-height:1.2}
 .auth-tag{color:var(--muted);font-size:14.5px;margin:2px 0 0;line-height:1.7}
 .auth-value{display:none}
-.auth-card{border-radius:28px;padding:22px 20px 18px;background:#fffdf7;background:color-mix(in srgb,var(--bg) 22%,#ffffff);border:1px solid var(--glass-line);box-shadow:0 18px 48px rgba(30,55,48,.13);-webkit-backdrop-filter:none;backdrop-filter:none;animation:authIn .42s ease both}
+.auth-card{width:100%;max-width:100%;min-width:0;box-sizing:border-box;border-radius:28px;padding:22px 20px 18px;background:#fffdf7;background:color-mix(in srgb,var(--bg) 22%,#ffffff);border:1px solid var(--glass-line);box-shadow:0 18px 48px rgba(30,55,48,.13);-webkit-backdrop-filter:none;backdrop-filter:none;animation:authIn .42s ease both}
 html[data-theme="dark"] .auth-card{background:#1d2c27;background:color-mix(in srgb,var(--bg) 78%,#ffffff);box-shadow:0 18px 48px rgba(0,0,0,.30)}
 @keyframes authIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 .auth-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
@@ -1445,7 +1445,7 @@ html[data-theme="dark"] .auth-tabs button.on{color:#10201b}
 .auth-live{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .auth-btn:focus-visible,.auth-guest:focus-visible,.auth-back:focus-visible,.auth-link:focus-visible,.auth-icon-btn:focus-visible,.auth-tabs button:focus-visible,.auth-pass-toggle:focus-visible{outline:3px solid rgba(47,111,102,.45);outline-offset:2px}
 @media (min-width:900px){
- .auth-layout{grid-template-columns:minmax(320px,.92fr) minmax(420px,1.08fr);gap:26px;align-items:center}
+ .auth-layout{grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);gap:26px;align-items:center}
  .auth-hero{display:block;padding:28px 18px}
  .auth-logo{width:92px;height:92px;margin-bottom:18px}
  .auth-brand{font-size:52px}
@@ -1467,6 +1467,18 @@ html[data-theme="dark"] .auth-tabs button.on{color:#10201b}
 html.reduce-motion #authGate,html.reduce-motion .auth-card,html.reduce-motion .auth-view.on,html.reduce-motion .auth-success .tick,html.reduce-motion .auth-otp.shake{animation:none!important;transition:none!important}
 @media (prefers-reduced-motion:reduce){#authGate,.auth-card,.auth-view.on,.auth-success .tick,.auth-otp.shake{animation:none!important;transition:none!important}.auth-btn,.auth-tabs button{transition:none!important}}
 html.perf-lite .auth-card,html.perf-lite .auth-view.on{animation-duration:.18s}
+/* إصلاح جوال: عمود واحد بعرض الشاشة، ولا شريط/مساعد فوق الدخول */
+body:has(#authGate:not([hidden])) .dock,body:has(#authGate:not([hidden])) #hjzAiFab,body:has(#authGate:not([hidden])) #hjzAiPanel{display:none!important}
+.auth-hero>div{min-width:0;flex:1}
+.auth-tag,.auth-view h2,.auth-sub,.auth-btn{overflow-wrap:break-word;word-break:normal}
+@media (max-width:899px){
+ #authGate{padding-inline:12px}
+ .auth-shell{width:100%;max-width:560px;min-height:calc(100dvh - 40px)}
+ .auth-layout{grid-template-columns:minmax(0,1fr)!important;width:100%}
+ .auth-hero{display:flex;width:100%}
+ .auth-card{width:100%}
+ .auth-btn{width:100%;white-space:normal;text-align:center}
+}
 </style>
 <div id="authGate" hidden role="dialog" aria-modal="true" aria-labelledby="authWelcomeTitle">
 <div class="auth-orbs" aria-hidden="true"><i></i><i></i><i></i></div>
