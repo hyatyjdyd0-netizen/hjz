@@ -5,7 +5,8 @@
 "use strict";
 if(window.HJZ_ADMIN_LOADED)return;
 window.HJZ_ADMIN_LOADED=true;
-var SB=null,entry=null,view=null,msgEl=null,loaded=false,loading=false,overview=null,claims=[],owners=[],v2=null,requests=[],reviews=[],audit=[];
+var SB=null,entry=null,view=null,msgEl=null,loaded=false,loading=false,overview=null,claims=[],owners=[],v2=null,requests=[],reviews=[],audit=[],diamond=null,diamondErr=false;
+var diamondState={};
 var placeState={q:'',city:'all',cat:'all',missing:'all',sort:'missing',shown:40};
 var claimState={q:'',status:'all'},ownerState={q:''},requestState={q:'',status:'all'},availState={q:'',status:'all'};
 var editorPlace='',editorDirty=false,sessionTimer=null;
@@ -112,6 +113,9 @@ function injectCss(){
  '.adm-health{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin:14px 0;padding:16px;border-radius:20px;border:1px solid rgba(201,168,106,.5);background:linear-gradient(150deg,rgba(201,168,106,.16),transparent)}',
  '.adm-health .score{font-size:42px;font-weight:900;color:var(--teal-deep);line-height:1}.adm-health .grow{flex:1;min-width:200px}',
  '.adm-section{scroll-margin-top:84px;box-shadow:0 5px 22px rgba(30,55,48,.05)}.adm-card{transition:transform .2s ease}.adm-card:hover{transform:translateY(-2px)}',
+ '.adm-diamond{border:1px solid rgba(201,168,106,.65)!important;background:linear-gradient(150deg,rgba(201,168,106,.14),rgba(191,219,254,.10),transparent)}',
+ '.adm-time{font-variant-numeric:tabular-nums;white-space:nowrap}.adm-timeline{border-inline-start:3px solid rgba(201,168,106,.55);padding-inline-start:14px}',
+ '.adm-event{position:relative;margin:10px 0}.adm-event:before{content:"◆";position:absolute;inset-inline-start:-23px;top:12px;color:#c9a86a;font-size:12px}',
  'html.reduce-motion .adm-card{transition:none}',
  'html.reduce-motion .adm-bar i{transition:none}@media(prefers-reduced-motion:reduce){.adm-bar i{transition:none}.adm-spin{animation-duration:1.4s}}'
  ].join('');
@@ -144,7 +148,7 @@ function stat(label,value,sub){
  return '<div class="adm-card"><b>'+esc(value)+'</b><span>'+esc(label)+(sub?'<br>'+esc(sub):'')+'</span></div>';
 }
 function skeleton(){
- view.innerHTML='<div class="adm-head"><div><h2>الإدارة</h2></div><div class="adm-actions"><button type="button" class="btn glass" id="admBack">رجوع لحسابي</button><button type="button" class="btn primary" id="admRefresh">تحديث البيانات</button></div></div>'
+ view.innerHTML='<div class="adm-head"><div><h2>💎 الإدارة الماسية</h2><p>سجل تاريخي شامل بالثانية: الحسابات والأسماء والأرقام والحجوزات والطلبات والملاك والتقييمات والتعديلات والحظر والتدقيق.</p></div><div class="adm-actions"><button type="button" class="btn glass" id="admBack">رجوع لحسابي</button><button type="button" class="btn primary" id="admRefresh">تحديث البيانات</button></div></div>'
  +'<p class="adm-msg" id="admMsg" role="status" aria-live="polite"></p><div id="admBody"><div class="adm-section glass"><p class="sub">جارٍ تحميل بيانات الإدارة من الخادم…</p></div></div>';
  msgEl=view.querySelector('#admMsg');
  view.querySelector('#admBack').addEventListener('click',closeAdmin);
@@ -156,7 +160,7 @@ function createEntryAndView(){
  if(!account)return false;
  if(!entry){
   entry=document.createElement('div');entry.id='hjzAdminEntry';entry.className='adm-entry glass';
-  entry.innerHTML='<h3>الإدارة<span class="adm-gold-badge">مشرف</span></h3><button type="button" class="btn primary" id="hjzAdminOpen">فتح الإدارة</button>';
+  entry.innerHTML='<h3>الإدارة الماسية<span class="adm-gold-badge">مشرف</span></h3><button type="button" class="btn primary" id="hjzAdminOpen">فتح الإدارة الماسية</button>';
   account.insertBefore(entry,account.firstChild);
   entry.querySelector('#hjzAdminOpen').addEventListener('click',function(){openAdmin(this);});
  }
@@ -176,7 +180,7 @@ function teardown(){
  if(view)view.remove();view=null;
  if(wasOn&&typeof showView==='function')showView('account');
  try{window.dispatchEvent(new CustomEvent('hjz-admin-teardown'));}catch(e){}
- overview=null;claims=[];owners=[];v2=null;requests=[];reviews=[];audit=[];loaded=false;
+ overview=null;claims=[];owners=[];v2=null;requests=[];reviews=[];audit=[];diamond=null;loaded=false;
  window.HJZ_ADMIN_LOADED=false;window.HJZ_ADMIN_UID=null;
 }
 function watchSession(){
@@ -235,7 +239,7 @@ function loadAll(force,btn){
    }).catch(resolve);
   });
  });
- Promise.all([rpc('hjz_admin_overview'),rpc('hjz_admin_claims'),rpc('hjz_admin_owners'),rpc('hjz_admin_dashboard_v2'),publicData]).then(function(res){
+ Promise.all([rpc('hjz_admin_overview'),rpc('hjz_admin_claims'),rpc('hjz_admin_owners'),rpc('hjz_admin_dashboard_v2'),publicData,rpc('hjz_admin_diamond',{p_limit:500})]).then(function(res){
   if(res[0].error){
    loading=false;busy(btn,false);
    msg('تعذّر تحميل بيانات الإدارة من الخادم. تأكد أنك مسجل دخولك بحساب المشرف ثم حدّث.',true);
@@ -243,14 +247,14 @@ function loadAll(force,btn){
    return;
   }
   overview=res[0].data||{};claims=res[1].data||[];owners=res[2].data||[];
-  v2=res[3].error?null:(res[3].data||{});
+  v2=res[3].error?null:(res[3].data||{});diamond=res[5]&&!res[5].error?(res[5].data||null):null;diamondErr=!!(res[5]&&res[5].error);
   var extra=v2?[rpc('hjz_admin_booking_requests',{p_status:null,p_limit:100}),rpc('hjz_admin_reviews',{p_limit:100}),rpc('hjz_admin_audit',{p_limit:50})]:[];
   return Promise.all(extra).then(function(x){
    requests=x[0]&&!x[0].error?(x[0].data||[]):[];
    reviews=x[1]&&!x[1].error?(x[1].data||[]):[];
    audit=x[2]&&!x[2].error?(x[2].data||[]):[];
    loaded=true;loading=false;busy(btn,false);renderAll();
-   msg(v2?'تم تحديث بيانات الإدارة.':'تم تحديث الأساسيات. ميزات الإدارة الخادمية الجديدة تنتظر تشغيل SQL v2 مرة واحدة.');
+   msg(diamond?'تم تحديث الإدارة الماسية كاملة.':'تم تحديث الأساسيات. السجل الماسي بالأسماء والأرقام والحسابات ينتظر تشغيل SQL الإدارة الماسية v3 مرة واحدة.');
   });
  }).catch(function(){
   loading=false;busy(btn,false);msg('تعذّر تحديث بيانات الإدارة، جرّب مرة ثانية.',true);
@@ -395,6 +399,118 @@ function editorOptions(q){
  }
  return ps.map(function(p){return '<option value="'+esc(p.name)+'"'+(p.name===editorPlace?' selected':'')+'>'+esc(p.name)+' — '+esc(cityName(cityOfPlace(p)))+'</option>';}).join('');
 }
+
+function fmtTime(v){
+ if(!v)return '—';
+ var d=new Date(v);if(isNaN(d))return String(v);
+ try{
+  var parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Riyadh',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}).formatToParts(d);
+  var m={};parts.forEach(function(x){m[x.type]=x.value;});
+  return arNum(m.year+'-'+m.month+'-'+m.day+' '+m.hour+':'+m.minute+':'+m.second);
+ }catch(e){return arNum(d.toISOString().replace('T',' ').slice(0,19));}
+}
+function diaRows(key){return diamond&&Array.isArray(diamond[key])?diamond[key]:[];}
+function diaState(key){if(!diamondState[key])diamondState[key]={q:'',sort:'new',type:'all'};return diamondState[key];}
+function rowText(r){return Object.keys(r).map(function(k){var v=r[k];return v==null?'':(typeof v==='object'?JSON.stringify(v):String(v));}).join(' ').toLowerCase();}
+function diaFiltered(key,rows){
+ var st=diaState(key),list=rows.slice();
+ if(st.type&&st.type!=='all')list=list.filter(function(r){return r._type===st.type||r.status===st.type;});
+ if(st.q)list=list.filter(function(r){return rowText(r).indexOf(st.q.toLowerCase())>-1;});
+ list.sort(function(a,b){
+  var ta=new Date(a._time||a.created_at||a.updated_at||0).getTime(),tb=new Date(b._time||b.created_at||b.updated_at||0).getTime();
+  return st.sort==='old'?ta-tb:tb-ta;
+ });
+ return list;
+}
+function csvCell(v){if(v==null)return '';if(typeof v==='object')v=JSON.stringify(v);return '"'+String(v).replace(/"/g,'""')+'"';}
+function exportCsv(name,rows){
+ if(!rows.length){msg('لا بيانات لتصديرها في هذا القسم.',true);return;}
+ var keys=[];rows.forEach(function(r){Object.keys(r).forEach(function(k){if(keys.indexOf(k)<0)keys.push(k);});});
+ var csv='\ufeff'+keys.map(csvCell).join(',')+'\n'+rows.map(function(r){return keys.map(function(k){return csvCell(r[k]);}).join(',');}).join('\n');
+ var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
+ a.download='hjz-'+name+'-'+iso(new Date())+'.csv';document.body.appendChild(a);a.click();
+ setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},500);
+ msg('تم تصدير '+arNum(rows.length)+' صفاً CSV.');
+}
+function diaSection(key,title,sub,types){
+ var st=diaState(key);
+ var typeOpts=types?'<select data-dia-type="'+key+'" aria-label="فلترة '+esc(title)+'"><option value="all">كل الأنواع/الحالات</option>'+types.map(function(t){return '<option value="'+esc(t[0])+'"'+(st.type===t[0]?' selected':'')+'>'+esc(t[1])+'</option>';}).join('')+'</select>':'';
+ return '<section class="adm-section glass adm-diamond" id="admSecDia-'+key+'"><h3>💎 '+esc(title)+'</h3><p class="sub">'+esc(sub)+'</p>'
+ +'<div class="adm-tools"><input data-dia-q="'+key+'" type="search" placeholder="ابحث بالاسم أو الرقم أو البريد أو المكان…" value="'+esc(st.q)+'">'+typeOpts
+ +'<select data-dia-sort="'+key+'" aria-label="ترتيب '+esc(title)+'"><option value="new"'+(st.sort==='new'?' selected':'')+'>الأحدث أولاً</option><option value="old"'+(st.sort==='old'?' selected':'')+'>الأقدم أولاً</option></select></div>'
+ +'<div class="adm-btns"><button type="button" class="btn glass" data-dia-csv="'+key+'">تصدير CSV</button><span class="adm-meta" data-dia-count="'+key+'"></span></div>'
+ +'<div data-dia-rows="'+key+'"></div></section>';
+}
+function personLine(name,phone,email){
+ return [name,phone,email].filter(Boolean).map(esc).join(' · ')||'—';
+}
+function diaRowHtml(key,r){
+ var t=fmtTime(r._time||r.created_at||r.updated_at);
+ var head='',meta='';
+ if(key==='users'){head=(r.full_name||r.email||'مستخدم')+(r.is_admin?' 💎 مشرف':'');meta=personLine(null,r.phone,r.email)+'<br>أنشئ '+t+' · آخر دخول '+fmtTime(r.last_sign_in_at)+' · تأكيد البريد '+fmtTime(r.email_confirmed_at)+'<br>حجوزات '+arNum(r.bookings_count||0)+' · طلبات '+arNum(r.requests_count||0)+' · طلبات ملكية '+arNum(r.claims_count||0)+' · تقييمات '+arNum(r.reviews_count||0);}
+ else if(key==='bookings'){head=(r.place_name||'حجز')+' · '+(r.booking_code||'');meta='الحاجز: '+personLine(r.guest_name,r.guest_phone,r.guest_email)+'<br>'+esc(r.start_day||'—')+' إلى '+esc(r.end_day||'—')+' · ضيوف '+arNum(r.guests==null?'—':r.guests)+' · الحالة '+esc(statusAr(r.status))+'<br>سعر المكان '+money(r.base_total)+' · عمولة ٣٪ '+money(r.commission)+' · الإجمالي '+money(r.total)+' · عربون '+money(r.deposit)+' · متبقٍ '+money(r.remaining)+' · تأمين '+money(r.insurance)+(r.option_label?'<br>'+esc(r.option_label):'')+(r.notes?'<br>ملاحظات: '+esc(r.notes):'')+'<br>أنشئ '+t+' · حدّث '+fmtTime(r.updated_at);}
+ else if(key==='booking_requests'){head=(r.place_name||'طلب حجز')+' · '+(r.booking_code||'');meta='الحاجز: '+personLine(r.guest_name,r.guest_phone,r.guest_email)+'<br>'+esc(r.start_day||'—')+' إلى '+esc(r.end_day||'—')+' · ضيوف '+arNum(r.guests==null?'—':r.guests)+' · الإجمالي '+money(r.total)+' · الحالة '+esc(statusAr(r.status))+'<br>أنشئ '+t+' · حدّث '+fmtTime(r.updated_at);}
+ else if(key==='claims'){head=r.place_name||'طلب ملكية';meta='الطالب: '+personLine(r.claimant_name,r.claimant_phone,r.claimant_email)+'<br>الحالة '+esc(statusAr(r.status))+(r.note?'<br>'+esc(r.note):'')+'<br>'+t;}
+ else if(key==='owners'){head=r.place_name||'مالك';meta='المالك: '+personLine(r.owner_name,r.owner_phone,r.owner_email)+'<br>اعتمد '+t;}
+ else if(key==='reviews'){head=(r.place_name||'تقييم')+' · '+arNum(r.rating||'—')+' نجوم';meta=personLine(r.display_name,r.phone,r.email)+(r.comment?'<br>'+esc(r.comment):'')+'<br>حجز '+esc(r.booking_code||'—')+' · '+t+' · حدّث '+fmtTime(r.updated_at);}
+ else if(key==='overrides'){head=r.place_name||'تعديل مكان';meta='المحرر: '+personLine(r.editor_name,null,r.editor_email)+'<br>وسط الأسبوع '+money(r.weekday_price)+' · الخميس '+money(r.thursday_price)+' · نهاية الأسبوع '+money(r.weekend_price)+' · عربون '+money(r.deposit)+'<br>صور '+arNum((r.photo_urls||[]).length)+(r.notes?'<br>'+esc(r.notes):'')+'<br>حدّث '+t;}
+ else if(key==='availability'){head=(r.place_name||'توفر')+' · '+esc(r.day||'');meta=(r.status==='blocked'?'مغلق':'محجوز')+' · مصدر '+esc(r.source||'—')+(r.booking_code?' · حجز '+esc(r.booking_code):'')+'<br>الفاعل: '+personLine(r.actor_name,null,r.actor_email)+'<br>'+t;}
+ else if(key==='audit'){head=r.action||'إجراء إدارة';meta='المشرف: '+personLine(r.admin_name,null,r.admin_email)+(r.place_name?'<br>المكان: '+esc(r.place_name):'')+'<br>'+esc(JSON.stringify(r.details||{}))+'<br>'+t;}
+ else if(key==='timeline'){head=r._label||r._type;meta=esc(r._detail||'')+'<br><span class="adm-time">'+t+'</span>';}
+ else {head=key;meta=esc(JSON.stringify(r))+'<br>'+t;}
+ return '<div class="adm-row'+(key==='timeline'?' adm-event':'')+'"><div class="adm-row-top"><b>'+esc(head)+'</b><span class="adm-badge adm-time">'+t+'</span></div><div class="adm-meta">'+meta+'</div></div>';
+}
+function timelineRows(){
+ var ev=[];
+ function add(type,label,detail,time,raw){if(time)ev.push(Object.assign({},raw||{},{_type:type,_label:label,_detail:detail,_time:time}));}
+ diaRows('users').forEach(function(r){add('user','حساب جديد: '+(r.full_name||r.email||''),personLine(null,r.phone,r.email).replace(/<[^>]+>/g,''),r.created_at,r);if(r.last_sign_in_at)add('login','آخر دخول: '+(r.full_name||r.email||''),r.email||'',r.last_sign_in_at,r);});
+ diaRows('bookings').forEach(function(r){add('booking','حجز '+(r.booking_code||'')+' في '+(r.place_name||''),(r.guest_name||'')+' '+(r.guest_phone||'')+' · '+statusAr(r.status)+' · إجمالي '+(r.total==null?'—':r.total)+' · عمولة '+(r.commission==null?'—':r.commission),r.created_at,r);if(r.updated_at&&r.updated_at!==r.created_at)add('booking_update','تحديث حجز '+(r.booking_code||''),statusAr(r.status),r.updated_at,r);});
+ diaRows('booking_requests').forEach(function(r){add('request','طلب حجز '+(r.booking_code||'')+' في '+(r.place_name||''),(r.guest_name||'')+' '+(r.guest_phone||'')+' · '+statusAr(r.status),r.created_at,r);if(r.updated_at&&r.updated_at!==r.created_at)add('request_update','تحديث طلب حجز '+(r.booking_code||''),statusAr(r.status),r.updated_at,r);});
+ diaRows('claims').forEach(function(r){add('claim','طلب ملكية '+(r.place_name||''),(r.claimant_name||'')+' '+(r.claimant_phone||'')+' '+(r.claimant_email||'')+' · '+statusAr(r.status),r.created_at,r);});
+ diaRows('owners').forEach(function(r){add('owner','اعتماد مالك '+(r.place_name||''),(r.owner_name||'')+' '+(r.owner_email||''),r.created_at,r);});
+ diaRows('reviews').forEach(function(r){add('review','تقييم '+(r.place_name||'')+' '+(r.rating||'')+' نجوم',(r.display_name||'')+' '+(r.comment||''),r.created_at,r);});
+ diaRows('overrides').forEach(function(r){add('override','تعديل مكان '+(r.place_name||''),(r.editor_name||r.editor_email||''),r.updated_at,r);});
+ diaRows('availability').forEach(function(r){add('availability',(r.status==='blocked'?'إغلاق يوم ':'حجز يوم ')+(r.day||'')+' في '+(r.place_name||''),(r.actor_name||r.actor_email||'')+' '+(r.booking_code||''),r.created_at,r);});
+ diaRows('audit').forEach(function(r){add('audit','إجراء إدارة: '+(r.action||''),(r.admin_name||r.admin_email||'')+' '+(r.place_name||''),r.created_at,r);});
+ if(!diamond){
+  claims.forEach(function(r){add('claim','طلب ملكية '+(r.place_name||''),(r.claimant_name||'')+' '+(r.phone||'')+' '+(r.claimant_email||''),r.created_at,r);});
+  owners.forEach(function(r){add('owner','مالك معتمد '+(r.place_name||''),r.owner_email||'',r.created_at,r);});
+  requests.forEach(function(r){add('request','طلب حجز '+(r.booking_code||'')+' في '+(r.place_name||''),statusAr(r.status),r.created_at,r);});
+  reviews.forEach(function(r){add('review','تقييم '+(r.place_name||''),(r.display_name||'')+' '+(r.comment||''),r.created_at,r);});
+  audit.forEach(function(r){add('audit','إجراء إدارة: '+(r.action||''),r.place_name||'',r.created_at,r);});
+  ((overview&&overview.recent_bookings)||[]).forEach(function(r){add('booking','حجز '+(r.booking_code||'')+' في '+(r.place_name||''),statusAr(r.status),r.created_at,r);});
+ }
+ return ev;
+}
+function diaData(key){return key==='timeline'?timelineRows():diaRows(key);}
+function paintDiamond(key){
+ var box=view.querySelector('[data-dia-rows="'+key+'"]'),count=view.querySelector('[data-dia-count="'+key+'"]');
+ if(!box)return;
+ var rows=diaFiltered(key,diaData(key));
+ box.innerHTML=(key==='timeline'?'<div class="adm-timeline">':'')+(rows.slice(0,200).map(function(r){return diaRowHtml(key,r);}).join('')||'<p class="adm-empty">'+(diamond?'لا بيانات مطابقة.':'ينتظر تشغيل SQL الإدارة الماسية v3 مرة واحدة لعرض هذا القسم بالأسماء والأرقام.')+'</p>')+(key==='timeline'?'</div>':'');
+ if(count)count.textContent='المعروض '+arNum(Math.min(200,rows.length))+' من '+arNum(rows.length)+' سجلاً.';
+}
+function paintAllDiamond(){['timeline','users','bookings','booking_requests','claims','owners','reviews','overrides','availability','audit'].forEach(paintDiamond);}
+function diamondHtml(){
+ var admins=diamond&&diamond.admins?diamond.admins:[];
+ var adminLine=admins.length?admins.map(function(a){return '💎 '+esc(a.full_name||a.email||'مشرف')+' · '+esc(a.email||'')+(a.phone?' · '+esc(a.phone):'')+' · منذ '+fmtTime(a.created_at);}).join('<br>'):'حسابا المشرف الحاليان كما هما دون تغيير، وكلاهما مميز ذهبي/ماسي ودخوله سريع.';
+ return '<section class="adm-section glass adm-diamond" id="admSecDiamond"><h3>💎 الإدارة الماسية التاريخية</h3><p class="sub">كل ما هو موجود فعلاً في قاعدة البيانات، مرتباً بالثانية، بالأسماء والأرقام والبريد والحسابات. لا يظهر هذا إلا لك بعد تحقق الخادم أنك مشرف.</p>'
+ +'<div class="adm-alert">'+adminLine+'</div>'
+ +(diamond?'<p class="adm-meta">آخر توليد للسجل: <span class="adm-time">'+fmtTime(diamond.generated_at)+'</span> · حسابات '+arNum(diaRows('users').length)+' · حجوزات '+arNum(diaRows('bookings').length)+' · طلبات حجز '+arNum(diaRows('booking_requests').length)+' · أحداث خط زمني '+arNum(timelineRows().length)+'</p>'
+ :'<div class="adm-alert err"><b>ينتظر تشغيل SQL الإدارة الماسية v3 مرة واحدة</b> لعرض الحسابات والأسماء والأرقام كاملة. الخط الزمني أدناه يعرض الآن ما تسمح به الدوال الحالية فقط، ولا ندّعي اكتماله قبل التشغيل.</div>')
+ +'</section>'
+ +diaSection('timeline','الخط الزمني الموحد — كل شيء','كل الأحداث مجمعة ومرتبة بالثانية مع نوع الحدث وفاعله وتفاصيله.',[['user','حسابات'],['login','دخول'],['booking','حجوزات'],['request','طلبات حجز'],['claim','طلبات ملكية'],['owner','ملاك'],['review','تقييمات'],['override','تعديلات أماكن'],['availability','حظر/توفر'],['audit','تدقيق']])
+ +diaSection('users','الحسابات','الاسم والبريد والجوال والإنشاء وآخر تحديث وآخر دخول وعدادات النشاط.',null)
+ +diaSection('bookings','الحجوزات كاملة','اسم الحاجز ورقمه وبريده والمكان والتاريخ والضيوف والمبلغ والعمولة ٣٪ والحالة بالثانية.',[['confirmed','مؤكد'],['cancelled','ملغي'],['expired','منتهٍ'],['hold','حجز مؤقت']])
+ +diaSection('booking_requests','طلبات الحجز كاملة','اسم الحاجز ورقمه وبريده والمكان والتاريخ والضيوف والمبلغ والحالة بالثانية.',[['pending_owner','بانتظار المالك'],['confirmed_by_owner','مؤكد'],['rejected_by_owner','مرفوض'],['cancelled_by_user','ملغي']])
+ +diaSection('claims','طلبات الملاك كاملة','الاسم والرقم والبريد والمكان والحالة ووقت الطلب بالثانية.',[['pending','قيد المراجعة'],['approved','معتمد'],['rejected','مرفوض']])
+ +diaSection('owners','الملاك المعتمدون','الاسم والرقم والبريد والمكان ووقت الاعتماد بالثانية.',null)
+ +diaSection('reviews','التقييمات كاملة','الاسم والرقم والبريد والمكان والنجوم والتعليق بالثانية.',null)
+ +diaSection('overrides','تعديلات الأماكن','من عدّل ومتى بالثانية والأسعار والعربون والصور والملاحظات.',null)
+ +diaSection('availability','الحظر والتوفر','كل يوم محجوز أو مغلق وفاعله ووقته بالثانية.',[['booked','محجوز'],['blocked','مغلق']])
+ +diaSection('audit','سجل التدقيق','كل إجراء إدارة وفاعله وتفاصيله بالثانية.',null);
+}
+
 function renderAll(){
  if(!view)return;
  var body=view.querySelector('#admBody');if(!body)return;
@@ -410,6 +526,7 @@ function renderAll(){
  body.innerHTML=
  '<nav class="adm-nav" aria-label="أقسام الإدارة">'
  +'<button type="button" data-adm-jump="admSecOverview">النظرة التنفيذية</button>'
+ +'<button type="button" data-adm-jump="admSecDiamond">💎 الماسية</button><button type="button" data-adm-jump="admSecDia-timeline">الخط الزمني</button><button type="button" data-adm-jump="admSecDia-users">الحسابات</button><button type="button" data-adm-jump="admSecDia-bookings">الحجوزات كاملة</button>'
  +'<button type="button" data-adm-jump="admSecCommission">العمولة ٣٪</button>'
  +'<button type="button" data-adm-jump="admSecPlaces">الأماكن والنواقص</button>'
  +'<button type="button" data-adm-jump="admSecClaims">طلبات الملاك <b>'+arNum(pendingClaims)+'</b></button>'
@@ -443,6 +560,7 @@ function renderAll(){
  +'<div><b>الأيام القادمة</b><span>'+arNum(ov.avail_booked||0)+' يوم محجوز و'+arNum(ov.avail_blocked||0)+' يوم مغلق في التوفر العام.</span></div>'
  +'</div>'+(v2?'':'<div class="adm-alert">الأساسيات تعمل الآن. العمولة التفصيلية وطلبات الحجز وإدارة التقييمات وسجل الإجراءات تحتاج تشغيل <b>SQL الإدارة v2</b> مرة واحدة؛ لا تعمل قبل تشغيله.</div>')
  +'</section>'
+ +diamondHtml()
  +'<section class="adm-section glass" id="admSecCommission">'+commissionHtml()+'</section>'
  +'<section class="adm-section glass" id="admSecPlaces"><h3>مستكشف الأماكن ونقص البيانات</h3><p class="sub">ابحث وفلتر ورتّب، وصدّر قائمة النقص الحالية أو انسخها. لا تُضاف إحداثيات أو صور أو أسعار من هنا دون تحقق.</p>'
  +'<div class="adm-tools"><input id="admPlaceQ" type="search" placeholder="ابحث باسم المكان أو الحي…" value="'+esc(placeState.q)+'">'
@@ -455,7 +573,7 @@ function renderAll(){
  +'<section class="adm-section glass" id="admSecClaims"><h3>طلبات الملاك</h3><p class="sub">لا يعتمد مالك إلا بعد تحققك من اسمه وبريده ورقمه ومكانه. الاعتماد والرفض يمران بالخادم.</p>'
  +'<div class="adm-tools"><input id="admClaimQ" type="search" placeholder="ابحث بمكان أو مالك…" value="'+esc(claimState.q)+'"><select id="admClaimStatus"><option value="all">كل الحالات</option><option value="pending"'+(claimState.status==='pending'?' selected':'')+'>قيد المراجعة</option><option value="approved"'+(claimState.status==='approved'?' selected':'')+'>معتمد</option><option value="rejected"'+(claimState.status==='rejected'?' selected':'')+'>مرفوض</option></select></div><div id="admClaims"></div></section>'
  +'<section class="adm-section glass" id="admSecOwners"><h3>الملاك المعتمدون</h3><div class="adm-tools"><input id="admOwnerQ" type="search" placeholder="ابحث بمكان أو بريد مالك…" value="'+esc(ownerState.q)+'"></div><div id="admOwners"></div></section>'
- +'<section class="adm-section glass" id="admSecRequests"><h3>طلبات الحجز</h3><p class="sub">تظهر هنا بلا أسماء أو أرقام حاجزين. التأكيد أو الرفض من الإدارة يمر بالخادم، والرفض يحرر أيام الحجز.</p>'
+ +'<section class="adm-section glass" id="admSecRequests"><h3>طلبات الحجز</h3><p class="sub">التأكيد أو الرفض من الإدارة يمر بالخادم، والرفض يحرر أيام الحجز.</p>'
  +'<div class="adm-tools"><input id="admReqQ" type="search" placeholder="ابحث بمكان أو رقم حجز…" value="'+esc(requestState.q)+'"><select id="admReqStatus"><option value="all">كل الحالات</option><option value="pending_owner"'+(requestState.status==='pending_owner'?' selected':'')+'>بانتظار المالك</option><option value="confirmed_by_owner"'+(requestState.status==='confirmed_by_owner'?' selected':'')+'>مؤكد</option><option value="rejected_by_owner"'+(requestState.status==='rejected_by_owner'?' selected':'')+'>مرفوض</option><option value="cancelled_by_user"'+(requestState.status==='cancelled_by_user'?' selected':'')+'>ملغي</option></select></div><div id="admRequests"></div></section>'
  +'<section class="adm-section glass" id="admSecEditor"><h3>تحرير مكان وإغلاق الأيام</h3><p class="sub">تعديل الأسعار والعربون والملاحظات وروابط الصور HTTPS فقط، مع الحفاظ على المالك المعتمد. الحفظ وإغلاق اليوم يحتاجان تأكيداً ثانياً.</p>'
  +'<div class="adm-tools"><input id="admEditorQ" type="search" placeholder="ابحث عن مكان لتحريره…"><select id="admPlace" aria-label="المكان المراد تحريره">'+editorOptions('')+'</select></div>'
@@ -470,7 +588,7 @@ function renderAll(){
  +'<div class="adm-field"><label for="admOffer">وسم عرض موثق (اختياري)</label><input id="admOffer" maxlength="60" placeholder="مثال: خصم ٢٠٪ الأحد–الثلاثاء"></div>'
  +'</div><p class="adm-meta" id="admDirty"></p><div class="adm-btns"><button type="button" class="btn primary" id="admSave">حفظ ونشر التعديل</button></div>'
  +'<div class="adm-tools" style="margin-top:16px"><input id="admBlockDay" type="date" min="'+iso(new Date())+'" aria-label="اليوم المراد إغلاقه أو فتحه"><button type="button" class="btn glass danger" id="admBlockBtn">إغلاق اليوم</button><button type="button" class="btn glass" id="admUnblockBtn">فتح اليوم</button></div></section>'
- +'<section class="adm-section glass" id="admSecBookings"><h3>أحدث الحجوزات المسجلة</h3><p class="sub">بلا أسماء أو أرقام حاجزين.</p>'+recentBookingsHtml()+'</section>'
+ +'<section class="adm-section glass" id="admSecBookings"><h3>أحدث الحجوزات المسجلة</h3><p class="sub">الأسماء والأرقام الكاملة في قسم الحجوزات الماسي أعلاه بعد تشغيل SQL v3.</p>'+recentBookingsHtml()+'</section>'
  +'<section class="adm-section glass" id="admSecAvail"><h3>الأيام المشغولة القادمة</h3><div class="adm-tools"><input id="admAvailQ" type="search" placeholder="ابحث باسم المكان…" value="'+esc(availState.q)+'"><select id="admAvailStatus"><option value="all">محجوز ومغلق</option><option value="booked"'+(availState.status==='booked'?' selected':'')+'>محجوز</option><option value="blocked"'+(availState.status==='blocked'?' selected':'')+'>مغلق</option></select></div><div id="admAvail"></div></section>'
  +'<section class="adm-section glass" id="admSecReviews"><h3>التقييمات الحقيقية</h3><p class="sub">لا تُقبل إلا بعد حجز مؤكد من المالك. الحذف للإشراف فقط ويحتاج تأكيداً ثانياً.</p><div id="admReviews">'+reviewsHtml()+'</div></section>'
  +'<section class="adm-section glass" id="admSecAudit"><h3>سجل إجراءات الإدارة</h3><div id="admAudit">'+auditHtml()+'</div></section>';
@@ -562,7 +680,13 @@ function decideClaim(id,approve,btn){
   });
  });
 }
-function bindAll(){ view.querySelectorAll('[data-adm-jump]').forEach(function(b){b.addEventListener('click',function(){var t=document.getElementById(b.getAttribute('data-adm-jump'));if(t)t.scrollIntoView({behavior:'smooth',block:'start'});});});
+function bindAll(){
+ view.querySelectorAll('[data-dia-q]').forEach(function(el){el.addEventListener('input',function(){diaState(el.getAttribute('data-dia-q')).q=el.value;paintDiamond(el.getAttribute('data-dia-q'));});});
+ view.querySelectorAll('[data-dia-sort]').forEach(function(el){el.addEventListener('change',function(){diaState(el.getAttribute('data-dia-sort')).sort=el.value;paintDiamond(el.getAttribute('data-dia-sort'));});});
+ view.querySelectorAll('[data-dia-type]').forEach(function(el){el.addEventListener('change',function(){diaState(el.getAttribute('data-dia-type')).type=el.value;paintDiamond(el.getAttribute('data-dia-type'));});});
+ view.querySelectorAll('[data-dia-csv]').forEach(function(el){el.addEventListener('click',function(){var k=el.getAttribute('data-dia-csv');exportCsv(k,diaFiltered(k,diaData(k)));});});
+ paintAllDiamond();
+ view.querySelectorAll('[data-adm-jump]').forEach(function(b){b.addEventListener('click',function(){var t=document.getElementById(b.getAttribute('data-adm-jump'));if(t)t.scrollIntoView({behavior:'smooth',block:'start'});});});
 
  renderPlaceRows();
  var q=view.querySelector('#admPlaceQ');
