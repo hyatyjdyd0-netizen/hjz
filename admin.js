@@ -209,15 +209,17 @@ function loadAll(force,btn){
    if(!sb)return resolve();
    Promise.all([
     sb.from('place_overrides').select('*'),
+    sb.from('place_promos').select('place_name,featured,offer_label'),
     sb.from('availability').select('place_name,day,status').gte('day',iso(new Date()))
    ]).then(function(rows){
     if(rows[0]&&!rows[0].error&&rows[0].data){
      window.HJZ_OVERRIDES={};
      rows[0].data.forEach(function(o){window.HJZ_OVERRIDES[o.place_name]=o;});
     }
-    if(rows[1]&&!rows[1].error&&rows[1].data){
+    if(rows[1]&&!rows[1].error&&rows[1].data){window.HJZ_PROMOS={};rows[1].data.forEach(function(x){window.HJZ_PROMOS[x.place_name]=x;});}
+    if(rows[2]&&!rows[2].error&&rows[2].data){
      window.HJZ_PUBLIC_BOOKED={};
-     rows[1].data.forEach(function(r){
+     rows[2].data.forEach(function(r){
       (window.HJZ_PUBLIC_BOOKED[r.place_name]=window.HJZ_PUBLIC_BOOKED[r.place_name]||{})[r.day]=r.status;
      });
     }
@@ -442,6 +444,8 @@ function renderAll(){
  +'<div class="adm-field"><label for="admDeposit">العربون (ر.س)</label><input id="admDeposit" type="number" min="0" max="1000000" inputmode="numeric"></div>'
  +'<div class="adm-field"><label for="admNotes">ملاحظات للزوار</label><textarea id="admNotes" maxlength="500"></textarea></div>'
  +'<div class="adm-field"><label for="admPhotos">روابط الصور HTTPS، رابط في كل سطر</label><textarea id="admPhotos" dir="ltr" style="text-align:left"></textarea></div>'
+ +'<div class="adm-field"><label><input id="admFeatured" type="checkbox"> مكان مميز في الرئيسية</label></div>'
+ +'<div class="adm-field"><label for="admOffer">وسم عرض موثق (اختياري)</label><input id="admOffer" maxlength="60" placeholder="مثال: خصم ٢٠٪ الأحد–الثلاثاء"></div>'
  +'</div><p class="adm-meta" id="admDirty"></p><div class="adm-btns"><button type="button" class="btn primary" id="admSave">حفظ ونشر التعديل</button></div>'
  +'<div class="adm-tools" style="margin-top:16px"><input id="admBlockDay" type="date" min="'+iso(new Date())+'" aria-label="اليوم المراد إغلاقه أو فتحه"><button type="button" class="btn glass danger" id="admBlockBtn">إغلاق اليوم</button><button type="button" class="btn glass" id="admUnblockBtn">فتح اليوم</button></div></section>'
  +'<section class="adm-section glass"><h3>أحدث الحجوزات المسجلة</h3><p class="sub">بلا أسماء أو أرقام حاجزين.</p>'+recentBookingsHtml()+'</section>'
@@ -477,6 +481,9 @@ function fillEditor(){
  function set(id,v){var el=view.querySelector(id);if(el)el.value=(v==null?'':v);}
  set('#admWeekday',ov.weekday_price);set('#admThursday',ov.thursday_price);set('#admWeekend',ov.weekend_price);set('#admDeposit',ov.deposit);
  set('#admNotes',ov.notes||'');set('#admPhotos',(ov.photo_urls||[]).join('\n'));
+ var pr=(window.HJZ_PROMOS||{})[editorPlace]||{};
+ var fEl=view.querySelector('#admFeatured');if(fEl)fEl.checked=!!pr.featured;
+ set('#admOffer',pr.offer_label||'');
  editorDirty=false;paintDirty();
 }
 function paintDirty(){
@@ -502,7 +509,12 @@ function savePlace(btn){
   rpc('hjz_admin_set_override',{p_place:editorPlace,p_weekday:vals[0],p_thursday:vals[1],p_weekend:vals[2],p_deposit:vals[3],p_notes:notes||null,p_photos:photos}).then(function(r){
    busy(btn,false);
    if(r.error)return msg('تعذّر حفظ تعديل '+editorPlace+' من الخادم.',true);
-   editorDirty=false;paintDirty();msg('تم حفظ ونشر بيانات '+editorPlace+'.');loadAll(true);
+   var fEl=view.querySelector('#admFeatured'),oEl=view.querySelector('#admOffer');
+   rpc('hjz_admin_set_promo',{p_place:editorPlace,p_featured:!!(fEl&&fEl.checked),p_offer:(oEl&&oEl.value.trim())||null}).then(function(pr){
+    editorDirty=false;paintDirty();
+    msg(pr.error?'حُفظت بيانات '+editorPlace+'، لكن المميزة/العرض ينتظران تشغيل SQL العروض مرة واحدة.':'تم حفظ ونشر بيانات '+editorPlace+' مع المميزة/العرض.');
+    loadAll(true);
+   });
   });
  });
 }
