@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://unpkg.com https://cdn.jsdelivr.net https://fastly.jsdelivr.net https://gcore.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://unpkg.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src 'self' https://rlohmvrtmphjcybomrpd.supabase.co wss://rlohmvrtmphjcybomrpd.supabase.co https://unpkg.com https://cdn.jsdelivr.net https://fastly.jsdelivr.net https://gcore.jsdelivr.net; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://rlohmvrtmphjcybomrpd.supabase.co">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://unpkg.com https://cdn.jsdelivr.net https://fastly.jsdelivr.net https://gcore.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://unpkg.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src 'self' https://rlohmvrtmphjcybomrpd.supabase.co wss://rlohmvrtmphjcybomrpd.supabase.co https://unpkg.com https://cdn.jsdelivr.net https://fastly.jsdelivr.net https://gcore.jsdelivr.net https://huggingface.co https://*.hf.co https://*.huggingface.co; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://rlohmvrtmphjcybomrpd.supabase.co">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>احجز | حجز ملاعب واستراحات وشاليهات المجمعة وحرمة والرياض</title>
 <meta name="description" content="احجز مكانك في المجمعة وحرمة والرياض: ٢٠٢ ملعباً واستراحة وشاليهاً ومنتجعاً ومخيماً، بالأسعار المعروفة والصور الحقيقية والخريطة وتقويم التوفر، وعمولة احجز ٣٪ واضحة قبل تأكيد الحجز.">
@@ -3751,7 +3751,7 @@ html[data-theme="dark"] #hjzAiSend{color:#0f1d19}
 <div class="hjz-ai-head">
 <svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="hjzAiG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2f6f66"/><stop offset="1" stop-color="#1d4a43"/></linearGradient></defs><rect width="64" height="64" rx="16" fill="url(#hjzAiG)"/><path d="M32 54C32 54 15.5 39.8 15.5 27a16.5 16.5 0 1 1 33 0C48.5 39.8 32 54 32 54Z" fill="#f2ead8"/><path d="M25 40V27Q25 20.5 32 18Q39 20.5 39 27V40Z" fill="#173f39"/><path d="M26.8 31.8 30.7 35.7 38.2 27.2" fill="none" stroke="#c9a86a" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
 <div><b class="hjz-wave-name">احجزAI</b><span>مساعد محلي يرشّح لك من أماكن الموقع الحقيقية.</span></div>
-<div class="hjz-ai-tools"><button id="hjzAiClose" type="button">رجوع</button><button id="hjzAiHistBtn" type="button">☰ السجل</button><button id="hjzAiNewBtn" type="button">＋ جديدة</button><button id="hjzAiMuteBtn" type="button" aria-pressed="false">🔊 كتم</button><button id="hjzAiVoiceTest" type="button">تجربة الصوت</button><label class="hjz-ai-voice-pick" hidden>الصوت <select id="hjzAiVoiceSel" aria-label="اختيار صوت احجزAI"></select></label></div>
+<div class="hjz-ai-tools"><button id="hjzAiClose" type="button">رجوع</button><button id="hjzAiHistBtn" type="button">☰ السجل</button><button id="hjzAiNewBtn" type="button">＋ جديدة</button><button id="hjzAiMuteBtn" type="button" aria-pressed="false">🔊 كتم</button><button id="hjzAiVoiceTest" type="button">تجربة الصوت</button><label class="hjz-ai-voice-pick">الصوت <select id="hjzAiVoiceSel" aria-label="اختيار صوت احجزAI"></select></label><span id="hjzAiVoiceStatus" class="hjz-ai-voice-status" role="status"></span></div>
 </div>
 <div id="hjzAiHistory" hidden aria-label="سجل محادثات احجزAI">
 <div class="hjz-ai-hist-head"><b>محادثاتي</b><span style="flex:1"></span><button id="hjzAiHistNew" type="button">＋ محادثة جديدة</button><button id="hjzAiHistClose" type="button">إغلاق</button></div>
@@ -3812,69 +3812,179 @@ function read(k,f){try{var v=JSON.parse(localStorage.getItem(k));return v==null?
 function scrollLog(){log.scrollTop=log.scrollHeight;}
 var ttsMuted=false;try{ttsMuted=localStorage.getItem('hjz-ai-tts-muted')==='1';}catch(e){}
 var ttsPending=null,ttsUnlocked=false;
+var CLEAR_VOICE='__clear__';
 var ttsVoicePref='';try{ttsVoicePref=localStorage.getItem('hjz-ai-voice')||'';}catch(e){}
+if(!ttsVoicePref)ttsVoicePref=CLEAR_VOICE;
 function ttsVoices(){if(!window.speechSynthesis)return[];return (speechSynthesis.getVoices()||[]).filter(function(v){return /^ar([-_]|$)/i.test(v.lang||'');});}
 function ttsRank(v){
  var lang=String(v.lang||'').replace('_','-').toLowerCase(),name=String(v.name||'').toLowerCase(),score=0;
  if(lang==='ar-sa')score+=2000;else if(lang==='ar-eg')score+=1500;else if(lang==='ar-ae')score+=1200;else if(lang.indexOf('ar-')===0)score+=900;else score+=700;
- if(v.localService)score+=120;
- if(/premium|enhanced|natural|neural|online|google|microsoft/.test(name))score+=80;
- if(/samantha|zira|david|english/.test(name))score-=200;
+ if(/premium|enhanced|natural|neural|online|google|microsoft/.test(name))score+=220;
+ if(v.localService)score+=40;
+ if(/espeak|festival|mbrola/.test(name))score-=600;
  return score;
 }
 function ttsVoice(){
  var vs=ttsVoices();if(!vs.length)return null;
- if(ttsVoicePref){var chosen=vs.filter(function(v){return (v.voiceURI||v.name)===ttsVoicePref;})[0];if(chosen)return chosen;}
+ if(ttsVoicePref&&ttsVoicePref!==CLEAR_VOICE){var chosen=vs.filter(function(v){return (v.voiceURI||v.name)===ttsVoicePref;})[0];if(chosen)return chosen;}
  return vs.slice().sort(function(a,b){return ttsRank(b)-ttsRank(a);})[0]||null;
+}
+function arWords(n){
+ n=Math.round(Math.abs(Number(n)||0));if(n===0)return 'صفر';
+ var ones=['','واحد','اثنين','ثلاثة','أربعة','خمسة','ستة','سبعة','ثمانية','تسعة','عشرة','أحد عشر','اثنا عشر','ثلاثة عشر','أربعة عشر','خمسة عشر','ستة عشر','سبعة عشر','ثمانية عشر','تسعة عشر'];
+ var tens=['','','عشرين','ثلاثين','أربعين','خمسين','ستين','سبعين','ثمانين','تسعين'];
+ var hund=['','مية','ميتين','ثلاثمية','أربعمية','خمسمية','ستمية','سبعمية','ثمانمية','تسعمية'];
+ function under1000(x){var out=[];var h=Math.floor(x/100),r=x%100;
+  if(h)out.push(hund[h]);
+  if(r){if(r<20)out.push(ones[r]);else{var t=Math.floor(r/10),o=r%10;out.push(o?ones[o]+' و'+tens[t]:tens[t]);}}
+  return out.join(' و');}
+ var parts=[];
+ var mil=Math.floor(n/1000000),tho=Math.floor(n%1000000/1000),rest=n%1000;
+ if(mil)parts.push(mil===1?'مليون':mil===2?'مليونين':under1000(mil)+' مليون');
+ if(tho)parts.push(tho===1?'ألف':tho===2?'ألفين':tho<=10?ones[tho]+' آلاف':under1000(tho)+' ألف');
+ if(rest)parts.push(under1000(rest));
+ return parts.join(' و');
 }
 function spokenText(t){
  var x=String(t||'').replace(/https?:\/\/\S+/g,'')
   .replace(/[\u{1F000}-\u{1FAFF}\u2600-\u27BF\uFE0F]/gu,'')
   .replace(/[٠-٩]/g,function(d){return '٠١٢٣٤٥٦٧٨٩'.indexOf(d);})
-  .replace(/\b\d{7,}\b/g,'').replace(/ر\.س/g,'ريال').replace(/٪/g,'بالمية')
+  .replace(/\b\d{7,}\b/g,'')
+  .replace(/(\d{1,3}(?:,\d{3})+|\d+)(\.\d+)?/g,function(m,a,b){return arWords(parseInt(a.replace(/,/g,''),10))+(b?' فاصلة '+b.slice(1).split('').map(function(d){return arWords(+d);}).join(' '):'');})
+  .replace(/ر\.س/g,'ريال').replace(/\s*٪|\s*%/g,' بالمئة')
   .replace(/تمام، فهمت عليك/g,'تمام. فهمت عليك')
-  .replace(/قل لي/g,'علّمني').replace(/تبغى/g,'تبغى')
+  .replace(/قل لي/g,'علّمني')
   .replace(/\s+/g,' ').trim();
- if(x.length>520)x=x.slice(0,520)+'. والباقي مكتوب لك في المحادثة.';
+ if(x.length>430){var cut=x.lastIndexOf('.',430);if(cut<160)cut=430;x=x.slice(0,cut)+'. والباقي مكتوب لك في المحادثة.';}
  return x;
 }
 function speakChunks(x){
  var parts=x.match(/[^.!؟\n]+[.!؟]?/g)||[x],out=[],cur='';
  parts.forEach(function(part){part=part.trim();if(!part)return;
-  while(part.length>150){var cut=part.lastIndexOf('،',150);if(cut<60)cut=part.lastIndexOf(' ',150);if(cut<60)cut=150;
+  while(part.length>140){var cut=part.lastIndexOf('،',140);if(cut<55)cut=part.lastIndexOf(' ',140);if(cut<55)cut=140;
    if(cur)out.push(cur);out.push(part.slice(0,cut).trim());part=part.slice(cut).trim();cur='';}
-  if((cur+' '+part).trim().length>150){if(cur)out.push(cur);cur=part;}else cur=(cur+' '+part).trim();
+  if((cur+' '+part).trim().length>140){if(cur)out.push(cur);cur=part;}else cur=(cur+' '+part).trim();
  });
  if(cur)out.push(cur);return out.filter(Boolean);
 }
-function speakNow(x){
+/* «أوضح صوت»: نموذج عربي عصبي صغير (Piper «كريم» عبر مكتبة nutuq) يعمل على جهاز
+   المستخدم نفسه؛ يُنزَّل مرة واحدة (~37MB) ثم يُحفظ في المتصفح، والنص لا يغادر
+   الجهاز ولا يرسل لأي خدمة صوت. عند أي فشل يرجع فوراً لصوت المتصفح. */
+var clearState='idle',clearVoice=null,clearPromise=null,clearQueue=null,clearQueueAt=0;
+var audioCtx=null,audioSources=[],speakSeq=0,audioPlaying=false;
+function voiceStatus(msg){
+ var el=document.getElementById('hjzAiVoiceStatus');if(!el)return;
+ el.textContent=msg||'';el.hidden=!msg;
+}
+function loadClearVoice(){
+ if(clearState==='ready')return Promise.resolve(clearVoice);
+ if(clearPromise)return clearPromise;
+ clearState='loading';voiceStatus('جاري تجهيز الصوت الواضح…');
+ clearPromise=import('https://cdn.jsdelivr.net/npm/nutuq@0.1.1/src/index.js').then(function(mod){
+  return mod.createVoice('kareem',{onProgress:function(pr){
+   if(pr&&pr.stage==='download'&&pr.loaded)voiceStatus('جاري تجهيز الصوت الواضح… '+Math.round(pr.loaded/1048576)+'MB');
+   else if(pr&&pr.stage==='session')voiceStatus('جاري تجهيز الصوت الواضح…');
+  }});
+ }).then(function(v){
+  clearVoice=v;clearState='ready';voiceStatus('الصوت الواضح جاهز');
+  setTimeout(function(){if(clearState==='ready')voiceStatus('');},3500);
+  if(clearQueue&&!ttsMuted&&Date.now()-clearQueueAt<120000){var q=clearQueue;clearQueue=null;speakNow(q);}
+  else clearQueue=null;
+  return v;
+ }).catch(function(err){
+  clearState='failed';clearPromise=null;voiceStatus('الصوت الواضح ما اشتغل، بنستخدم صوت المتصفح');
+  if(clearQueue&&!ttsMuted){var q=clearQueue;clearQueue=null;speakBrowser(q);}
+  throw err;
+ });
+ return clearPromise;
+}
+function preloadClearVoice(){
+ if(ttsVoicePref===CLEAR_VOICE&&clearState!=='ready'&&clearState!=='loading'&&!ttsMuted){
+  loadClearVoice().catch(function(){});
+ }
+}
+function stopAudio(){
+ audioSources.forEach(function(src){try{src.onended=null;src.stop();}catch(e){}});
+ audioSources=[];audioPlaying=false;
+}
+function primeAudio(){
+ try{
+  if(!audioCtx)audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+  if(audioCtx.state==='suspended')audioCtx.resume();
+ }catch(e){}
+}
+function playPart(part){
+ return new Promise(function(resolve,reject){
+  try{
+   primeAudio();
+   if(audioCtx&&audioCtx.state!=='running'){reject(new Error('audio locked'));return;}
+   var buf=audioCtx.createBuffer(1,part.audio.length,part.sampleRate);
+   buf.copyToChannel(part.audio,0);
+   var src=audioCtx.createBufferSource();src.buffer=buf;src.connect(audioCtx.destination);
+   audioSources.push(src);audioPlaying=true;
+   var done=false,finish=function(){if(done)return;done=true;audioSources=audioSources.filter(function(x){return x!==src;});if(!audioSources.length)audioPlaying=false;resolve();};
+   src.onended=finish;setTimeout(finish,(buf.duration+2)*1000);
+   src.start();
+  }catch(e){reject(e);}
+ });
+}
+function speakClear(x,seq){
+ return (async function(){
+  var stream=clearVoice.stream(x,{speed:1.02,sentenceGap:0.18});
+  for await(var part of stream){
+   if(seq!==speakSeq||ttsMuted)return;
+   await playPart(part);
+   if(seq!==speakSeq||ttsMuted)return;
+  }
+ })();
+}
+function speakBrowser(x){
+ if(!window.speechSynthesis)return;
  try{speechSynthesis.cancel();var v=ttsVoice();
   speakChunks(x).forEach(function(chunk){
    var u=new SpeechSynthesisUtterance(chunk);
-   u.lang=v?v.lang:'ar-SA';if(v)u.voice=v;u.rate=0.88;u.pitch=1;u.volume=1;
+   u.lang=v?v.lang:'ar-SA';if(v)u.voice=v;u.rate=0.94;u.pitch=0.98;u.volume=1;
    speechSynthesis.speak(u);
   });
  }catch(e){}
 }
+function speakNow(x){
+ var seq=++speakSeq;stopAudio();
+ try{if(window.speechSynthesis)speechSynthesis.cancel();}catch(e){}
+ if(ttsVoicePref===CLEAR_VOICE&&clearState!=='failed'){
+  if(clearState==='ready'&&clearVoice){
+   speakClear(x,seq).catch(function(){if(seq===speakSeq&&!ttsMuted)speakBrowser(x);});
+  }else{
+   clearQueue=x;clearQueueAt=Date.now();
+   loadClearVoice().catch(function(){});
+  }
+  return;
+ }
+ speakBrowser(x);
+}
 function speakAi(text){
- if(ttsMuted||restoring||!window.speechSynthesis)return;
+ if(ttsMuted||restoring)return;
  var x=spokenText(text);if(!x)return;
  if(!ttsUnlocked){ttsPending=x;return;}
  speakNow(x);
 }
-function stopSpeak(){ttsPending=null;try{if(window.speechSynthesis)speechSynthesis.cancel();}catch(e){}}
+function stopSpeak(){speakSeq++;ttsPending=null;clearQueue=null;stopAudio();try{if(window.speechSynthesis)speechSynthesis.cancel();}catch(e){}}
 function paintVoicePicker(){
  var sel=document.getElementById('hjzAiVoiceSel');if(!sel)return;
  var vs=ttsVoices().slice().sort(function(a,b){return ttsRank(b)-ttsRank(a);});
  var pick=sel.closest('.hjz-ai-voice-pick');
- if(pick)pick.hidden=vs.length<2;
+ if(pick)pick.hidden=false;
  sel.innerHTML='';
+ var oc=document.createElement('option');oc.value=CLEAR_VOICE;
+ oc.textContent='أوضح صوت · عصبي على جهازك';sel.appendChild(oc);
  vs.forEach(function(v){var o=document.createElement('option');o.value=v.voiceURI||v.name;
-  o.textContent=v.name+' · '+v.lang;sel.appendChild(o);});
- var cur=ttsVoice();if(cur)sel.value=cur.voiceURI||cur.name;
- sel.title=cur?('الصوت المختار: '+cur.name+' · '+cur.lang):'لا يوجد صوت عربي في هذا الجهاز';
+  o.textContent='صوت المتصفح: '+v.name+' · '+v.lang;sel.appendChild(o);});
+ sel.value=ttsVoicePref;
+ if(sel.value!==ttsVoicePref)sel.value=CLEAR_VOICE;
+ sel.title='أوضح صوت يعمل على جهازك بعد تنزيله مرة واحدة، وكلامك ما يرسل لأي خدمة صوت';
 }
 document.addEventListener('pointerdown',function(){
+ primeAudio();
  if(!ttsUnlocked){ttsUnlocked=true;if(ttsPending){var x=ttsPending;ttsPending=null;speakNow(x);}}
  if(window.speechSynthesis&&speechSynthesis.paused)speechSynthesis.resume();
 },true);
@@ -3908,7 +4018,7 @@ function say(text,me){
   acts.appendChild(rg);
   var ls=document.createElement('button');ls.type='button';ls.textContent='🔊 اسمع';
   ls.addEventListener('click',function(){ttsUnlocked=true;
-   if(window.speechSynthesis&&speechSynthesis.speaking){stopSpeak();ls.textContent='🔊 اسمع';}
+   if(audioPlaying||(window.speechSynthesis&&speechSynthesis.speaking)){stopSpeak();ls.textContent='🔊 اسمع';}
    else{speakAi(text);ls.textContent='⏹ إيقاف';setTimeout(function(){ls.textContent='🔊 اسمع';},4000);}});
   acts.appendChild(ls);
  }
@@ -4497,7 +4607,7 @@ if(voiceSel)voiceSel.addEventListener('change',function(){ttsVoicePref=voiceSel.
 var voiceTest=document.getElementById('hjzAiVoiceTest');
 if(voiceTest)voiceTest.addEventListener('click',function(){ttsUnlocked=true;ttsMuted=false;
  try{localStorage.setItem('hjz-ai-tts-muted','0');}catch(e){}
- paintMute();paintVoicePicker();
+ paintMute();paintVoicePicker();if(clearState==='failed'){clearState='idle';}
  speakNow('هلا فيك يا فهد. أنا احجز. قل لي وش تبغى، وأنا أضبط لك المكان.');});
 if(muteBtn)muteBtn.addEventListener('click',function(){ttsMuted=!ttsMuted;ttsUnlocked=true;
  try{localStorage.setItem('hjz-ai-tts-muted',ttsMuted?'1':'0');}catch(e){}
@@ -4522,7 +4632,7 @@ function openPanel(){
   if(chats.length&&chats[0].messages.length)openChat(chats[0].id);
   else{ensureChat();greeting();}
  }
- setTimeout(function(){input.focus();},60);scrollLog();checkAlerts();renderSummary();
+ preloadClearVoice();setTimeout(function(){input.focus();},60);scrollLog();checkAlerts();renderSummary();
 }
 closeBtn.addEventListener('click',function(){stopSpeak();if(typeof showView==='function')showView('home');});
 var aiTab=document.querySelector('[data-view="ai"]');
@@ -4882,6 +4992,36 @@ body:has(#view-ai.on) #topbar,body:has(#view-ai.on) .dock,body:has(#view-ai.on) 
  .hjz-ai-msg{max-width:96%}
 }
 @media(max-width:340px){.hjz-ai-head .hjz-ai-tools button{flex-basis:30%}.hjz-ai-voice-pick{flex-basis:100%}}
+</style>
+<style id="hjz-v54-voice-beauty">
+/* v54: صوت أوضح + تجميل هادئ خفيف دون تغيير الهوية أو عرض الجوال */
+.hjz-ai-voice-status{flex:1 1 100%;font-size:.78rem;font-weight:700;color:var(--teal);line-height:1.5}
+.hjz-ai-voice-status[hidden]{display:none!important}
+#hjzAiPanel{background:linear-gradient(180deg,color-mix(in srgb,var(--bg) 88%,#ffffff) 0%,var(--bg) 34%,color-mix(in srgb,var(--bg) 92%,var(--sand)) 130%)!important}
+html[data-theme="dark"] #hjzAiPanel{background:linear-gradient(180deg,color-mix(in srgb,var(--bg) 86%,#ffffff) 0%,var(--bg) 36%,color-mix(in srgb,var(--bg) 90%,var(--teal)) 135%)!important}
+.hjz-ai-head{background:linear-gradient(180deg,color-mix(in srgb,var(--bg) 80%,#ffffff),color-mix(in srgb,var(--bg) 94%,transparent))!important;box-shadow:0 6px 22px rgba(30,55,48,.07)}
+html[data-theme="dark"] .hjz-ai-head{background:linear-gradient(180deg,color-mix(in srgb,var(--bg) 82%,#ffffff),color-mix(in srgb,var(--bg) 94%,transparent))!important;box-shadow:0 6px 22px rgba(0,0,0,.22)}
+.hjz-ai-head .hjz-ai-tools button,.hjz-ai-voice-pick select{border:1px solid var(--glass-line);box-shadow:0 2px 8px rgba(30,55,48,.05);transition:transform .18s var(--ease),background .18s var(--ease)}
+.hjz-ai-head .hjz-ai-tools button:active{transform:scale(.96)}
+.hjz-ai-msg{border:1px solid var(--glass-line);box-shadow:0 3px 14px rgba(30,55,48,.06);animation:hjzAiIn .28s var(--ease) both}
+.hjz-ai-msg.bot{background:color-mix(in srgb,var(--glass-bg-strong) 72%,#ffffff);border-start-start-radius:8px}
+html[data-theme="dark"] .hjz-ai-msg.bot{background:var(--glass-bg-strong)}
+.hjz-ai-msg.me{background:linear-gradient(150deg,var(--teal),var(--teal-deep));border-color:transparent;box-shadow:0 6px 18px rgba(47,111,102,.22)}
+.hjz-ai-card{box-shadow:0 4px 18px rgba(30,55,48,.07);animation:hjzAiIn .3s var(--ease) both}
+#hjzAiChips button{border:1px solid var(--glass-line);background:color-mix(in srgb,var(--glass-bg-strong) 78%,#ffffff);box-shadow:0 2px 9px rgba(30,55,48,.05);transition:transform .18s var(--ease)}
+html[data-theme="dark"] #hjzAiChips button{background:var(--glass-bg-strong)}
+#hjzAiChips button:active{transform:scale(.96)}
+.hjz-ai-form{background:linear-gradient(0deg,color-mix(in srgb,var(--bg) 84%,#ffffff),color-mix(in srgb,var(--bg) 96%,transparent))!important;box-shadow:0 -6px 22px rgba(30,55,48,.06)}
+html[data-theme="dark"] .hjz-ai-form{background:linear-gradient(0deg,color-mix(in srgb,var(--bg) 86%,#ffffff),color-mix(in srgb,var(--bg) 96%,transparent))!important;box-shadow:0 -6px 22px rgba(0,0,0,.2)}
+#hjzAiInput{border:1px solid var(--glass-line)!important;border-radius:18px!important;background:color-mix(in srgb,var(--glass-bg-strong) 76%,#ffffff);box-shadow:inset 0 1px 4px rgba(30,55,48,.05);padding:12px 14px}
+html[data-theme="dark"] #hjzAiInput{background:var(--glass-bg-strong)}
+#hjzAiSend{border-radius:18px!important;background:linear-gradient(150deg,var(--teal),var(--teal-deep));color:#fff;box-shadow:0 6px 18px rgba(47,111,102,.26);transition:transform .18s var(--ease)}
+html[data-theme="dark"] #hjzAiSend{color:#0f1d19}
+#hjzAiSend:active{transform:scale(.95)}
+.card{box-shadow:0 4px 18px rgba(30,55,48,.06)}
+@keyframes hjzAiIn{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
+html.reduce-motion .hjz-ai-msg,html.reduce-motion .hjz-ai-card,html.perf-lite .hjz-ai-msg,html.perf-lite .hjz-ai-card{animation:none}
+@media (prefers-reduced-motion:reduce){.hjz-ai-msg,.hjz-ai-card{animation:none}}
 </style>
 </body>
 </html>
