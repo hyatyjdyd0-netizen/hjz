@@ -3,7 +3,7 @@
 <rect width="1200" height="630" fill="url(#g)"/>
 <circle cx="1050" cy="80" r="260" fill="#f2ead8" opacity="0.10"/>
 <circle cx="120" cy="560" r="220" fill="#bfa06f" opacity="0.16"/>
-<g transform="translate(470,70) scale(4.1)"><path d="M20 50V24l4-6 4 6 4-6 4 6 4-6 4 6v26z" fill="#f2ead8"/><path d="M32 30c-3.6 0-6.5 2.8-6.5 6.2C25.5 41 32 47 32 47s6.5-6 6.5-10.8C38.5 32.8 35.6 30 32 30z" fill="#2f6f66"/></g>
+<g transform="translate(470,60) scale(4.1)"><rect width="64" height="64" rx="16" fill="#f2ead8" opacity="0.14"/><path d="M20 52V32l12-14 12 14v20" fill="none" stroke="#f2ead8" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><circle cx="32" cy="42" r="3.2" fill="#c2a878"/></g>
 <text x="600" y="400" text-anchor="middle" font-family="'IBM Plex Sans Arabic','Noto Sans Arabic',sans-serif" font-size="120" font-weight="700" fill="#f4f1e8">احجز</text>
 <text x="600" y="485" text-anchor="middle" font-family="'IBM Plex Sans Arabic','Noto Sans Arabic',sans-serif" font-size="46" fill="#e8ddc4">ملاعب واستراحات وشاليهات المجمعة وحرمة</text>
 <text x="600" y="555" text-anchor="middle" font-family="'IBM Plex Sans Arabic','Noto Sans Arabic',sans-serif" font-size="34" fill="#bcd8cf">٥٤ مكاناً · أسعار وصور حقيقية · تقويم توفر</text>

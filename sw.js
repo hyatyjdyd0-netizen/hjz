@@ -1,5 +1,5 @@
 /* احجز — عمل أساسي دون اتصال + كاش سريع للأصول الثابتة */
-const CACHE = 'hjz-v24';
+const CACHE = 'hjz-v25';
 const STATIC = ['./supabase.js', './manifest.webmanifest', './icon.svg', './og-image.svg'];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['./', './index.html'].concat(STATIC))).then(() => self.skipWaiting()));
