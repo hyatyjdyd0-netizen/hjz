@@ -1890,8 +1890,6 @@ function renderAccountPanel(){
  var sess=session();
  if(sess){
   panel.innerHTML='<h3>'+(sess.method==='guest'?'أنت داخل كضيف':'أهلاً، '+esc(sess.name))+'</h3>'+
-   '<div><span class="auth-method">طريقة الدخول: '+esc(METHOD_LABEL[sess.method]||sess.method)+'</span></div>'+
-   '<p class="sub">'+(sess.method==='guest'?'تقدر تتصفح وتحجز كضيف.':'أنت مسجل دخولك.')+'</p>'+
    '<div class="actions"><button type="button" class="btn glass danger" id="authLogoutBtn" style="flex:none;min-width:150px">تسجيل الخروج</button></div>';
  }else{
   panel.innerHTML='<h3>ما سجلت دخولك بعد</h3><p class="sub">سجّل دخولك أو أنشئ حساباً.</p>'+
@@ -2665,7 +2663,7 @@ function maybeLoad(){
     checkedUid=sess.uid;loading=false;
     if(res.error||res.data!==true)return;
     window.HJZ_ADMIN_UID=sess.uid;
-    var sc=document.createElement('script');sc.src='admin.js?v=40';sc.async=true;
+    var sc=document.createElement('script');sc.src='admin.js?v=43';sc.async=true;
     sc.onerror=function(){checkedUid=null;};
     document.head.appendChild(sc);
    });
@@ -4013,6 +4011,7 @@ html[data-theme="dark"] .capsule{background:#1d2c27!important;background:color-m
 .capsule button:active svg{transform:scale(.95)!important}
 main{padding-bottom:calc(92px + env(safe-area-inset-bottom,0px))!important}
 #hjzAiFab{bottom:calc(84px + env(safe-area-inset-bottom,0px))!important}
+@media(max-width:560px){#hjzAiFab{padding:8px 12px 8px 9px;font-size:.85rem;gap:6px;inset-inline-end:12px}#hjzAiFab svg{width:20px;height:20px}main{padding-bottom:calc(120px + env(safe-area-inset-bottom,0px))!important}}
 @media (min-width:900px){.capsule{padding-inline:max(10px,calc((100% - 760px)/2))!important}}
 html.reduce-motion .capsule button svg,html.reduce-motion .capsule button .lbl{transition:none!important}
 @media (prefers-reduced-motion:reduce){.capsule button svg,.capsule button .lbl{transition:none!important}}

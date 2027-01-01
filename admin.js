@@ -75,8 +75,8 @@ function injectCss(){
  if(document.getElementById('hjz-admin-css'))return;
  var st=document.createElement('style');st.id='hjz-admin-css';
  st.textContent=[
- '.adm-entry{margin-top:16px;padding:18px;border-radius:22px;border:1px solid var(--glass-line);background:linear-gradient(150deg,var(--ind-bg),transparent)}',
- '.adm-entry h3{margin:0 0 5px}.adm-entry p{color:var(--muted);line-height:1.75;margin:0 0 12px}',
+ '.adm-entry{margin-top:16px;padding:12px 16px;border-radius:18px;border:1px solid var(--glass-line);background:linear-gradient(150deg,var(--ind-bg),transparent);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}',
+ '.adm-entry h3{margin:0;font-size:17px}.adm-entry .btn{flex:none;min-width:0;padding:10px 18px}',
  '.adm-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:22px 0 14px}',
  '.adm-head h2{font-size:28px;margin:0}.adm-head p{color:var(--muted);line-height:1.75;margin:4px 0 0;max-width:760px}',
  '.adm-actions{display:flex;gap:8px;flex-wrap:wrap}.adm-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:12px 0}',
@@ -133,7 +133,7 @@ function stat(label,value,sub){
  return '<div class="adm-card"><b>'+esc(value)+'</b><span>'+esc(label)+(sub?'<br>'+esc(sub):'')+'</span></div>';
 }
 function skeleton(){
- view.innerHTML='<div class="adm-head"><div><h2>صفحة الإدارة الخاصة</h2><p>مكان خاص بك وحدك لإدارة «احجز». لا تظهر هذه الصفحة ولا تُحمَّل بياناتها للزوار أو المستخدمين العاديين، وكل إجراء يتحقق منه الخادم.</p></div><div class="adm-actions"><button type="button" class="btn glass" id="admBack">رجوع لحسابي</button><button type="button" class="btn primary" id="admRefresh">تحديث البيانات</button></div></div>'
+ view.innerHTML='<div class="adm-head"><div><h2>الإدارة</h2></div><div class="adm-actions"><button type="button" class="btn glass" id="admBack">رجوع لحسابي</button><button type="button" class="btn primary" id="admRefresh">تحديث البيانات</button></div></div>'
  +'<p class="adm-msg" id="admMsg" role="status" aria-live="polite"></p><div id="admBody"><div class="adm-section glass"><p class="sub">جارٍ تحميل بيانات الإدارة من الخادم…</p></div></div>';
  msgEl=view.querySelector('#admMsg');
  view.querySelector('#admBack').addEventListener('click',closeAdmin);
@@ -145,7 +145,7 @@ function createEntryAndView(){
  if(!account)return false;
  if(!entry){
   entry=document.createElement('div');entry.id='hjzAdminEntry';entry.className='adm-entry glass';
-  entry.innerHTML='<h3>صفحة الإدارة الخاصة</h3><p>لوحة تنفيذية خاصة بك وحدك: تقدم الأماكن والأسعار والصور والخريطة، العمولة التقديرية، طلبات الملاك والحجوزات والتقييمات، وإجراءات آمنة يتحقق منها الخادم.</p><button type="button" class="btn primary" id="hjzAdminOpen">فتح صفحة الإدارة</button>';
+  entry.innerHTML='<h3>الإدارة</h3><button type="button" class="btn primary" id="hjzAdminOpen">فتح الإدارة</button>';
   account.insertBefore(entry,account.firstChild);
   entry.querySelector('#hjzAdminOpen').addEventListener('click',function(){openAdmin(this);});
  }
