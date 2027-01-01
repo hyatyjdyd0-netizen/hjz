@@ -526,18 +526,23 @@ function bookedSet(placeName,excludeId){
   if(b.status!=='confirmed'&&b.status!=='hold')return;
   rangeDays(b.start,b.end).forEach(function(d){set[iso(d)]=1;});
  });
+ var pub=window.HJZ_PUBLIC_BOOKED&&window.HJZ_PUBLIC_BOOKED[placeName];
+ if(pub)Object.keys(pub).forEach(function(k){set[k]=1;});
  return set;
 }
 function dayType(d){return d===4?'خميس':d===5?'جمعة':d===6?'سبت':(d===0?'أحد':'وسط أسبوع');}
 function quoteDetailed(place,start,end,optVal){
  var rule=PRICING[place.name];
+ var ov=window.HJZ_OVERRIDES&&window.HJZ_OVERRIDES[place.name];
  var lines=rangeDays(start,end).map(function(dt){
-  var v=rule?rule.day(dt.getDay(),optVal):null;
+  var dow=dt.getDay(),v=null;
+  if(ov){v=dow===4?(ov.thursday_price!=null?ov.thursday_price:ov.weekday_price):((dow===5||dow===6)?(ov.weekend_price!=null?ov.weekend_price:ov.weekday_price):ov.weekday_price);}
+  if(v==null&&rule)v=rule.day(dow,optVal);
   return {date:iso(dt),dow:dt.getDay(),amount:v};
  });
  var known=lines.every(function(l){return l.amount!=null;});
  var total=known?lines.reduce(function(s,l){return s+l.amount;},0):null;
- var dep=DEPOSITS[place.name]||null;
+ var dep=(ov&&ov.deposit!=null)?['عربون',ov.deposit]:(DEPOSITS[place.name]||null);
  return {lines:lines,total:total,from:!!(rule&&rule.from),days:lines.length,
   deposit:dep?{label:dep[0],amount:dep[1],insurance:dep[2]||0}:null,
   depositAmt:total==null?null:(dep?(dep[1]==='half'?Math.ceil(total/2):Math.min(dep[1],total)):null),
@@ -901,6 +906,8 @@ function save(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
 function iso(dt){return dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')+'-'+String(dt.getDate()).padStart(2,'0');}
 function bookings(){return load(BK_KEY,[]);}
 function isBookedOn(placeName,dateIso){
+ var pub=window.HJZ_PUBLIC_BOOKED&&window.HJZ_PUBLIC_BOOKED[placeName];
+ if(pub&&pub[dateIso])return true;
  return bookings().some(function(b){
   return b.placeName===placeName&&(b.status==='confirmed'||(b.status==='hold'&&b.holdExpiresAt>Date.now()))&&dateIso>=b.start&&dateIso<=b.end;
  });
@@ -1054,7 +1061,7 @@ function injectAvailabilityFilter(){
    card.style.display=hide?'none':'';
    if(!hide)visible++;
   });
-  bar.querySelector('#availCount').textContent=on?('يظهر '+arNum(visible)+' مكاناً متاحاً في هذا التاريخ حسب حجوزات جهازك'):'';
+  bar.querySelector('#availCount').textContent=on?('يظهر '+arNum(visible)+' مكاناً متاحاً في هذا التاريخ حسب الحجوزات والأيام المشغولة المعلنة'):'';
  }
  bar.querySelector('#availToggle').addEventListener('click',function(){
   on=!on;this.classList.toggle('on',on);this.setAttribute('aria-pressed',on);apply();buzz(6);
@@ -1950,5 +1957,300 @@ window.HJZ_AUTH={open:function(){openGate('welcome');},logout:logout,session:ses
 })();
 </script>
 <!-- hjz-auth:end -->
+<!-- hjz-owners-availability:start -->
+<script id="hjz-owners-availability-js">
+/* «احجز» — لوحة الملاك + مزامنة التوفر بين المستخدمين + جسر إشعارات التطبيق.
+   يعتمد على Supabase (الخادم المجاني الحالي). قبل تشغيل ملف SQL
+   supabase-owners-availability.sql يعمل الموقع محلياً ويُظهر حالة صادقة. */
+(function(){
+"use strict";
+var AVAIL_CACHE='hjz-availability-cache',OVR_CACHE='hjz-overrides-cache',SYNC_KEY='hjz-avail-synced';
+function read(k,f){try{var v=JSON.parse(localStorage.getItem(k));return v==null?f:v;}catch(e){return f;}}
+function write(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
+function esc(x){return String(x==null?'':x).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function iso(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function daysRange(a,b){var out=[],d=new Date(a+'T00:00:00'),e=new Date(b+'T00:00:00');while(d<=e){out.push(iso(d));d.setDate(d.getDate()+1);}return out;}
+
+/* حالة عامة يقرأها تقويم الحجز وفلتر التوفر والتسعير */
+window.HJZ_PUBLIC_BOOKED=read(AVAIL_CACHE,{});
+window.HJZ_OVERRIDES=read(OVR_CACHE,{});
+var sqlReady=null; /* null=لم يُتحقق، true=الجداول موجودة، false=SQL لم يُشغَّل بعد */
+var SB=null,currentUser=null,myPlaces=[],myClaims=[];
+
+function cfg(){return window.HJZ_AUTH_CONFIG&&window.HJZ_AUTH_CONFIG.supabase;}
+function ensureClient(cb){
+ if(SB)return cb(SB);
+ if(window.HJZ_SUPABASE){SB=window.HJZ_SUPABASE;return cb(SB);}
+ var c=cfg();if(!c||!c.url||!c.anonKey)return cb(null);
+ function make(){try{SB=window.supabase.createClient(c.url,c.anonKey);cb(SB);}catch(e){cb(null);}}
+ if(window.supabase&&window.supabase.createClient)return make();
+ var sc=document.createElement('script');
+ sc.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
+ sc.onload=make;sc.onerror=function(){cb(null);};
+ document.head.appendChild(sc);
+}
+
+/* ---------- التوفر العام + بيانات الملاك (قراءة للكل) ---------- */
+function fetchPublic(){
+ ensureClient(function(sb){
+  if(!sb)return;
+  var from=iso(new Date()),toD=new Date();toD.setMonth(toD.getMonth()+12);
+  sb.from('availability').select('place_name,day,status').gte('day',from).lte('day',iso(toD))
+   .then(function(r){
+    if(r.error){sqlReady=false;renderOwnerPanel();return;}
+    sqlReady=true;
+    var map={};
+    (r.data||[]).forEach(function(row){(map[row.place_name]=map[row.place_name]||{})[row.day]=row.status;});
+    window.HJZ_PUBLIC_BOOKED=map;write(AVAIL_CACHE,map);
+    window.dispatchEvent(new Event('hjz-availability-updated'));
+    renderOwnerPanel();
+   }).catch(function(){});
+  sb.from('place_overrides').select('place_name,weekday_price,thursday_price,weekend_price,deposit,notes,photo_urls')
+   .then(function(r){
+    if(r.error)return;
+    var map={};
+    (r.data||[]).forEach(function(row){map[row.place_name]=row;});
+    window.HJZ_OVERRIDES=map;write(OVR_CACHE,map);
+    injectOwnerDetail();
+   }).catch(function(){});
+ });
+}
+
+/* ---------- مزامنة حجوزاتي المؤكدة إلى التوفر العام (دون بياناتي) ---------- */
+function syncMyBookings(){
+ if(sqlReady===false)return;
+ ensureClient(function(sb){
+  if(!sb)return;
+  sb.auth.getSession().then(function(r){
+   var sess=r&&r.data&&r.data.session;
+   currentUser=sess?sess.user:null;
+   if(!currentUser)return;
+   var list=read('hjz-bookings-v2',[]);if(!Array.isArray(list))list=[];
+   var synced=read(SYNC_KEY,{});
+   list.forEach(function(b){
+    if(!b||!b.id||!b.placeName||!b.start||!b.end)return;
+    var key=b.id+':'+b.status;
+    if(synced[key])return;
+    if(b.status==='confirmed'){
+     var days=daysRange(b.start,b.end);
+     sb.rpc('hjz_book_availability',{p_place:b.placeName,p_days:days,p_code:b.id})
+      .then(function(res){
+       if(res.error)return;
+       synced[key]=1;write(SYNC_KEY,synced);
+       if(typeof res.data==='number'&&res.data<days.length){
+        ownerMsg('تنبيه: بعض أيام حجزك في '+b.placeName+' ظهرت مشغولة عند غيرك، أكّد مع المكان قبل الاعتماد عليها.');
+       }
+       fetchPublic();
+      }).catch(function(){});
+    }else if(b.status==='cancelled'||b.status==='expired'){
+     sb.rpc('hjz_cancel_availability',{p_code:b.id})
+      .then(function(res){if(!res.error){synced[key]=1;write(SYNC_KEY,synced);fetchPublic();}})
+      .catch(function(){});
+    }
+   });
+  }).catch(function(){});
+ });
+}
+
+/* ---------- جسر إشعارات تطبيق أندرويد ---------- */
+function pushToAndroid(){
+ try{
+  if(window.HjzAndroid&&window.HjzAndroid.syncBookings){
+   var list=read('hjz-bookings-v2',[]);
+   window.HjzAndroid.syncBookings(JSON.stringify(Array.isArray(list)?list:[]));
+  }
+ }catch(e){}
+}
+
+/* ---------- ملاحظات وصور المالك في صفحة المكان ---------- */
+function injectOwnerDetail(){
+ var box=document.getElementById('detailBox');if(!box)return;
+ var old=box.querySelector('#hjzOwnerDetail');if(old)old.remove();
+ var title=box.querySelector('h2,h3');if(!title)return;
+ var ov=window.HJZ_OVERRIDES[title.textContent.trim()];if(!ov)return;
+ var photos=(ov.photo_urls||[]).filter(function(u){return /^https:\/\//.test(u);});
+ if(!ov.notes&&!photos.length)return;
+ var div=document.createElement('div');div.id='hjzOwnerDetail';div.className='panel glass';
+ div.style.cssText='margin-top:14px;padding:16px;border-radius:20px';
+ div.innerHTML='<h3 style="margin:0 0 8px">من المالك مباشرة</h3>'
+  +(ov.notes?'<p class="sub" style="white-space:pre-wrap">'+esc(ov.notes)+'</p>':'')
+  +(photos.length?'<div style="display:flex;gap:10px;overflow-x:auto;padding:6px 2px">'
+    +photos.map(function(u){return '<img src="'+esc(u)+'" alt="صورة من المالك" loading="lazy" style="height:150px;border-radius:14px;object-fit:cover">';}).join('')
+    +'</div>':'');
+ box.appendChild(div);
+}
+
+/* ---------- لوحة الملاك داخل «حسابي» ---------- */
+var panel=null,msgEl=null;
+function ownerMsg(t){if(msgEl)msgEl.textContent=t;}
+function placeOptions(sel){
+ return ((typeof PLACES!=='undefined')?PLACES:[]).map(function(p){
+  return '<option value="'+esc(p.name)+'"'+(p.name===sel?' selected':'')+'>'+esc(p.name)+'</option>';
+ }).join('');
+}
+function buildPanel(){
+ var view=document.getElementById('view-account');if(!view||document.getElementById('hjzOwnerPanel'))return;
+ panel=document.createElement('div');panel.id='hjzOwnerPanel';panel.className='panel glass';
+ panel.style.cssText='margin-top:16px;padding:18px;border-radius:22px';
+ view.appendChild(panel);
+ renderOwnerPanel();
+}
+function renderOwnerPanel(){
+ if(!panel)return;
+ var head='<h3 style="margin:0 0 6px">لوحة الملاك</h3>';
+ if(sqlReady===false){
+  panel.innerHTML=head+'<p class="sub">لوحة الملاك ومزامنة التوفر جاهزتان في الموقع، وتعملان فور تشغيل ملف الإعداد مرة واحدة في Supabase. حتى ذلك الحين الحجوزات والتوفر يعملان على جهازك فقط.</p>';
+  return;
+ }
+ ensureClient(function(sb){
+  if(!sb){panel.innerHTML=head+'<p class="sub">تعذّر الاتصال بالخادم حالياً.</p>';return;}
+  sb.auth.getSession().then(function(r){
+   var sess=r&&r.data&&r.data.session;currentUser=sess?sess.user:null;
+   if(!currentUser){
+    panel.innerHTML=head+'<p class="sub">عندك استراحة أو شاليه أو ملعب؟ سجّل دخولك بالبريد أو Google ثم اطلب إدارة مكانك من هنا، وبعد اعتماد الطلب تضبط أسعارك وأيامك المشغولة وصورك وملاحظاتك بنفسك.</p>';
+    return;
+   }
+   Promise.all([
+    sb.from('place_owners').select('place_name').eq('owner_id',currentUser.id),
+    sb.from('place_owner_claims').select('place_name,status').eq('user_id',currentUser.id)
+   ]).then(function(res){
+    if(res[0].error||res[1].error){sqlReady=false;renderOwnerPanel();return;}
+    myPlaces=(res[0].data||[]).map(function(x){return x.place_name;});
+    myClaims=res[1].data||[];
+    if(myPlaces.length)renderEditor(sb);else renderClaim(sb);
+   }).catch(function(){});
+  }).catch(function(){});
+ });
+}
+function renderClaim(sb){
+ var pending=myClaims.filter(function(c){return c.status==='pending';});
+ panel.innerHTML='<h3 style="margin:0 0 6px">لوحة الملاك</h3>'
+  +'<p class="sub">اطلب إدارة مكانك، وبعد مراجعة الطلب واعتماده تفتح لك لوحة الأسعار والأيام المشغولة والصور والملاحظات.</p>'
+  +(pending.length?'<p class="sub">طلبك قيد المراجعة: '+pending.map(function(c){return esc(c.place_name);}).join('، ')+'</p>':'')
+  +'<div class="field"><label for="ownPlace">المكان</label><select class="glass" id="ownPlace" style="width:100%;padding:11px;border-radius:12px">'+placeOptions()+'</select></div>'
+  +'<div class="field"><label for="ownPhone">جوال التواصل للتحقق</label><input class="glass" id="ownPhone" type="tel" dir="ltr" style="text-align:right" placeholder="05xxxxxxxx"></div>'
+  +'<div class="field"><label for="ownNote">ملاحظة (اختياري)</label><input class="glass" id="ownNote" type="text" placeholder="أنا مالك المكان / المشرف عليه"></div>'
+  +'<button class="btn primary" id="ownClaimBtn" style="min-width:160px">إرسال طلب الإدارة</button>'
+  +'<p class="note-inline" id="ownMsg"></p>';
+ msgEl=panel.querySelector('#ownMsg');
+ panel.querySelector('#ownClaimBtn').addEventListener('click',function(){
+  var place=panel.querySelector('#ownPlace').value;
+  var phone=panel.querySelector('#ownPhone').value.trim();
+  var note=panel.querySelector('#ownNote').value.trim();
+  if(!/^05\d{8}$/.test(phone.replace(/\s/g,''))){ownerMsg('اكتب رقم جوال سعودي صحيح للتحقق.');return;}
+  sb.from('place_owner_claims').upsert(
+   {place_name:place,user_id:currentUser.id,phone:phone,note:note,status:'pending'},
+   {onConflict:'place_name,user_id'})
+   .then(function(r){
+    if(r.error){ownerMsg('تعذّر إرسال الطلب، حاول مرة ثانية.');return;}
+    ownerMsg('وصل طلبك، وبعد اعتماده تفتح لك لوحة إدارة '+place+'.');
+    setTimeout(renderOwnerPanel,1200);
+   }).catch(function(){ownerMsg('تعذّر إرسال الطلب، حاول مرة ثانية.');});
+ });
+}
+function numVal(id){var v=panel.querySelector(id).value.trim();return v===''?null:Math.max(0,parseInt(v,10)||0);}
+function renderEditor(sb){
+ var place=myPlaces[0];
+ var ov=window.HJZ_OVERRIDES[place]||{};
+ var blocked=Object.keys(window.HJZ_PUBLIC_BOOKED[place]||{})
+  .filter(function(d){return window.HJZ_PUBLIC_BOOKED[place][d]==='blocked';}).sort();
+ panel.innerHTML='<h3 style="margin:0 0 6px">لوحة الملاك</h3>'
+  +'<p class="sub">أنت تدير: <b>'+esc(place)+'</b>. الأسعار والملاحظات والصور تظهر للزوار فور الحفظ، والأيام المشغولة تظهر في تقويم الحجز عند الكل.</p>'
+  +(myPlaces.length>1?'<div class="field"><label for="ownEditPlace">المكان</label><select class="glass" id="ownEditPlace" style="width:100%;padding:11px;border-radius:12px">'
+     +myPlaces.map(function(p){return '<option value="'+esc(p)+'">'+esc(p)+'</option>';}).join('')+'</select></div>':'')
+  +'<div class="field"><label for="ovWeekday">سعر وسط الأسبوع (ر.س)</label><input class="glass" id="ovWeekday" type="number" min="0" value="'+(ov.weekday_price!=null?ov.weekday_price:'')+'"></div>'
+  +'<div class="field"><label for="ovThursday">سعر الخميس (ر.س)</label><input class="glass" id="ovThursday" type="number" min="0" value="'+(ov.thursday_price!=null?ov.thursday_price:'')+'"></div>'
+  +'<div class="field"><label for="ovWeekend">سعر الجمعة والسبت (ر.س)</label><input class="glass" id="ovWeekend" type="number" min="0" value="'+(ov.weekend_price!=null?ov.weekend_price:'')+'"></div>'
+  +'<div class="field"><label for="ovDeposit">العربون (ر.س)</label><input class="glass" id="ovDeposit" type="number" min="0" value="'+(ov.deposit!=null?ov.deposit:'')+'"></div>'
+  +'<div class="field"><label for="ovNotes">ملاحظات للزوار</label><textarea class="glass" id="ovNotes" rows="3" style="width:100%;border-radius:12px;padding:11px;font-family:inherit">'+esc(ov.notes||'')+'</textarea></div>'
+  +'<div class="field"><label for="ovPhotos">روابط الصور (رابط في كل سطر)</label><textarea class="glass" id="ovPhotos" rows="3" dir="ltr" style="width:100%;border-radius:12px;padding:11px;font-family:inherit;text-align:left">'+esc((ov.photo_urls||[]).join('\n'))+'</textarea></div>'
+  +'<button class="btn primary" id="ovSave" style="min-width:160px">حفظ ونشر</button>'
+  +'<div class="field" style="margin-top:16px"><label for="ovBlockDay">يوم مشغول / مغلق</label>'
+  +'<div style="display:flex;gap:8px;flex-wrap:wrap"><input class="glass" id="ovBlockDay" type="date" min="'+iso(new Date())+'" style="padding:10px;border-radius:12px">'
+  +'<button class="btn glass" id="ovBlockBtn">إغلاق اليوم</button>'
+  +'<button class="btn glass" id="ovUnblockBtn">فتح اليوم</button></div></div>'
+  +(blocked.length?'<p class="sub">أيامك المغلقة: '+blocked.map(esc).join('، ')+'</p>':'')
+  +'<p class="note-inline" id="ownMsg"></p>';
+ msgEl=panel.querySelector('#ownMsg');
+ var sel=panel.querySelector('#ownEditPlace');
+ if(sel)sel.addEventListener('change',function(){
+  myPlaces=[sel.value].concat(myPlaces.filter(function(p){return p!==sel.value;}));
+  renderEditor(sb);
+ });
+ panel.querySelector('#ovSave').addEventListener('click',function(){
+  var photos=panel.querySelector('#ovPhotos').value.split('\n').map(function(x){return x.trim();})
+   .filter(function(u){return /^https:\/\//.test(u);}).slice(0,20);
+  sb.from('place_overrides').upsert({
+   place_name:place,owner_id:currentUser.id,
+   weekday_price:numVal('#ovWeekday'),thursday_price:numVal('#ovThursday'),
+   weekend_price:numVal('#ovWeekend'),deposit:numVal('#ovDeposit'),
+   notes:panel.querySelector('#ovNotes').value.trim()||null,
+   photo_urls:photos,updated_at:new Date().toISOString()
+  },{onConflict:'place_name'}).then(function(r){
+   if(r.error){ownerMsg('تعذّر الحفظ: تأكد أنك مالك معتمد لهذا المكان.');return;}
+   ownerMsg('تم الحفظ والنشر، وصارت بيانات مكانك محدثة عند الكل.');
+   fetchPublic();
+  }).catch(function(){ownerMsg('تعذّر الحفظ، حاول مرة ثانية.');});
+ });
+ function block(blockedFlag){
+  var day=panel.querySelector('#ovBlockDay').value;
+  if(!day){ownerMsg('اختر التاريخ أولاً.');return;}
+  sb.rpc('hjz_owner_block_day',{p_place:place,p_day:day,p_blocked:blockedFlag})
+   .then(function(r){
+    if(r.error){ownerMsg('تعذّر التنفيذ: اليوم قد يكون محجوزاً من زائر أو أنك لست مالكاً معتمداً.');return;}
+    ownerMsg(blockedFlag?'أُغلق اليوم وصار يظهر مشغولاً عند الكل.':'فُتح اليوم وصار متاحاً للحجز.');
+    fetchPublic();
+   }).catch(function(){ownerMsg('تعذّر التنفيذ، حاول مرة ثانية.');});
+ }
+ panel.querySelector('#ovBlockBtn').addEventListener('click',function(){block(true);});
+ panel.querySelector('#ovUnblockBtn').addEventListener('click',function(){block(false);});
+}
+
+/* ---------- بطاقة إشعارات التطبيق في الإعدادات ---------- */
+function buildNotifCard(){
+ var view=document.getElementById('view-settings');if(!view||document.getElementById('hjzNotifCard'))return;
+ var card=document.createElement('div');card.id='hjzNotifCard';card.className='panel glass';
+ card.style.cssText='margin-top:16px;padding:18px;border-radius:22px';
+ if(window.HjzAndroid){
+  card.innerHTML='<h3 style="margin:0 0 6px">إشعارات الحجز</h3>'
+   +'<p class="sub">يذكّرك التطبيق قبل حجزك بيوم وفي يوم الحجز، حتى لو كان التطبيق مغلقاً.</p>'
+   +'<button class="btn primary" id="hjzNotifBtn" style="min-width:180px">تفعيل إشعارات التطبيق</button>'
+   +'<p class="note-inline" id="hjzNotifMsg"></p>';
+  view.appendChild(card);
+  card.querySelector('#hjzNotifBtn').addEventListener('click',function(){
+   try{window.HjzAndroid.requestNotifications();}catch(e){}
+   card.querySelector('#hjzNotifMsg').textContent='إذا ظهر طلب الإذن فاختر «سماح»، وستصلك تذكيرات حجوزاتك المؤكدة.';
+   pushToAndroid();
+  });
+ }else{
+  card.innerHTML='<h3 style="margin:0 0 6px">إشعارات الحجز</h3>'
+   +'<p class="sub">في تطبيق أندرويد تصلك تذكيرات أصلية قبل حجزك بيوم وفي يوم الحجز حتى لو كان التطبيق مغلقاً. في المتصفح تظهر التذكيرات داخل الموقع عند فتحه.</p>';
+  view.appendChild(card);
+ }
+}
+
+/* ---------- التشغيل ---------- */
+function boot(){
+ buildPanel();buildNotifCard();fetchPublic();syncMyBookings();pushToAndroid();
+ setInterval(function(){syncMyBookings();pushToAndroid();},8000);
+ window.addEventListener('storage',function(e){
+  if(e.key==='hjz-bookings-v2'){syncMyBookings();pushToAndroid();}
+ });
+ var detail=document.getElementById('detailBox');
+ if(detail&&'MutationObserver' in window){
+  var t=null;
+  new MutationObserver(function(){clearTimeout(t);t=setTimeout(injectOwnerDetail,250);})
+   .observe(detail,{childList:true});
+ }
+ ensureClient(function(sb){
+  if(sb&&sb.auth&&sb.auth.onAuthStateChange){
+   sb.auth.onAuthStateChange(function(){setTimeout(function(){renderOwnerPanel();syncMyBookings();},400);});
+  }
+ });
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
+})();
+</script>
+<!-- hjz-owners-availability:end -->
 </body>
 </html>
