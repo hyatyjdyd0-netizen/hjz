@@ -3654,6 +3654,28 @@ html[data-theme="dark"] .hjz-ai-card .acts .go{color:#0f1d19}
 .hjz-ai-form{display:flex;gap:8px;padding:10px 12px calc(12px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--glass-line)}
 #hjzAiInput{flex:1;min-width:0;padding:11px 16px;border-radius:999px;border:1px solid var(--glass-line);background:var(--glass-bg-strong);color:var(--ink);font-family:inherit;font-size:1rem;outline:none}
 #hjzAiInput:focus{border-color:var(--teal)}
+
+.hjz-ai-head .hjz-ai-tools{margin-inline-start:auto;display:flex;gap:6px;flex:none}
+.hjz-ai-head .hjz-ai-tools button{padding:8px 13px;border-radius:999px;background:var(--ind-bg);font-weight:700;font-size:.88rem}
+#hjzAiClose{margin-inline-start:0}
+#hjzAiPanel{position:relative}
+#hjzAiHistory{position:absolute;inset:0;z-index:5;background:var(--bg);display:flex;flex-direction:column;padding:14px}
+#hjzAiHistory[hidden]{display:none}
+.hjz-ai-hist-head{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.hjz-ai-hist-head b{font-size:1.05rem}
+.hjz-ai-hist-head button{padding:7px 13px;border-radius:999px;background:var(--ind-bg);font-weight:700;font-size:.86rem}
+#hjzAiHistSearch{width:100%;padding:10px 14px;border-radius:999px;border:1px solid var(--glass-line);background:var(--glass-bg-strong);color:var(--ink);font-family:inherit;font-size:.95rem;outline:none;margin-bottom:10px}
+#hjzAiHistList{overflow-y:auto;display:flex;flex-direction:column;gap:8px;flex:1}
+.hjz-ai-hist-item{display:flex;align-items:center;gap:8px;padding:11px 13px;border-radius:16px;background:var(--glass-bg-strong);border:1px solid var(--glass-line);text-align:start;width:100%}
+.hjz-ai-hist-item.on{border-color:var(--teal);background:var(--ind-bg)}
+.hjz-ai-hist-item .t{flex:1;min-width:0}
+.hjz-ai-hist-item .t b{display:block;font-size:.94rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hjz-ai-hist-item .t span{display:block;color:var(--muted);font-size:.78rem;margin-top:2px}
+.hjz-ai-hist-item .mini{flex:none;padding:5px 10px;border-radius:999px;background:var(--ind-bg);font-size:.8rem;font-weight:700}
+.hjz-ai-hist-empty{color:var(--muted);text-align:center;padding:28px 10px;line-height:1.8}
+.hjz-ai-msg .hjz-ai-msg-acts{display:flex;gap:6px;margin-top:7px}
+.hjz-ai-msg .hjz-ai-msg-acts button{padding:3px 11px;border-radius:999px;background:var(--ind-bg);color:var(--ink);font-size:.78rem;font-weight:700}
+.hjz-ai-msg.me .hjz-ai-msg-acts button{background:rgba(255,255,255,.22);color:inherit}
 #hjzAiSend{flex:none;padding:11px 20px;border-radius:999px;background:var(--teal-deep);color:#f7f3e8;font-weight:700}
 html[data-theme="dark"] #hjzAiSend{color:#0f1d19}
 </style>
@@ -3661,7 +3683,13 @@ html[data-theme="dark"] #hjzAiSend{color:#0f1d19}
 <div class="hjz-ai-head">
 <svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="hjzAiG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2f6f66"/><stop offset="1" stop-color="#1d4a43"/></linearGradient></defs><rect width="64" height="64" rx="16" fill="url(#hjzAiG)"/><path d="M32 54C32 54 15.5 39.8 15.5 27a16.5 16.5 0 1 1 33 0C48.5 39.8 32 54 32 54Z" fill="#f2ead8"/><path d="M25 40V27Q25 20.5 32 18Q39 20.5 39 27V40Z" fill="#173f39"/><path d="M26.8 31.8 30.7 35.7 38.2 27.2" fill="none" stroke="#c9a86a" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
 <div><b class="hjz-wave-name">احجزAI</b><span>مساعد محلي يرشّح لك من أماكن الموقع الحقيقية.</span></div>
-<button id="hjzAiClose" type="button">رجوع</button>
+<div class="hjz-ai-tools"><button id="hjzAiHistBtn" type="button">☰ السجل</button><button id="hjzAiNewBtn" type="button">＋ جديدة</button><button id="hjzAiClose" type="button">رجوع</button></div>
+</div>
+<div id="hjzAiHistory" hidden aria-label="سجل محادثات احجزAI">
+<div class="hjz-ai-hist-head"><b>محادثاتي</b><span style="flex:1"></span><button id="hjzAiHistNew" type="button">＋ محادثة جديدة</button><button id="hjzAiHistClose" type="button">إغلاق</button></div>
+<input id="hjzAiHistSearch" type="search" placeholder="ابحث في محادثاتك…" aria-label="بحث في سجل المحادثات">
+<div id="hjzAiHistList"></div>
+<button id="hjzAiHistClear" type="button" style="margin-top:10px;padding:10px;border-radius:999px;background:var(--ind-bg);font-weight:700">مسح كل السجل</button>
 </div>
 <div id="hjzAiLog" aria-live="polite"></div>
 <div id="hjzAiChips"></div>
@@ -3709,7 +3737,28 @@ function read(k,f){try{var v=JSON.parse(localStorage.getItem(k));return v==null?
 function scrollLog(){log.scrollTop=log.scrollHeight;}
 function say(text,me){
  var el=document.createElement('div');el.className='hjz-ai-msg '+(me?'me':'bot');
- el.textContent=text;log.appendChild(el);scrollLog();return el;
+ var body=document.createElement('span');body.textContent=text;el.appendChild(body);
+ var acts=document.createElement('div');acts.className='hjz-ai-msg-acts';
+ if(me){
+  var ed=document.createElement('button');ed.type='button';ed.textContent='✎ تعديل';
+  ed.addEventListener('click',function(){input.value=text;input.focus();});
+  acts.appendChild(ed);
+ }else{
+  var cp=document.createElement('button');cp.type='button';cp.textContent='نسخ';
+  cp.addEventListener('click',function(){
+   var done=function(){cp.textContent='تم النسخ ✓';setTimeout(function(){cp.textContent='نسخ';},1600);};
+   if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(text).then(done).catch(done);
+   else done();
+  });
+  acts.appendChild(cp);
+  var rg=document.createElement('button');rg.type='button';rg.textContent='↻ ترشيح جديد';
+  rg.addEventListener('click',function(){if(state&&state.done)recommend(cleanState());else if(state)nextQuestion();});
+  acts.appendChild(rg);
+ }
+ el.appendChild(acts);
+ log.appendChild(el);scrollLog();
+ record({role:me?'me':'bot',text:text});
+ return el;
 }
 var CAT_LABEL={field:'ملعب',rest:'استراحة',chalet:'شاليه',camp:'مخيم / قاعة'};
 function overrideOf(p){return (window.HJZ_OVERRIDES&&window.HJZ_OVERRIDES[p.name])||null;}
@@ -3756,6 +3805,7 @@ function card(p,date){
  el.querySelector('.open').addEventListener('click',function(){openPlace(i,false);});
  el.querySelector('.go').addEventListener('click',function(){openPlace(i,true);});
  log.appendChild(el);scrollLog();
+ record({role:'card',place:p.name,date:date||null});
 }
 function openPlace(i,book){
  var f=state?cleanState():{};
@@ -4032,10 +4082,146 @@ function answer(raw){
  say('ما فهمت طلبك تماماً. قل لي مثلاً: «أبي شاليه لي ولعائلتي» وأسألك خطوة خطوة، أو اكتب النوع والمنطقة والميزانية والتاريخ بجملة وحدة.');
  setChips(['أبي شاليه لي ولعائلتي','استراحة فيها مسبح','ملعب بادل في المجمعة','كيف أحجز؟']);
 }
+
+/* سجل محادثات احجزAI: حفظ محلي الآن، ومزامنة حساب اختيارية بعد تشغيل SQL المخصص */
+var CHATS_KEY='hjz-ai-chats-v1',chats=[],currentChatId=null,restoring=false,saveTimer=null;
+function uid(){return 'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);}
+function loadChats(){try{chats=JSON.parse(localStorage.getItem(CHATS_KEY))||[];}catch(e){chats=[];}
+ if(!Array.isArray(chats))chats=[];}
+function persistChats(){try{localStorage.setItem(CHATS_KEY,JSON.stringify(chats.slice(0,60)));}catch(e){}
+ clearTimeout(saveTimer);saveTimer=setTimeout(syncChats,1200);}
+function currentChat(){return chats.filter(function(c){return c.id===currentChatId;})[0]||null;}
+function ensureChat(){
+ var c=currentChat();
+ if(!c){c={id:uid(),title:'محادثة جديدة',created:Date.now(),updated:Date.now(),messages:[],state:null,pending:null,lastTop:[]};
+  chats.unshift(c);currentChatId=c.id;}
+ return c;
+}
+function record(msg){
+ if(restoring)return;
+ var c=ensureChat();
+ c.messages.push(msg);if(c.messages.length>200)c.messages=c.messages.slice(-200);
+ if(msg.role==='me'&&(c.title==='محادثة جديدة'||!c.title))c.title=msg.text.slice(0,42);
+ c.updated=Date.now();
+ c.state=state?JSON.parse(JSON.stringify(state)):null;
+ c.pending=pending;
+ c.lastTop=(lastTop||[]).map(function(p){return p.name;});
+ chats.sort(function(a,b){return b.updated-a.updated;});
+ persistChats();
+}
+function greeting(){
+ say('هلا فيك، أنا احجزAI 👋\nقل لي وش تدور عليه، مثل: «أبي شاليه لي ولعائلتي»، وأسألك خطوة خطوة عن العدد والمنطقة والتاريخ والميزانية، أو اكتبها كلها بجملة وحدة وأرشح لك مباشرة.');
+ setChips(['أبي شاليه لي ولعائلتي','شاليه في الرياض تحت ١٥٠٠ الجمعة','شاليه في حرمة تحت ٥٠٠ الجمعة','أرخص استراحة بصور حقيقية','ملعب بادل في المجمعة','كيف أحجز؟','متى أدفع؟']);
+}
+function newChat(){
+ currentChatId=null;state=null;pending=null;lastTop=[];log.innerHTML='';greeted=true;
+ ensureChat();greeting();persistChats();renderHistory();
+}
+function openChat(id){
+ var c=chats.filter(function(x){return x.id===id;})[0];if(!c)return;
+ currentChatId=id;restoring=true;log.innerHTML='';
+ state=c.state?JSON.parse(JSON.stringify(c.state)):null;
+ pending=c.pending||null;
+ lastTop=(c.lastTop||[]).map(function(n){return PLACES.filter(function(p){return p.name===n;})[0];}).filter(Boolean);
+ c.messages.forEach(function(m){
+  if(m.role==='card'){var p=PLACES.filter(function(x){return x.name===m.place;})[0];if(p)card(p,m.date);}
+  else say(m.text,m.role==='me');
+ });
+ restoring=false;greeted=true;
+ if(pending&&state&&QUESTIONS[pending])setChips(QUESTIONS[pending].chips);
+ else if(state&&state.done)setChips(['احجز لي','غيّر التاريخ','خيارات أرخص','قارن بينهم','طلب جديد']);
+ else setChips(['أبي شاليه لي ولعائلتي','استراحة فيها مسبح','ملعب بادل في المجمعة','كيف أحجز؟']);
+ scrollLog();renderHistory();
+}
+function fmtDate(ts){
+ try{return new Date(ts).toLocaleDateString('ar-SA',{day:'numeric',month:'short'})+' · '+
+  new Date(ts).toLocaleTimeString('ar-SA',{hour:'numeric',minute:'2-digit'});}catch(e){return '';}
+}
+var histBox=document.getElementById('hjzAiHistory'),histList=document.getElementById('hjzAiHistList'),
+histSearch=document.getElementById('hjzAiHistSearch');
+function renderHistory(){
+ if(!histList)return;
+ var q=norm(histSearch?histSearch.value:'');
+ var list=chats.filter(function(c){
+  if(!q)return true;
+  return norm(c.title).indexOf(q)>-1||c.messages.some(function(m){return m.text&&norm(m.text).indexOf(q)>-1;});
+ });
+ if(!list.length){histList.innerHTML='<div class="hjz-ai-hist-empty">ما فيه محادثات هنا بعد.<br>ابدأ محادثة جديدة وبتظهر في سجلك.</div>';return;}
+ histList.innerHTML='';
+ list.forEach(function(c){
+  var item=document.createElement('div');item.className='hjz-ai-hist-item'+(c.id===currentChatId?' on':'');
+  var t=document.createElement('button');t.type='button';t.className='t';
+  t.style.cssText='background:none;border:none;text-align:start;font-family:inherit;color:inherit;cursor:pointer;padding:0';
+  t.innerHTML='<b>'+esc(c.title||'محادثة')+'</b><span>'+esc(fmtDate(c.updated))+' · '+arNum(c.messages.length)+' رسالة</span>';
+  t.addEventListener('click',function(){openChat(c.id);histBox.hidden=true;});
+  var rn=document.createElement('button');rn.type='button';rn.className='mini';rn.textContent='✎';
+  rn.setAttribute('aria-label','إعادة تسمية');
+  rn.addEventListener('click',function(){
+   var v=prompt('اسم المحادثة:',c.title||'');if(v&&v.trim()){c.title=v.trim().slice(0,60);persistChats();renderHistory();}
+  });
+  var del=document.createElement('button');del.type='button';del.className='mini';del.textContent='🗑';
+  del.setAttribute('aria-label','حذف المحادثة');
+  del.addEventListener('click',function(){
+   if(!confirm('حذف هذي المحادثة؟'))return;
+   chats=chats.filter(function(x){return x.id!==c.id;});
+   if(currentChatId===c.id){currentChatId=null;state=null;pending=null;lastTop=[];log.innerHTML='';ensureChat();greeting();}
+   persistChats();renderHistory();
+  });
+  item.appendChild(t);item.appendChild(rn);item.appendChild(del);
+  histList.appendChild(item);
+ });
+}
+function syncChats(){
+ /* مزامنة اختيارية: تعمل فقط إن وُجد جدول ai_chats وشغّل فهد ملف SQL؛ غير ذلك الحفظ محلي */
+ if(typeof window.HJZ_SB_ENSURE!=='function')return;
+ window.HJZ_SB_ENSURE(function(sb){
+  if(!sb)return;
+  sb.auth.getSession().then(function(r){
+   var u=r&&r.data&&r.data.session&&r.data.session.user;
+   if(!u)return;
+   sb.from('ai_chats').upsert({user_id:u.id,chats:chats.slice(0,60),updated_at:new Date().toISOString()},{onConflict:'user_id'})
+    .then(function(){},function(){});
+  }).catch(function(){});
+ });
+}
+function pullChats(){
+ if(typeof window.HJZ_SB_ENSURE!=='function')return;
+ window.HJZ_SB_ENSURE(function(sb){
+  if(!sb)return;
+  sb.auth.getSession().then(function(r){
+   var u=r&&r.data&&r.data.session&&r.data.session.user;
+   if(!u)return;
+   sb.from('ai_chats').select('chats').eq('user_id',u.id).maybeSingle().then(function(res){
+    if(res.error||!res.data||!Array.isArray(res.data.chats))return;
+    var known={};chats.forEach(function(c){known[c.id]=c;});
+    res.data.chats.forEach(function(c){if(c&&c.id&&(!known[c.id]||c.updated>known[c.id].updated))known[c.id]=c;});
+    chats=Object.keys(known).map(function(k){return known[k];}).sort(function(a,b){return b.updated-a.updated;}).slice(0,60);
+    try{localStorage.setItem(CHATS_KEY,JSON.stringify(chats));}catch(e){}
+    renderHistory();
+   },function(){});
+  }).catch(function(){});
+ });
+}
+loadChats();
+var histBtn=document.getElementById('hjzAiHistBtn'),newBtn=document.getElementById('hjzAiNewBtn');
+if(histBtn)histBtn.addEventListener('click',function(){renderHistory();histBox.hidden=false;});
+if(newBtn)newBtn.addEventListener('click',function(){newChat();histBox.hidden=true;input.focus();});
+var histClose=document.getElementById('hjzAiHistClose'),histNew=document.getElementById('hjzAiHistNew'),
+histClear=document.getElementById('hjzAiHistClear');
+if(histClose)histClose.addEventListener('click',function(){histBox.hidden=true;});
+if(histNew)histNew.addEventListener('click',function(){newChat();histBox.hidden=true;input.focus();});
+if(histSearch)histSearch.addEventListener('input',renderHistory);
+if(histClear)histClear.addEventListener('click',function(){
+ if(!confirm('مسح كل سجل محادثات احجزAI من هذا الجهاز؟'))return;
+ chats=[];currentChatId=null;state=null;pending=null;lastTop=[];log.innerHTML='';
+ ensureChat();greeting();persistChats();renderHistory();
+});
+pullChats();
 setChips(['أبي شاليه لي ولعائلتي','شاليه في الرياض تحت ١٥٠٠ الجمعة','شاليه في حرمة تحت ٥٠٠ الجمعة','أرخص استراحة بصور حقيقية','ملعب بادل في المجمعة','كيف أحجز؟','متى أدفع؟']);
 function openPanel(){
  if(!greeted){greeted=true;
-  say('هلا فيك، أنا احجزAI 👋\nقل لي وش تدور عليه، مثل: «أبي شاليه لي ولعائلتي»، وأسألك خطوة خطوة عن العدد والمنطقة والتاريخ والميزانية، أو اكتبها كلها بجملة وحدة وأرشح لك مباشرة.');
+  if(chats.length&&chats[0].messages.length)openChat(chats[0].id);
+  else{ensureChat();greeting();}
  }
  setTimeout(function(){input.focus();},60);scrollLog();
 }
@@ -4131,8 +4317,17 @@ html.reduce-motion .pin,html.reduce-motion .card{transition:none!important}
 @keyframes hjzWave{0%,100%{transform:translateY(0) rotate(0deg);background-position:0% 50%}25%{transform:translateY(-2px) rotate(-.6deg)}50%{transform:translateY(1px) rotate(.6deg);background-position:100% 50%}75%{transform:translateY(-1px) rotate(-.3deg)}}
 html.reduce-motion .hjz-wave-name,html.perf-lite .hjz-wave-name,html.is-hidden .hjz-wave-name{animation:none}
 @media(prefers-reduced-motion:reduce){.hjz-wave-name{animation:none}}
-.hjz-mic{flex:none;width:46px;height:46px;border-radius:50%;background:var(--ind-bg);font-size:1.15rem;display:flex;align-items:center;justify-content:center}
-.hjz-mic.listening{background:#b3544a;color:#fff}
+.hjz-mic{flex:none;width:46px;height:46px;border-radius:50%;background:var(--ind-bg);font-size:1.15rem;display:flex;align-items:center;justify-content:center;border:1px solid var(--glass-line);cursor:pointer}
+.hjz-mic.listening{background:#b3544a;color:#fff;animation:hjzMicPulse 1.4s ease-in-out infinite}
+@keyframes hjzMicPulse{0%,100%{box-shadow:0 0 0 0 rgba(179,84,74,.45)}50%{box-shadow:0 0 0 9px rgba(179,84,74,0)}}
+html.reduce-motion .hjz-mic.listening,html.perf-lite .hjz-mic.listening{animation:none}
+@media(prefers-reduced-motion:reduce){.hjz-mic.listening{animation:none}}
+.hjz-voice-status{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 2px 0;padding:9px 12px;border-radius:14px;background:var(--ind-bg);color:var(--muted);font-size:14px;line-height:1.6}
+.hjz-voice-status[hidden]{display:none}
+.hjz-voice-status .hjz-voice-dot{flex:none;width:10px;height:10px;border-radius:50%;background:#b3544a;animation:hjzMicPulse 1.4s ease-in-out infinite}
+html.reduce-motion .hjz-voice-dot,html.perf-lite .hjz-voice-dot{animation:none}
+.hjz-voice-status .hjz-voice-text{flex:1;min-width:120px;color:var(--ink)}
+.hjz-voice-status button{flex:none;border:1px solid var(--glass-line);background:var(--glass-bg-strong);color:var(--ink);border-radius:999px;padding:5px 14px;font-family:inherit;font-size:13.5px;font-weight:800;cursor:pointer;min-height:36px}
 .search{display:flex;gap:8px;align-items:center}.search input{flex:1;min-width:0}
 .hjz-offer-badge{display:inline-block;background:linear-gradient(120deg,#c9a86a,#a8843f);color:#fff;border-radius:99px;padding:2px 11px;font-size:12.5px;font-weight:800;margin-top:6px}
 .hjz-owner-badge{position:absolute;top:2px;inset-inline-end:14px;min-width:20px;height:20px;border-radius:99px;background:#b3544a;color:#fff;font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center;padding:0 6px;z-index:2}
@@ -4148,25 +4343,126 @@ function esc(x){return String(x==null?'':x).replace(/[&<>\"]/g,function(c){retur
 function arNum(n){return String(n).replace(/\d/g,function(d){return '٠١٢٣٤٥٦٧٨٩'[d];});}
 document.addEventListener('visibilitychange',function(){document.documentElement.classList.toggle('is-hidden',document.hidden);});
 
-/* بحث صوتي عربي: المتصفح يحوّل الصوت لنص، ولا نسجّل أو نرسل شيئاً من عندنا */
+/* إدخال صوتي عربي مستمر: المتصفح يحوّل الصوت لنص، ولا نسجّل أو نرسل شيئاً من عندنا.
+   بعض المتصفحات تنهي جلسة التعرف من عندها بعد سكوت أو مدة قصيرة، فنعيد بدءها
+   تلقائياً ما دام المستخدم مفعّلاً الاستماع، دون حلقة عند رفض الإذن أو فشل الخدمة. */
 var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-function addMic(input,onText){
+var hjzVoiceActive=null;
+function addMic(input,opts){
  if(!input||input.dataset.mic)return;input.dataset.mic='1';
+ opts=opts||{};
  var b=document.createElement('button');b.type='button';b.className='hjz-mic';b.textContent='🎙️';
- b.setAttribute('aria-label','بحث صوتي');b.title=SR?'بحث صوتي':'البحث الصوتي غير مدعوم في متصفحك، اكتب طلبك';
+ b.setAttribute('aria-label','إدخال صوتي');b.setAttribute('aria-pressed','false');
+ b.title=SR?'إدخال صوتي':'الإدخال الصوتي غير مدعوم في متصفحك، اكتب طلبك';
  input.after(b);
+ var status=document.createElement('div');status.className='hjz-voice-status';status.hidden=true;
+ status.setAttribute('role','status');status.setAttribute('aria-live','polite');
+ status.innerHTML='<span class="hjz-voice-dot" aria-hidden="true"></span><span class="hjz-voice-text"></span>'
+  +'<button type="button" data-voice-stop>إيقاف</button><button type="button" data-voice-clear>مسح</button>';
+ (input.parentElement||input).after(status);
+ var statusText=status.querySelector('.hjz-voice-text');
+ var rec=null,want=false,finalText='',interimText='',lang='ar-SA',langRetried=false;
+ var emptyRestarts=0,networkRetries=0,silenceTimer=null,restartTimer=null,heardAny=false;
+ function showStatus(msg){statusText.textContent=msg;status.hidden=false;}
+ function hideStatus(){status.hidden=true;statusText.textContent='';}
+ function paint(){
+  b.classList.toggle('listening',want);b.textContent=want?'⏹️':'🎙️';
+  b.setAttribute('aria-pressed',want?'true':'false');
+  b.setAttribute('aria-label',want?'إيقاف الاستماع':'إدخال صوتي');
+ }
+ function currentText(){return (finalText+(interimText?' '+interimText:'')).replace(/\s+/g,' ').trim();}
+ function syncInput(){
+  input.value=currentText();
+  if(opts.live)input.dispatchEvent(new Event('input',{bubbles:true}));
+ }
+ function armSilence(){
+  clearTimeout(silenceTimer);
+  /* سكوت معقول بعد كلام مسموع فقط: لا مهلة تقطع من لم يبدأ أو جملة طويلة فيها فواصل قصيرة */
+  if(!heardAny)return;
+  silenceTimer=setTimeout(function(){finish(true);},6000);
+ }
+ function fail(msg){
+  want=false;clearTimeout(silenceTimer);clearTimeout(restartTimer);
+  if(hjzVoiceActive===api)hjzVoiceActive=null;
+  paint();showStatus(msg);
+  setTimeout(function(){if(!want)hideStatus();},5000);
+  input.focus();
+ }
+ function finish(submit){
+  if(!want&&!rec)return;
+  want=false;clearTimeout(silenceTimer);clearTimeout(restartTimer);
+  if(hjzVoiceActive===api)hjzVoiceActive=null;
+  var t=currentText();finalText=t;interimText='';input.value=t;
+  paint();hideStatus();
+  if(rec){try{rec.stop();}catch(e){}rec=null;}
+  if(t&&submit&&opts.onFinal)opts.onFinal(t);
+  else if(opts.live)input.dispatchEvent(new Event('input',{bubbles:true}));
+ }
+ function startSession(){
+  if(!want)return;
+  var r;
+  try{r=new SR();}catch(e){fail('تعذّر بدء الإدخال الصوتي، اكتب طلبك.');return;}
+  rec=r;
+  r.lang=lang;r.continuous=true;r.interimResults=true;r.maxAlternatives=1;
+  r.onresult=function(e){
+   interimText='';
+   for(var i=e.resultIndex;i<e.results.length;i++){
+    var res=e.results[i],t=(res[0]&&res[0].transcript)||'';
+    if(!t)continue;
+    heardAny=true;emptyRestarts=0;networkRetries=0;
+    if(res.isFinal)finalText=(finalText+' '+t).replace(/\s+/g,' ').trim();
+    else interimText=(interimText+' '+t).replace(/\s+/g,' ').trim();
+   }
+   syncInput();
+   showStatus('أستمع… '+(currentText()||'تكلّم'));
+   armSilence();
+  };
+  r.onspeechstart=function(){clearTimeout(silenceTimer);};
+  r.onerror=function(e){
+   var err=(e&&e.error)||'';
+   if(err==='not-allowed'||err==='service-not-allowed'){fail('الإذن بالميكروفون مرفوض، فعّله من إعدادات المتصفح أو اكتب طلبك.');return;}
+   if(err==='audio-capture'){fail('ما لقيت ميكروفوناً شغالاً، اكتب طلبك.');return;}
+   if(err==='language-not-supported'&&!langRetried){langRetried=true;lang='ar';return;}
+   if(err==='network'){
+    networkRetries++;
+    if(networkRetries>3){fail('خدمة التعرف الصوتي ما ردّت، جرّب بعد شوي أو اكتب طلبك.');}
+    return;
+   }
+   /* no-speech / aborted وغيرها: onend يعيد البدء ما دام الاستماع مفعّلاً */
+  };
+  r.onend=function(){
+   if(rec===r)rec=null;
+   if(!want)return;
+   emptyRestarts++;
+   if(emptyRestarts>40){fail('توقف الاستماع، اضغط الميكروفون للمتابعة أو اكتب طلبك.');return;}
+   clearTimeout(restartTimer);
+   restartTimer=setTimeout(startSession,networkRetries?700*networkRetries:250);
+  };
+  try{r.start();}
+  catch(e){
+   /* start أثناء جلسة قائمة يرمي InvalidStateError في بعض المتصفحات: أعد المحاولة مرة بهدوء */
+   clearTimeout(restartTimer);restartTimer=setTimeout(function(){if(want&&!rec)startSession();},400);
+  }
+ }
+ var api={stop:function(){finish(false);}};
  b.addEventListener('click',function(){
-  if(!SR){input.placeholder='البحث الصوتي غير مدعوم هنا، اكتب طلبك';input.focus();return;}
-  var r=new SR();r.lang='ar-SA';r.interimResults=false;r.maxAlternatives=1;
-  b.classList.add('listening');b.textContent='⏺️';
-  r.onresult=function(e){var t=e.results[0][0].transcript||'';if(t){input.value=t;onText(t);}};
-  r.onend=r.onerror=function(){b.classList.remove('listening');b.textContent='🎙️';};
-  try{r.start();}catch(e){b.classList.remove('listening');b.textContent='🎙️';}
+  if(want){finish(true);return;}
+  if(!SR){showStatus('الإدخال الصوتي غير مدعوم في متصفحك، اكتب طلبك.');setTimeout(hideStatus,5000);input.focus();return;}
+  if(hjzVoiceActive&&hjzVoiceActive!==api)hjzVoiceActive.stop();
+  hjzVoiceActive=api;
+  want=true;finalText='';interimText='';heardAny=false;emptyRestarts=0;networkRetries=0;lang='ar-SA';langRetried=false;
+  input.value='';paint();showStatus('أستمع… تكلّم');
+  startSession();
+ });
+ status.querySelector('[data-voice-stop]').addEventListener('click',function(){finish(true);});
+ status.querySelector('[data-voice-clear]').addEventListener('click',function(){
+  finalText='';interimText='';heardAny=false;clearTimeout(silenceTimer);syncInput();
+  showStatus('أستمع… تكلّم من جديد');input.focus();
  });
 }
-addMic(document.getElementById('q'),function(){var q=document.getElementById('q');q.dispatchEvent(new Event('input',{bubbles:true}));});
+addMic(document.getElementById('q'),{live:true});
 var aiInput=document.getElementById('hjzAiInput');
-addMic(aiInput,function(){var f=document.getElementById('hjzAiForm');if(f)f.dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}));});
+addMic(aiInput,{onFinal:function(){var f=document.getElementById('hjzAiForm');if(f)f.dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}));}});
 
 /* مميزة وعروض موثقة: اختيار الإدارة من place_promos إن وُجد، وإلا عروض البيانات الحقيقية */
 window.HJZ_PROMOS=window.HJZ_PROMOS||{};
