@@ -3810,7 +3810,7 @@ function fuzzyHas(q,word){
 function iso(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
 function read(k,f){try{var v=JSON.parse(localStorage.getItem(k));return v==null?f:v;}catch(e){return f;}}
 function scrollLog(){log.scrollTop=log.scrollHeight;}
-var ttsMuted=false;try{ttsMuted=localStorage.getItem('hjz-ai-tts-muted')==='1';}catch(e){}
+var ttsMuted=false;try{if(!localStorage.getItem('hjz-ai-tts-v55')){localStorage.setItem('hjz-ai-tts-muted','0');localStorage.setItem('hjz-ai-tts-v55','1');}ttsMuted=localStorage.getItem('hjz-ai-tts-muted')==='1';}catch(e){}
 var ttsPending=null,ttsUnlocked=false;
 var CLEAR_VOICE='__clear__';
 var ttsVoicePref='';try{ttsVoicePref=localStorage.getItem('hjz-ai-voice')||'';}catch(e){}
@@ -3870,7 +3870,7 @@ function speakChunks(x){
 /* «أوضح صوت»: نموذج عربي عصبي صغير (Piper «كريم» عبر مكتبة nutuq) يعمل على جهاز
    المستخدم نفسه؛ يُنزَّل مرة واحدة (~37MB) ثم يُحفظ في المتصفح، والنص لا يغادر
    الجهاز ولا يرسل لأي خدمة صوت. عند أي فشل يرجع فوراً لصوت المتصفح. */
-var clearState='idle',clearVoice=null,clearPromise=null,clearQueue=null,clearQueueAt=0;
+var clearState='idle',clearVoice=null,clearPromise=null,clearQueue=null,clearQueueAt=0,fallbackNoticeShown=false;
 var audioCtx=null,audioSources=[],speakSeq=0,audioPlaying=false;
 function voiceStatus(msg){
  var el=document.getElementById('hjzAiVoiceStatus');if(!el)return;
@@ -3880,20 +3880,19 @@ function loadClearVoice(){
  if(clearState==='ready')return Promise.resolve(clearVoice);
  if(clearPromise)return clearPromise;
  clearState='loading';voiceStatus('جاري تجهيز الصوت الواضح…');
- clearPromise=import('https://cdn.jsdelivr.net/npm/nutuq@0.1.1/src/index.js').then(function(mod){
+ var timeout=new Promise(function(_,rej){setTimeout(function(){rej(new Error('voice timeout'));},90000);});
+ clearPromise=Promise.race([timeout,import('https://cdn.jsdelivr.net/npm/nutuq@0.1.1/src/index.js')]).then(function(mod){
   return mod.createVoice('kareem',{onProgress:function(pr){
    if(pr&&pr.stage==='download'&&pr.loaded)voiceStatus('جاري تجهيز الصوت الواضح… '+Math.round(pr.loaded/1048576)+'MB');
    else if(pr&&pr.stage==='session')voiceStatus('جاري تجهيز الصوت الواضح…');
   }});
  }).then(function(v){
-  clearVoice=v;clearState='ready';voiceStatus('الصوت الواضح جاهز');
+  clearVoice=v;clearState='ready';clearQueue=null;voiceStatus('الصوت الواضح جاهز');
   setTimeout(function(){if(clearState==='ready')voiceStatus('');},3500);
-  if(clearQueue&&!ttsMuted&&Date.now()-clearQueueAt<120000){var q=clearQueue;clearQueue=null;speakNow(q);}
-  else clearQueue=null;
   return v;
  }).catch(function(err){
-  clearState='failed';clearPromise=null;voiceStatus('الصوت الواضح ما اشتغل، بنستخدم صوت المتصفح');
-  if(clearQueue&&!ttsMuted){var q=clearQueue;clearQueue=null;speakBrowser(q);}
+  clearState='failed';clearPromise=null;clearQueue=null;
+  if(!fallbackNoticeShown){fallbackNoticeShown=true;voiceStatus('استخدمت صوت المتصفح');setTimeout(function(){voiceStatus('');},4000);}
   throw err;
  });
  return clearPromise;
@@ -3910,14 +3909,14 @@ function stopAudio(){
 function primeAudio(){
  try{
   if(!audioCtx)audioCtx=new (window.AudioContext||window.webkitAudioContext)();
-  if(audioCtx.state==='suspended')audioCtx.resume();
+  if(audioCtx.state==='suspended')return audioCtx.resume().catch(function(){});
  }catch(e){}
+ return Promise.resolve();
 }
 function playPart(part){
- return new Promise(function(resolve,reject){
+ return primeAudio().then(function(){return new Promise(function(resolve,reject){
   try{
-   primeAudio();
-   if(audioCtx&&audioCtx.state!=='running'){reject(new Error('audio locked'));return;}
+   if(!audioCtx||audioCtx.state!=='running'){reject(new Error('audio locked'));return;}
    var buf=audioCtx.createBuffer(1,part.audio.length,part.sampleRate);
    buf.copyToChannel(part.audio,0);
    var src=audioCtx.createBufferSource();src.buffer=buf;src.connect(audioCtx.destination);
@@ -3926,36 +3925,42 @@ function playPart(part){
    src.onended=finish;setTimeout(finish,(buf.duration+2)*1000);
    src.start();
   }catch(e){reject(e);}
- });
+ });});
 }
 function speakClear(x,seq){
  return (async function(){
-  var stream=clearVoice.stream(x,{speed:1.02,sentenceGap:0.18});
-  for await(var part of stream){
-   if(seq!==speakSeq||ttsMuted)return;
-   await playPart(part);
-   if(seq!==speakSeq||ttsMuted)return;
-  }
+  var stream=clearVoice.stream(x,{speed:1.02,sentenceGap:0.18}),played=false;
+  try{
+   for await(var part of stream){
+    if(seq!==speakSeq||ttsMuted)return;
+    await playPart(part);played=true;
+    if(seq!==speakSeq||ttsMuted)return;
+   }
+  }catch(e){if(!played)throw e;}
  })();
 }
 function speakBrowser(x){
- if(!window.speechSynthesis)return;
+ if(!window.speechSynthesis||!window.SpeechSynthesisUtterance){voiceStatus('المتصفح ما يدعم الصوت، جرّب متصفحاً ثانياً');return;}
  try{speechSynthesis.cancel();var v=ttsVoice();
   speakChunks(x).forEach(function(chunk){
    var u=new SpeechSynthesisUtterance(chunk);
    u.lang=v?v.lang:'ar-SA';if(v)u.voice=v;u.rate=0.94;u.pitch=0.98;u.volume=1;
+   u.onerror=function(ev){if(ev&&ev.error&&ev.error!=='interrupted'&&ev.error!=='canceled')voiceStatus('تعذر تشغيل الصوت في المتصفح');};
    speechSynthesis.speak(u);
   });
- }catch(e){}
+  if(speechSynthesis.paused)speechSynthesis.resume();
+ }catch(e){voiceStatus('تعذر تشغيل الصوت في المتصفح');}
 }
 function speakNow(x){
  var seq=++speakSeq;stopAudio();
  try{if(window.speechSynthesis)speechSynthesis.cancel();}catch(e){}
  if(ttsVoicePref===CLEAR_VOICE&&clearState!=='failed'){
   if(clearState==='ready'&&clearVoice){
-   speakClear(x,seq).catch(function(){if(seq===speakSeq&&!ttsMuted)speakBrowser(x);});
+   primeAudio();
+   speakClear(x,seq).catch(function(){if(seq===speakSeq&&!ttsMuted){clearState='failed';if(!fallbackNoticeShown){fallbackNoticeShown=true;voiceStatus('استخدمت صوت المتصفح');setTimeout(function(){voiceStatus('');},4000);}speakBrowser(x);}});
   }else{
-   clearQueue=x;clearQueueAt=Date.now();
+   voiceStatus('جارٍ تجهيز الصوت الواضح…');
+   speakBrowser(x);
    loadClearVoice().catch(function(){});
   }
   return;
@@ -4603,9 +4608,9 @@ paintMute();paintVoicePicker();
 var voiceSel=document.getElementById('hjzAiVoiceSel');
 if(voiceSel)voiceSel.addEventListener('change',function(){ttsVoicePref=voiceSel.value;ttsUnlocked=true;
  try{localStorage.setItem('hjz-ai-voice',ttsVoicePref);}catch(e){}
- paintVoicePicker();speakNow('هلا فيك. أنا احجز. علّمني وش تدور عليه، وأرشح لك المكان المناسب.');});
+ primeAudio();paintVoicePicker();speakNow('هلا فيك. أنا احجز. علّمني وش تدور عليه، وأرشح لك المكان المناسب.');});
 var voiceTest=document.getElementById('hjzAiVoiceTest');
-if(voiceTest)voiceTest.addEventListener('click',function(){ttsUnlocked=true;ttsMuted=false;
+if(voiceTest)voiceTest.addEventListener('click',function(){ttsUnlocked=true;ttsMuted=false;primeAudio();
  try{localStorage.setItem('hjz-ai-tts-muted','0');}catch(e){}
  paintMute();paintVoicePicker();if(clearState==='failed'){clearState='idle';}
  speakNow('هلا فيك يا فهد. أنا احجز. قل لي وش تبغى، وأنا أضبط لك المكان.');});
