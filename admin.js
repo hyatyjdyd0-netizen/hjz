@@ -1,0 +1,637 @@
+/* «احجز» — صفحة الإدارة الخاصة بفهد.
+   لا يُحمَّل هذا الملف إلا بعد تحقق الخادم أن الحساب مشرف، وكل إجراء يمر بدوال Supabase
+   التي تتحقق خادمياً من جدول admins. لا مفاتيح سرية هنا ولا بيانات إدارية قبل فتح الصفحة. */
+(function(){
+"use strict";
+if(window.HJZ_ADMIN_LOADED)return;
+window.HJZ_ADMIN_LOADED=true;
+var SB=null,entry=null,view=null,msgEl=null,loaded=false,loading=false,overview=null,claims=[],owners=[],v2=null,requests=[],reviews=[],audit=[];
+var placeState={q:'',city:'all',cat:'all',missing:'all',sort:'missing',shown:40};
+var claimState={q:'',status:'all'},ownerState={q:''},requestState={q:'',status:'all'},availState={q:'',status:'all'};
+var editorPlace='',editorDirty=false,sessionTimer=null;
+function esc(x){return String(x==null?'':x).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function arNum(n){return String(n==null?'—':n).replace(/\d/g,function(d){return '٠١٢٣٤٥٦٧٨٩'[d];});}
+function money(n){return n==null||n===''?'—':arNum(Number(n).toLocaleString('en-US'))+' ر.س';}
+function iso(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function places(){return (typeof PLACES!=='undefined'&&Array.isArray(PLACES))?PLACES:[];}
+function cityOfPlace(p){try{return cityOf(p);}catch(e){return p.city||(((p.area||'')+(p.address||'')).indexOf('حرمة')>-1?'hurmah':'majmaah');}}
+function districtOfPlace(p){try{return districtOf(p);}catch(e){return (p.area||'').split(' – ')[0].replace(/^حي /,'');}}
+function hasCoords(p){return typeof p.lat==='number'&&typeof p.lng==='number';}
+function hasMedia(p){return !!(p.media&&p.media.length);}
+function catName(c){return {field:'ملاعب',rest:'استراحات ومزارع',chalet:'شاليهات ومنتجعات',camp:'مخيمات وقاعات'}[c]||c||'—';}
+function cityName(c){return {riyadh:'الرياض',majmaah:'المجمعة',hurmah:'حرمة'}[c]||c;}
+function ensureClient(cb){
+ if(SB)return cb(SB);
+ if(window.HJZ_SUPABASE){SB=window.HJZ_SUPABASE;return cb(SB);}
+ if(window.HJZ_SB_ENSURE)return window.HJZ_SB_ENSURE(function(sb){SB=sb;cb(sb);});
+ cb(null);
+}
+function rpc(name,args){
+ return new Promise(function(resolve){
+  ensureClient(function(sb){
+   if(!sb)return resolve({data:null,error:new Error('no_client')});
+   var done=false,timer=setTimeout(function(){if(!done){done=true;resolve({data:null,error:new Error('timeout')});}},20000);
+   try{
+    sb.rpc(name,args||{}).then(function(r){if(!done){done=true;clearTimeout(timer);resolve(r||{data:null,error:new Error('empty')});}},
+     function(e){if(!done){done=true;clearTimeout(timer);resolve({data:null,error:e});}});
+   }catch(e){if(!done){done=true;clearTimeout(timer);resolve({data:null,error:e});}}
+  });
+ });
+}
+function msg(t,err){
+ if(!msgEl)return;
+ msgEl.textContent=t||'';
+ msgEl.className='adm-msg'+(err?' err':'');
+ if(t)msgEl.scrollIntoView({block:'nearest',behavior:'smooth'});
+}
+function busy(btn,on,label){
+ if(!btn)return;
+ if(on){
+  if(btn.dataset.busy==='1')return;
+  btn.dataset.busy='1';btn.dataset.old=btn.innerHTML;btn.disabled=true;btn.setAttribute('aria-busy','true');
+  btn.innerHTML='<span class="adm-spin" aria-hidden="true"></span>'+esc(label||'جارٍ التنفيذ…');
+ }else{
+  if(btn.dataset.old)btn.innerHTML=btn.dataset.old;
+  delete btn.dataset.busy;delete btn.dataset.old;btn.disabled=false;btn.removeAttribute('aria-busy');
+ }
+}
+function confirmBtn(btn,label,fn){
+ if(!btn||btn.dataset.busy==='1')return;
+ if(btn.dataset.armed!=='1'){
+  btn.dataset.armed='1';btn.dataset.oldText=btn.textContent;
+  btn.textContent='تأكيد: '+label+'؟ اضغط مرة ثانية';
+  btn.classList.add('adm-armed');
+  setTimeout(function(){
+   if(btn.isConnected&&btn.dataset.armed==='1'){
+    delete btn.dataset.armed;btn.textContent=btn.dataset.oldText||label;btn.classList.remove('adm-armed');
+   }
+  },4500);
+  return;
+ }
+ delete btn.dataset.armed;btn.classList.remove('adm-armed');
+ fn();
+}
+function injectCss(){
+ if(document.getElementById('hjz-admin-css'))return;
+ var st=document.createElement('style');st.id='hjz-admin-css';
+ st.textContent=[
+ '.adm-entry{margin-top:16px;padding:18px;border-radius:22px;border:1px solid var(--glass-line);background:linear-gradient(150deg,var(--ind-bg),transparent)}',
+ '.adm-entry h3{margin:0 0 5px}.adm-entry p{color:var(--muted);line-height:1.75;margin:0 0 12px}',
+ '.adm-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:22px 0 14px}',
+ '.adm-head h2{font-size:28px;margin:0}.adm-head p{color:var(--muted);line-height:1.75;margin:4px 0 0;max-width:760px}',
+ '.adm-actions{display:flex;gap:8px;flex-wrap:wrap}.adm-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:12px 0}',
+ '.adm-card{border:1px solid var(--glass-line);border-radius:18px;padding:15px;background:color-mix(in srgb,var(--bg) 18%,#ffffff)}',
+ 'html[data-theme="dark"] .adm-card{background:color-mix(in srgb,var(--bg) 82%,#ffffff)}',
+ '.adm-card b{display:block;font-size:25px;line-height:1.25;color:var(--teal)}.adm-card span{color:var(--muted);font-size:13px}',
+ '.adm-section{margin-top:16px;padding:18px;border-radius:22px}.adm-section h3{margin:0 0 5px;font-size:20px}.adm-section .sub{line-height:1.75}',
+ '.adm-progress{margin:11px 0}.adm-progress-top{display:flex;justify-content:space-between;gap:10px;font-size:14px;margin-bottom:6px}.adm-progress-top span{color:var(--muted)}',
+ '.adm-bar{height:9px;border-radius:99px;background:var(--ind-bg);overflow:hidden}.adm-bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--teal),var(--sand));transition:width .35s ease}',
+ '.adm-tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:9px;margin:13px 0}.adm-tools input,.adm-tools select,.adm-field input,.adm-field select,.adm-field textarea{width:100%;min-height:46px;padding:10px 12px;border-radius:13px;border:1px solid var(--glass-line);background:rgba(255,255,255,.65);color:var(--ink);font-family:inherit;font-size:15px}',
+ 'html[data-theme="dark"] .adm-tools input,html[data-theme="dark"] .adm-tools select,html[data-theme="dark"] .adm-field input,html[data-theme="dark"] .adm-field select,html[data-theme="dark"] .adm-field textarea{background:rgba(16,26,23,.55)}',
+ '.adm-row{border:1px solid var(--glass-line);border-radius:16px;padding:13px;margin:9px 0;background:rgba(255,255,255,.34)}',
+ 'html[data-theme="dark"] .adm-row{background:rgba(16,26,23,.28)}.adm-row-top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;flex-wrap:wrap}',
+ '.adm-meta{color:var(--muted);font-size:13.5px;line-height:1.75}.adm-badges{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}',
+ '.adm-badge{font-size:12px;font-weight:800;border-radius:99px;padding:3px 9px;background:var(--ind-bg);color:var(--teal)}.adm-badge.miss{background:rgba(179,84,74,.13);color:#b3544a}.adm-badge.ok{background:rgba(47,111,102,.16)}',
+ '.adm-btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.adm-btns .btn{min-height:42px;padding:9px 14px}.adm-armed{outline:2px solid #b3544a!important;color:#b3544a!important}',
+ '.adm-alert{border:1px solid rgba(191,160,111,.45);background:rgba(191,160,111,.13);border-radius:16px;padding:13px 15px;line-height:1.8;margin:10px 0}',
+ '.adm-alert.err{border-color:rgba(179,84,74,.45);background:rgba(179,84,74,.10)}.adm-msg{min-height:24px;font-weight:800;color:var(--teal);line-height:1.75}.adm-msg.err{color:#b3544a}',
+ '.adm-spin{display:inline-block;width:16px;height:16px;border-radius:50%;border:2.5px solid currentColor;border-top-color:transparent;animation:admSpin .7s linear infinite;vertical-align:-3px;margin-inline-end:7px}@keyframes admSpin{to{transform:rotate(360deg)}}',
+ '.adm-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:11px}.adm-field label{display:block;font-size:13.5px;font-weight:800;color:var(--muted);margin-bottom:5px}.adm-field textarea{min-height:82px;resize:vertical}',
+ '.adm-commission{border:1px solid rgba(47,111,102,.35);background:linear-gradient(150deg,var(--ind-bg),transparent);border-radius:18px;padding:16px;margin:12px 0}',
+ '.adm-commission .big{font-size:31px;font-weight:900;color:var(--teal);line-height:1.3}.adm-table{width:100%;border-collapse:collapse;font-size:14px}.adm-table th,.adm-table td{padding:9px 7px;border-bottom:1px solid var(--glass-line);text-align:start;vertical-align:top}.adm-table th{color:var(--muted)}',
+ '.adm-scroll{overflow-x:auto}.adm-empty{color:var(--muted);line-height:1.8;padding:12px 0}.adm-priority{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin:12px 0}',
+ '.adm-priority div{border:1px solid var(--glass-line);border-radius:16px;padding:13px}.adm-priority b{display:block;margin-bottom:3px}.adm-priority span{color:var(--muted);font-size:13.5px;line-height:1.7}',
+ '@media(max-width:560px){.adm-section{padding:15px}.adm-head h2{font-size:24px}.adm-grid{grid-template-columns:1fr 1fr}.adm-card{padding:12px}.adm-card b{font-size:21px}}',
+ 'html.reduce-motion .adm-bar i{transition:none}@media(prefers-reduced-motion:reduce){.adm-bar i{transition:none}.adm-spin{animation-duration:1.4s}}'
+ ].join('');
+ document.head.appendChild(st);
+}
+function localStats(){
+ var ps=places(),cats={},cities={},districts={};
+ ps.forEach(function(p){
+  cats[p.cat]=(cats[p.cat]||0)+1;
+  var c=cityOfPlace(p);cities[c]=(cities[c]||0)+1;
+  var d=districtOfPlace(p);if(d)districts[d]=(districts[d]||0)+1;
+ });
+ return {
+  total:ps.length,cats:cats,cities:cities,districtCount:Object.keys(districts).length,
+  priced:ps.filter(function(p){return !!p.price;}).length,
+  phones:ps.filter(function(p){return !!p.phone;}).length,
+  mediaPlaces:ps.filter(hasMedia).length,
+  mediaItems:ps.reduce(function(a,p){return a+(p.media?p.media.length:0);},0),
+  coords:ps.filter(hasCoords).length,
+  riyadh:ps.filter(function(p){return cityOfPlace(p)==='riyadh';}).length,
+  riyadhCoords:ps.filter(function(p){return cityOfPlace(p)==='riyadh'&&hasCoords(p);}).length
+ };
+}
+function pct(n,d){return d?Math.round(n*100/d):0;}
+function progress(label,n,d,note){
+ var p=pct(n,d);
+ return '<div class="adm-progress"><div class="adm-progress-top"><b>'+esc(label)+'</b><span>'+arNum(n)+' من '+arNum(d)+' · '+arNum(p)+'٪'+(note?' · '+esc(note):'')+'</span></div><div class="adm-bar" role="progressbar" aria-label="'+esc(label)+'" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+p+'"><i style="width:'+p+'%"></i></div></div>';
+}
+function stat(label,value,sub){
+ return '<div class="adm-card"><b>'+esc(value)+'</b><span>'+esc(label)+(sub?'<br>'+esc(sub):'')+'</span></div>';
+}
+function skeleton(){
+ view.innerHTML='<div class="adm-head"><div><h2>صفحة الإدارة الخاصة</h2><p>مكان خاص بك وحدك لإدارة «احجز». لا تظهر هذه الصفحة ولا تُحمَّل بياناتها للزوار أو المستخدمين العاديين، وكل إجراء يتحقق منه الخادم.</p></div><div class="adm-actions"><button type="button" class="btn glass" id="admBack">رجوع لحسابي</button><button type="button" class="btn primary" id="admRefresh">تحديث البيانات</button></div></div>'
+ +'<p class="adm-msg" id="admMsg" role="status" aria-live="polite"></p><div id="admBody"><div class="adm-section glass"><p class="sub">جارٍ تحميل بيانات الإدارة من الخادم…</p></div></div>';
+ msgEl=view.querySelector('#admMsg');
+ view.querySelector('#admBack').addEventListener('click',closeAdmin);
+ view.querySelector('#admRefresh').addEventListener('click',function(){loadAll(true,this);});
+}
+function createEntryAndView(){
+ injectCss();
+ var account=document.getElementById('view-account');
+ if(!account)return false;
+ if(!entry){
+  entry=document.createElement('div');entry.id='hjzAdminEntry';entry.className='adm-entry glass';
+  entry.innerHTML='<h3>صفحة الإدارة الخاصة</h3><p>لوحة تنفيذية خاصة بك وحدك: تقدم الأماكن والأسعار والصور والخريطة، العمولة التقديرية، طلبات الملاك والحجوزات والتقييمات، وإجراءات آمنة يتحقق منها الخادم.</p><button type="button" class="btn primary" id="hjzAdminOpen">فتح صفحة الإدارة</button>';
+  account.insertBefore(entry,account.firstChild);
+  entry.querySelector('#hjzAdminOpen').addEventListener('click',function(){openAdmin(this);});
+ }
+ if(!view){
+  view=document.createElement('section');view.className='view';view.id='view-admin';view.setAttribute('aria-label','صفحة الإدارة الخاصة');
+  account.parentNode.insertBefore(view,account.nextSibling);
+  skeleton();
+ }
+ return true;
+}
+function teardown(){
+ if(sessionTimer){clearInterval(sessionTimer);sessionTimer=null;}
+ var wasOn=view&&view.classList.contains('on');
+ if(entry)entry.remove();entry=null;
+ if(view)view.remove();view=null;
+ if(wasOn&&typeof showView==='function')showView('account');
+ try{window.dispatchEvent(new CustomEvent('hjz-admin-teardown'));}catch(e){}
+ overview=null;claims=[];owners=[];v2=null;requests=[];reviews=[];audit=[];loaded=false;
+ window.HJZ_ADMIN_LOADED=false;window.HJZ_ADMIN_UID=null;
+}
+function watchSession(){
+ if(sessionTimer)clearInterval(sessionTimer);
+ sessionTimer=setInterval(function(){
+  var sess=null;try{sess=JSON.parse(localStorage.getItem('hjz-session')||'null');}catch(e){}
+  if(!sess||!sess.real||sess.uid!==window.HJZ_ADMIN_UID)teardown();
+ },1800);
+}
+function openAdmin(btn){
+ busy(btn,true,'جارٍ التحقق…');
+ rpc('hjz_is_admin').then(function(r){
+  busy(btn,false);
+  if(r.error||r.data!==true){teardown();return;}
+  if(!createEntryAndView())return;
+  document.querySelectorAll('.view').forEach(function(v){v.classList.toggle('on',v===view);});
+  document.querySelectorAll('#capsule button[data-view]').forEach(function(b){
+   var on=b.dataset.view==='account';b.classList.toggle('on',on);b.setAttribute('aria-selected',on?'true':'false');
+  });
+  try{currentView='admin';}catch(e){}
+  window.scrollTo(0,0);
+  var h=view.querySelector('h2');if(h){h.tabIndex=-1;h.focus({preventScroll:true});}
+  if(!loaded)loadAll(false);
+ });
+}
+function closeAdmin(){
+ if(typeof showView==='function')showView('account');
+ else{
+  document.querySelectorAll('.view').forEach(function(v){v.classList.toggle('on',v.id==='view-account');});
+ }
+}
+function loadAll(force,btn){
+ if(loading)return;
+ if(loaded&&!force)return;
+ loading=true;busy(btn,true,'جارٍ التحديث…');msg('جارٍ تحديث بيانات الإدارة…');
+ var publicData=new Promise(function(resolve){
+  ensureClient(function(sb){
+   if(!sb)return resolve();
+   Promise.all([
+    sb.from('place_overrides').select('*'),
+    sb.from('availability').select('place_name,day,status').gte('day',iso(new Date()))
+   ]).then(function(rows){
+    if(rows[0]&&!rows[0].error&&rows[0].data){
+     window.HJZ_OVERRIDES={};
+     rows[0].data.forEach(function(o){window.HJZ_OVERRIDES[o.place_name]=o;});
+    }
+    if(rows[1]&&!rows[1].error&&rows[1].data){
+     window.HJZ_PUBLIC_BOOKED={};
+     rows[1].data.forEach(function(r){
+      (window.HJZ_PUBLIC_BOOKED[r.place_name]=window.HJZ_PUBLIC_BOOKED[r.place_name]||{})[r.day]=r.status;
+     });
+    }
+    resolve();
+   }).catch(resolve);
+  });
+ });
+ Promise.all([rpc('hjz_admin_overview'),rpc('hjz_admin_claims'),rpc('hjz_admin_owners'),rpc('hjz_admin_dashboard_v2'),publicData]).then(function(res){
+  if(res[0].error){
+   loading=false;busy(btn,false);
+   msg('تعذّر تحميل بيانات الإدارة من الخادم. تأكد أنك مسجل دخولك بحساب المشرف ثم حدّث.',true);
+   renderAll();
+   return;
+  }
+  overview=res[0].data||{};claims=res[1].data||[];owners=res[2].data||[];
+  v2=res[3].error?null:(res[3].data||{});
+  var extra=v2?[rpc('hjz_admin_booking_requests',{p_status:null,p_limit:100}),rpc('hjz_admin_reviews',{p_limit:100}),rpc('hjz_admin_audit',{p_limit:50})]:[];
+  return Promise.all(extra).then(function(x){
+   requests=x[0]&&!x[0].error?(x[0].data||[]):[];
+   reviews=x[1]&&!x[1].error?(x[1].data||[]):[];
+   audit=x[2]&&!x[2].error?(x[2].data||[]):[];
+   loaded=true;loading=false;busy(btn,false);renderAll();
+   msg(v2?'تم تحديث بيانات الإدارة.':'تم تحديث الأساسيات. ميزات الإدارة الخادمية الجديدة تنتظر تشغيل SQL v2 مرة واحدة.');
+  });
+ }).catch(function(){
+  loading=false;busy(btn,false);msg('تعذّر تحديث بيانات الإدارة، جرّب مرة ثانية.',true);
+ });
+}
+function missingOf(p){
+ var m=[];
+ if(!p.price)m.push('سعر');
+ if(!p.phone)m.push('رقم');
+ if(!hasMedia(p))m.push('صور');
+ if(!hasCoords(p))m.push('إحداثيات');
+ return m;
+}
+function filteredPlaces(){
+ var ps=places().map(function(p,i){return {p:p,i:i,missing:missingOf(p)};});
+ ps=ps.filter(function(x){
+  var p=x.p;
+  if(placeState.city!=='all'&&cityOfPlace(p)!==placeState.city)return false;
+  if(placeState.cat!=='all'&&p.cat!==placeState.cat)return false;
+  if(placeState.missing==='price'&&p.price)return false;
+  if(placeState.missing==='phone'&&p.phone)return false;
+  if(placeState.missing==='media'&&hasMedia(p))return false;
+  if(placeState.missing==='coords'&&hasCoords(p))return false;
+  if(placeState.missing==='complete'&&x.missing.length)return false;
+  if(placeState.q){
+   var hay=(p.name+' '+(p.area||'')+' '+(p.address||'')+' '+cityName(cityOfPlace(p))+' '+catName(p.cat)).toLowerCase();
+   if(hay.indexOf(placeState.q.toLowerCase())<0)return false;
+  }
+  return true;
+ });
+ ps.sort(function(a,b){
+  if(placeState.sort==='name')return a.p.name.localeCompare(b.p.name,'ar');
+  if(placeState.sort==='priced')return (!!b.p.price)-((!!a.p.price))||a.p.name.localeCompare(b.p.name,'ar');
+  if(placeState.sort==='coords')return hasCoords(b.p)-hasCoords(a.p)||a.p.name.localeCompare(b.p.name,'ar');
+  return b.missing.length-a.missing.length||a.p.name.localeCompare(b.p.name,'ar');
+ });
+ return ps;
+}
+function placeRowsHtml(list){
+ return list.slice(0,placeState.shown).map(function(x){
+  var p=x.p;
+  var badges=[
+   p.price?'<span class="adm-badge ok">سعر معروف</span>':'<span class="adm-badge miss">بدون سعر</span>',
+   p.phone?'<span class="adm-badge ok">رقم تواصل</span>':'<span class="adm-badge miss">بدون رقم</span>',
+   hasMedia(p)?'<span class="adm-badge ok">صور حقيقية '+arNum(p.media.length)+'</span>':'<span class="adm-badge miss">بدون صور</span>',
+   hasCoords(p)?'<span class="adm-badge ok">على الخريطة</span>':'<span class="adm-badge miss">بانتظار إحداثيات موثقة</span>'
+  ].join('');
+  return '<div class="adm-row"><div class="adm-row-top"><div><b>'+esc(p.name)+'</b><div class="adm-meta">'+esc(cityName(cityOfPlace(p)))+' · '+esc(p.area||districtOfPlace(p)||'—')+' · '+esc(catName(p.cat))+(p.price?'<br>'+esc(p.price):'')+'</div></div><span class="adm-badge">'+arNum(x.missing.length)+' نقص</span></div><div class="adm-badges">'+badges+'</div><div class="adm-btns"><button type="button" class="btn glass" data-adm-edit="'+esc(p.name)+'">تحرير</button><button type="button" class="btn glass" data-adm-open-place="'+x.i+'">فتح المكان</button></div></div>';
+ }).join('')||'<p class="adm-empty">لا أماكن مطابقة للفلاتر الحالية.</p>';
+}
+function commissionHtml(){
+ var head='<h3>عمولة «احجز» ٣٪</h3><p class="sub">العمولة ٣٪ من سعر الحجز الأساسي للمكان قبل العربون والتأمين المسترد، وتظهر للمستخدم قبل التأكيد ضمن الإجمالي. التأمين المسترد لا تدخل عليه عمولة. الدفع ما زال تجريبياً، فالمبالغ هنا تقديرية وغير محصّلة فعلياً.</p>';
+ if(!v2){
+  return head+'<div class="adm-alert">حساب العمولة التقديرية من كل الحجوزات المؤكدة يحتاج تشغيل <b>SQL الإدارة v2</b> مرة واحدة في Supabase. قبل تشغيله لن نعرض رقماً ناقصاً أو مخترعاً.</div>';
+ }
+ var recent=v2.recent_commission||[];
+ var rows=recent.map(function(b){
+  return '<tr><td>'+esc(b.place_name||'—')+'<br><span class="adm-meta">'+esc(b.booking_code||'')+'</span></td><td>'+esc(b.start_day||'—')+(b.end_day&&b.end_day!==b.start_day?' إلى '+esc(b.end_day):'')+'</td><td>'+money(b.base_total)+'</td><td><b>'+money(b.commission)+'</b></td><td>'+money(b.total)+'</td></tr>';
+ }).join('');
+ return head+'<div class="adm-commission"><span class="adm-meta">عمولة تقديرية مستحقة من الحجوزات المؤكدة ذات السعر المعروف</span><div class="big">'+money(v2.estimated_commission||0)+'</div><div class="adm-meta">محسوبة من '+arNum(v2.commission_counted||0)+' حجزاً مؤكداً بسعر معروف · غير محسوبة '+arNum(v2.commission_uncounted||0)+' حجزاً مؤكداً بلا سعر/عمولة محفوظة · مجموع أسعار الأماكن المحسوبة '+money(v2.commission_base_total||0)+'<br><b>تقديرية وغير محصّلة</b> ما دام الدفع تجريبياً.</div></div>'
+ +(rows?'<div class="adm-scroll"><table class="adm-table"><thead><tr><th>المكان</th><th>التاريخ</th><th>سعر المكان</th><th>العمولة ٣٪</th><th>الإجمالي</th></tr></thead><tbody>'+rows+'</tbody></table></div>':'<p class="adm-empty">لا حجوزات مؤكدة ذات عمولة محفوظة بعد.</p>');
+}
+function claimsHtml(){
+ var list=claims.filter(function(c){
+  if(claimState.status!=='all'&&c.status!==claimState.status)return false;
+  if(claimState.q&&(c.place_name+' '+(c.claimant_name||'')+' '+(c.claimant_email||'')).toLowerCase().indexOf(claimState.q.toLowerCase())<0)return false;
+  return true;
+ });
+ return list.map(function(c){
+  var st=c.status==='pending'?'قيد المراجعة':(c.status==='approved'?'معتمد':'مرفوض');
+  return '<div class="adm-row"><div class="adm-row-top"><b>'+esc(c.place_name)+'</b><span class="adm-badge">'+esc(st)+'</span></div><div class="adm-meta">'+esc(c.claimant_name||'—')+' · '+esc(c.claimant_email||'—')+(c.phone?' · '+esc(c.phone):'')+(c.created_at?'<br>'+esc(String(c.created_at).slice(0,10)):'')+(c.note?'<br>'+esc(c.note):'')+'</div>'
+  +(c.status==='pending'?'<div class="adm-btns"><button type="button" class="btn primary" data-adm-approve="'+esc(c.id)+'">اعتماد المالك</button><button type="button" class="btn glass danger" data-adm-reject="'+esc(c.id)+'">رفض الطلب</button></div>':'')+'</div>';
+ }).join('')||'<p class="adm-empty">لا طلبات ملاك مطابقة.</p>';
+}
+function ownersHtml(){
+ var list=owners.filter(function(o){
+  return !ownerState.q||(o.place_name+' '+(o.owner_email||'')).toLowerCase().indexOf(ownerState.q.toLowerCase())>-1;
+ });
+ return list.map(function(o){
+  return '<div class="adm-row"><div class="adm-row-top"><b>'+esc(o.place_name)+'</b><span class="adm-badge ok">مالك معتمد</span></div><div class="adm-meta">'+esc(o.owner_email||'—')+(o.created_at?' · منذ '+esc(String(o.created_at).slice(0,10)):'')+'</div><div class="adm-btns"><button type="button" class="btn glass danger" data-adm-remove-owner="'+esc(o.place_name)+'">إلغاء الاعتماد</button></div></div>';
+ }).join('')||'<p class="adm-empty">لا ملاك معتمدين مطابقين.</p>';
+}
+function statusAr(s){
+ return {pending_owner:'بانتظار المالك',confirmed_by_owner:'مؤكد من المالك',rejected_by_owner:'مرفوض من المالك',cancelled_by_user:'ملغي من المستخدم',confirmed:'مؤكد',cancelled:'ملغي',expired:'منتهي',hold:'حجز مؤقت'}[s]||s||'—';
+}
+function requestsHtml(){
+ if(!v2)return '<div class="adm-alert">مراجعة طلبات الحجز من صفحة الإدارة تحتاج SQL الإدارة v2. طلبات الملاك الحالية ما زالت تعمل من لوحاتهم.</div>';
+ var list=requests.filter(function(r){
+  if(requestState.status!=='all'&&r.status!==requestState.status)return false;
+  if(requestState.q&&(r.place_name+' '+r.booking_code).toLowerCase().indexOf(requestState.q.toLowerCase())<0)return false;
+  return true;
+ });
+ return list.map(function(r){
+  return '<div class="adm-row"><div class="adm-row-top"><b>'+esc(r.place_name)+'</b><span class="adm-badge">'+esc(statusAr(r.status))+'</span></div><div class="adm-meta">رقم الحجز '+esc(r.booking_code)+' · '+esc(r.start_day)+(r.end_day!==r.start_day?' إلى '+esc(r.end_day):'')+(r.guests?' · '+arNum(r.guests)+' شخص':'')+(r.total!=null?' · الإجمالي '+money(r.total):' · السعر غير معروف')+'</div>'
+  +(r.status==='pending_owner'?'<div class="adm-btns"><button type="button" class="btn primary" data-adm-req-approve data-code="'+esc(r.booking_code)+'" data-place="'+esc(r.place_name)+'">تأكيد الحجز</button><button type="button" class="btn glass danger" data-adm-req-reject data-code="'+esc(r.booking_code)+'" data-place="'+esc(r.place_name)+'">رفض وتحرير الأيام</button></div>':'')+'</div>';
+ }).join('')||'<p class="adm-empty">لا طلبات حجز مطابقة.</p>';
+}
+function reviewsHtml(){
+ if(!v2)return '<div class="adm-alert">إدارة التقييمات وحذف المخالف منها يحتاج SQL الإدارة v2. التقييمات العامة الحقيقية ما زالت تظهر في صفحات الأماكن.</div>';
+ if(!reviews.length)return '<p class="adm-empty">لا تقييمات منشورة بعد.</p>';
+ return reviews.map(function(r){
+  return '<div class="adm-row"><div class="adm-row-top"><b>'+esc(r.place_name)+'</b><span class="adm-badge">'+arNum(r.rating)+' من ٥</span></div><div class="adm-meta">'+esc(r.display_name||'مستخدم احجز')+(r.created_at?' · '+esc(String(r.created_at).slice(0,10)):'')+'</div>'+(r.comment?'<p style="line-height:1.8;margin:7px 0 0">'+esc(r.comment)+'</p>':'')+'<div class="adm-btns"><button type="button" class="btn glass danger" data-adm-delete-review="'+esc(r.id)+'">حذف التقييم</button></div></div>';
+ }).join('');
+}
+function availRows(){
+ var map=window.HJZ_PUBLIC_BOOKED||{},rows=[];
+ Object.keys(map).sort().forEach(function(place){
+  Object.keys(map[place]).sort().forEach(function(day){
+   if(day>=iso(new Date()))rows.push({place:place,day:day,status:map[place][day]});
+  });
+ });
+ return rows.filter(function(r){
+  if(availState.status!=='all'&&r.status!==availState.status)return false;
+  if(availState.q&&r.place.toLowerCase().indexOf(availState.q.toLowerCase())<0)return false;
+  return true;
+ });
+}
+function availHtml(){
+ var rows=availRows();
+ return rows.slice(0,80).map(function(r){
+  return '<div class="adm-row"><div class="adm-row-top"><b>'+esc(r.place)+'</b><span class="adm-badge">'+(r.status==='blocked'?'مغلق':'محجوز')+'</span></div><div class="adm-meta">'+esc(r.day)+'</div></div>';
+ }).join('')+(rows.length>80?'<p class="adm-empty">و'+arNum(rows.length-80)+' يوماً آخر. استخدم البحث لتضييق النتائج.</p>':'')||'<p class="adm-empty">لا أيام مشغولة قادمة مطابقة.</p>';
+}
+function recentBookingsHtml(){
+ var list=(overview&&overview.recent_bookings)||[];
+ if(!list.length)return '<p class="adm-empty">لا حجوزات مسجلة بعد.</p>';
+ return list.map(function(b){
+  return '<div class="adm-row"><div class="adm-row-top"><b>'+esc(b.place_name||'—')+'</b><span class="adm-badge">'+esc(statusAr(b.status))+'</span></div><div class="adm-meta">'+esc(b.booking_code||'')+' · '+esc(b.start_day||'—')+(b.end_day&&b.end_day!==b.start_day?' إلى '+esc(b.end_day):'')+(b.guests?' · '+arNum(b.guests)+' شخص':'')+(b.total?' · الإجمالي '+money(b.total):'')+'</div></div>';
+ }).join('');
+}
+function auditHtml(){
+ if(!v2)return '<div class="adm-alert">سجل إجراءات الإدارة يبدأ بعد تشغيل SQL الإدارة v2؛ لا ندّعي وجود سجل قبل ذلك.</div>';
+ if(!audit.length)return '<p class="adm-empty">لا إجراءات إدارية مسجلة بعد تشغيل v2.</p>';
+ return audit.map(function(a){
+  return '<div class="adm-row"><div class="adm-row-top"><b>'+esc(a.action)+'</b><span class="adm-meta">'+esc(String(a.created_at||'').slice(0,16).replace('T',' '))+'</span></div><div class="adm-meta">'+esc(a.place_name||'—')+(a.details?' · '+esc(JSON.stringify(a.details)):'')+'</div></div>';
+ }).join('');
+}
+function editorOptions(q){
+ var ps=places().filter(function(p){return !q||p.name.toLowerCase().indexOf(q.toLowerCase())>-1;}).slice(0,100);
+ if(editorPlace&&!ps.some(function(p){return p.name===editorPlace;})){
+  var cur=places().filter(function(p){return p.name===editorPlace;})[0];if(cur)ps.unshift(cur);
+ }
+ return ps.map(function(p){return '<option value="'+esc(p.name)+'"'+(p.name===editorPlace?' selected':'')+'>'+esc(p.name)+' — '+esc(cityName(cityOfPlace(p)))+'</option>';}).join('');
+}
+function renderAll(){
+ if(!view)return;
+ var body=view.querySelector('#admBody');if(!body)return;
+ var ls=localStats(),ov=overview||{};
+ var pendingClaims=ov.claims_pending!=null?ov.claims_pending:claims.filter(function(c){return c.status==='pending';}).length;
+ var pendingReq=v2?(v2.requests_pending||0):null;
+ var missingPrice=ls.total-ls.priced,missingPhone=ls.total-ls.phones,missingMedia=ls.total-ls.mediaPlaces,missingCoords=ls.total-ls.coords;
+ var catText=Object.keys(ls.cats).map(function(k){return catName(k)+' '+arNum(ls.cats[k]);}).join(' · ');
+ var cityText=Object.keys(ls.cities).map(function(k){return cityName(k)+' '+arNum(ls.cities[k]);}).join(' · ');
+ var filtered=filteredPlaces();
+ if(!editorPlace&&places().length)editorPlace=places()[0].name;
+ body.innerHTML=
+ '<section class="adm-section glass"><h3>النظرة التنفيذية</h3><p class="sub">أرقام حقيقية من بيانات الموقع وقاعدة البيانات فقط. لا إحصاءات زيارات موثقة بعد، فلا نعرض زيارات أو إيرادات مخترعة.</p>'
+ +'<div class="adm-grid">'
+ +stat('مكاناً',arNum(ls.total),cityText)+stat('في الرياض',arNum(ls.riyadh),arNum(ls.riyadhCoords)+' على الخريطة')
+ +stat('بسعر معروف',arNum(ls.priced),arNum(missingPrice)+' بانتظار سعر')+stat('برقم تواصل',arNum(ls.phones),arNum(missingPhone)+' بانتظار رقم')
+ +stat('بصور حقيقية',arNum(ls.mediaPlaces),arNum(ls.mediaItems)+' صورة وفيديو')+stat('على الخريطة',arNum(ls.coords),arNum(missingCoords)+' بانتظار إحداثيات موثقة')
+ +stat('مستخدم مسجل',ov.users!=null?arNum(ov.users):'—')+stat('حجز مسجل',ov.bookings!=null?arNum(ov.bookings):'—',ov.bookings_confirmed!=null?arNum(ov.bookings_confirmed)+' مؤكد':'')
+ +stat('طلب مالك بانتظارك',arNum(pendingClaims))+stat('مالك معتمد',ov.owners!=null?arNum(ov.owners):arNum(owners.length))
+ +stat('طلب حجز بانتظار المالك',pendingReq==null?'—':arNum(pendingReq),v2?'':'ينتظر SQL v2')
+ +stat('تقييم حقيقي',v2?arNum(v2.reviews_count||0):'—',v2&&v2.reviews_avg?'المتوسط '+arNum(Number(v2.reviews_avg).toFixed(1)):'')
+ +'</div><p class="sub">'+esc(catText)+' · '+arNum(ls.districtCount)+' حياً ومنطقة في الفلاتر.</p>'
+ +progress('اكتمال الأسعار',ls.priced,ls.total,arNum(missingPrice)+' ناقص')
+ +progress('اكتمال أرقام التواصل',ls.phones,ls.total,arNum(missingPhone)+' ناقص')
+ +progress('اكتمال الصور الحقيقية',ls.mediaPlaces,ls.total,arNum(missingMedia)+' بلا صور')
+ +progress('اكتمال إحداثيات الخريطة',ls.coords,ls.total,arNum(missingCoords)+' بانتظار تحقق')
+ +progress('إحداثيات الرياض',ls.riyadhCoords,ls.riyadh,arNum(ls.riyadh-ls.riyadhCoords)+' بانتظار تحقق')
+ +'<div class="adm-priority">'
+ +'<div><b>أولوية الملاك</b><span>'+(pendingClaims?arNum(pendingClaims)+' طلب مالك يحتاج قرارك.':'لا طلبات ملاك معلقة.')+'</span></div>'
+ +'<div><b>أولوية الحجوزات</b><span>'+(pendingReq==null?'فعّل SQL v2 لمراجعة طلبات الحجز من هنا.':(pendingReq?arNum(pendingReq)+' طلب حجز بانتظار تأكيد المالك.':'لا طلبات حجز معلقة.'))+'</span></div>'
+ +'<div><b>أولوية البيانات</b><span>الصور الناقصة '+arNum(missingMedia)+'، والأسعار الناقصة '+arNum(missingPrice)+'، وإحداثيات الرياض الناقصة '+arNum(ls.riyadh-ls.riyadhCoords)+'.</span></div>'
+ +'<div><b>الأيام القادمة</b><span>'+arNum(ov.avail_booked||0)+' يوم محجوز و'+arNum(ov.avail_blocked||0)+' يوم مغلق في التوفر العام.</span></div>'
+ +'</div>'+(v2?'':'<div class="adm-alert">الأساسيات تعمل الآن. العمولة التفصيلية وطلبات الحجز وإدارة التقييمات وسجل الإجراءات تحتاج تشغيل <b>SQL الإدارة v2</b> مرة واحدة؛ لا تعمل قبل تشغيله.</div>')
+ +'</section>'
+ +'<section class="adm-section glass">'+commissionHtml()+'</section>'
+ +'<section class="adm-section glass"><h3>مستكشف الأماكن ونقص البيانات</h3><p class="sub">ابحث وفلتر ورتّب، وصدّر قائمة النقص الحالية أو انسخها. لا تُضاف إحداثيات أو صور أو أسعار من هنا دون تحقق.</p>'
+ +'<div class="adm-tools"><input id="admPlaceQ" type="search" placeholder="ابحث باسم المكان أو الحي…" value="'+esc(placeState.q)+'">'
+ +'<select id="admPlaceCity"><option value="all">كل المدن</option><option value="riyadh"'+(placeState.city==='riyadh'?' selected':'')+'>الرياض</option><option value="majmaah"'+(placeState.city==='majmaah'?' selected':'')+'>المجمعة</option><option value="hurmah"'+(placeState.city==='hurmah'?' selected':'')+'>حرمة</option></select>'
+ +'<select id="admPlaceCat"><option value="all">كل الفئات</option>'+['field','rest','chalet','camp'].map(function(c){return '<option value="'+c+'"'+(placeState.cat===c?' selected':'')+'>'+catName(c)+'</option>';}).join('')+'</select>'
+ +'<select id="admPlaceMissing"><option value="all">كل الأماكن</option><option value="price"'+(placeState.missing==='price'?' selected':'')+'>بدون سعر</option><option value="phone"'+(placeState.missing==='phone'?' selected':'')+'>بدون رقم</option><option value="media"'+(placeState.missing==='media'?' selected':'')+'>بدون صور</option><option value="coords"'+(placeState.missing==='coords'?' selected':'')+'>بدون إحداثيات</option><option value="complete"'+(placeState.missing==='complete'?' selected':'')+'>مكتمل البيانات الأساسية</option></select>'
+ +'<select id="admPlaceSort"><option value="missing"'+(placeState.sort==='missing'?' selected':'')+'>الأكثر نقصاً أولاً</option><option value="name"'+(placeState.sort==='name'?' selected':'')+'>الاسم</option><option value="priced"'+(placeState.sort==='priced'?' selected':'')+'>بسعر معروف أولاً</option><option value="coords"'+(placeState.sort==='coords'?' selected':'')+'>على الخريطة أولاً</option></select></div>'
+ +'<div class="adm-btns"><button type="button" class="btn glass" id="admCopyMissing">نسخ قائمة النقص</button><button type="button" class="btn glass" id="admExportCsv">تصدير CSV</button><span class="adm-meta" id="admPlaceCount"></span></div>'
+ +'<div id="admPlaceRows"></div><div class="adm-btns"><button type="button" class="btn glass" id="admMorePlaces">عرض المزيد</button></div></section>'
+ +'<section class="adm-section glass"><h3>طلبات الملاك</h3><p class="sub">لا يعتمد مالك إلا بعد تحققك من اسمه وبريده ورقمه ومكانه. الاعتماد والرفض يمران بالخادم.</p>'
+ +'<div class="adm-tools"><input id="admClaimQ" type="search" placeholder="ابحث بمكان أو مالك…" value="'+esc(claimState.q)+'"><select id="admClaimStatus"><option value="all">كل الحالات</option><option value="pending"'+(claimState.status==='pending'?' selected':'')+'>قيد المراجعة</option><option value="approved"'+(claimState.status==='approved'?' selected':'')+'>معتمد</option><option value="rejected"'+(claimState.status==='rejected'?' selected':'')+'>مرفوض</option></select></div><div id="admClaims"></div></section>'
+ +'<section class="adm-section glass"><h3>الملاك المعتمدون</h3><div class="adm-tools"><input id="admOwnerQ" type="search" placeholder="ابحث بمكان أو بريد مالك…" value="'+esc(ownerState.q)+'"></div><div id="admOwners"></div></section>'
+ +'<section class="adm-section glass"><h3>طلبات الحجز</h3><p class="sub">تظهر هنا بلا أسماء أو أرقام حاجزين. التأكيد أو الرفض من الإدارة يمر بالخادم، والرفض يحرر أيام الحجز.</p>'
+ +'<div class="adm-tools"><input id="admReqQ" type="search" placeholder="ابحث بمكان أو رقم حجز…" value="'+esc(requestState.q)+'"><select id="admReqStatus"><option value="all">كل الحالات</option><option value="pending_owner"'+(requestState.status==='pending_owner'?' selected':'')+'>بانتظار المالك</option><option value="confirmed_by_owner"'+(requestState.status==='confirmed_by_owner'?' selected':'')+'>مؤكد</option><option value="rejected_by_owner"'+(requestState.status==='rejected_by_owner'?' selected':'')+'>مرفوض</option><option value="cancelled_by_user"'+(requestState.status==='cancelled_by_user'?' selected':'')+'>ملغي</option></select></div><div id="admRequests"></div></section>'
+ +'<section class="adm-section glass"><h3>تحرير مكان وإغلاق الأيام</h3><p class="sub">تعديل الأسعار والعربون والملاحظات وروابط الصور HTTPS فقط، مع الحفاظ على المالك المعتمد. الحفظ وإغلاق اليوم يحتاجان تأكيداً ثانياً.</p>'
+ +'<div class="adm-tools"><input id="admEditorQ" type="search" placeholder="ابحث عن مكان لتحريره…"><select id="admPlace" aria-label="المكان المراد تحريره">'+editorOptions('')+'</select></div>'
+ +'<div class="adm-form">'
+ +'<div class="adm-field"><label for="admWeekday">سعر وسط الأسبوع (ر.س)</label><input id="admWeekday" type="number" min="0" max="1000000" inputmode="numeric"></div>'
+ +'<div class="adm-field"><label for="admThursday">سعر الخميس (ر.س)</label><input id="admThursday" type="number" min="0" max="1000000" inputmode="numeric"></div>'
+ +'<div class="adm-field"><label for="admWeekend">سعر الجمعة والسبت (ر.س)</label><input id="admWeekend" type="number" min="0" max="1000000" inputmode="numeric"></div>'
+ +'<div class="adm-field"><label for="admDeposit">العربون (ر.س)</label><input id="admDeposit" type="number" min="0" max="1000000" inputmode="numeric"></div>'
+ +'<div class="adm-field"><label for="admNotes">ملاحظات للزوار</label><textarea id="admNotes" maxlength="500"></textarea></div>'
+ +'<div class="adm-field"><label for="admPhotos">روابط الصور HTTPS، رابط في كل سطر</label><textarea id="admPhotos" dir="ltr" style="text-align:left"></textarea></div>'
+ +'</div><p class="adm-meta" id="admDirty"></p><div class="adm-btns"><button type="button" class="btn primary" id="admSave">حفظ ونشر التعديل</button></div>'
+ +'<div class="adm-tools" style="margin-top:16px"><input id="admBlockDay" type="date" min="'+iso(new Date())+'" aria-label="اليوم المراد إغلاقه أو فتحه"><button type="button" class="btn glass danger" id="admBlockBtn">إغلاق اليوم</button><button type="button" class="btn glass" id="admUnblockBtn">فتح اليوم</button></div></section>'
+ +'<section class="adm-section glass"><h3>أحدث الحجوزات المسجلة</h3><p class="sub">بلا أسماء أو أرقام حاجزين.</p>'+recentBookingsHtml()+'</section>'
+ +'<section class="adm-section glass"><h3>الأيام المشغولة القادمة</h3><div class="adm-tools"><input id="admAvailQ" type="search" placeholder="ابحث باسم المكان…" value="'+esc(availState.q)+'"><select id="admAvailStatus"><option value="all">محجوز ومغلق</option><option value="booked"'+(availState.status==='booked'?' selected':'')+'>محجوز</option><option value="blocked"'+(availState.status==='blocked'?' selected':'')+'>مغلق</option></select></div><div id="admAvail"></div></section>'
+ +'<section class="adm-section glass"><h3>التقييمات الحقيقية</h3><p class="sub">لا تُقبل إلا بعد حجز مؤكد من المالك. الحذف للإشراف فقط ويحتاج تأكيداً ثانياً.</p><div id="admReviews">'+reviewsHtml()+'</div></section>'
+ +'<section class="adm-section glass"><h3>سجل إجراءات الإدارة</h3><div id="admAudit">'+auditHtml()+'</div></section>';
+ bindAll(filtered);
+}
+function renderPlaceRows(){
+ var list=filteredPlaces(),box=view.querySelector('#admPlaceRows'),count=view.querySelector('#admPlaceCount'),more=view.querySelector('#admMorePlaces');
+ if(box)box.innerHTML=placeRowsHtml(list);
+ if(count)count.textContent='المعروض '+arNum(Math.min(placeState.shown,list.length))+' من '+arNum(list.length)+' مكاناً مطابقاً.';
+ if(more)more.hidden=list.length<=placeState.shown;
+ bindPlaceButtons();
+}
+function bindPlaceButtons(){
+ view.querySelectorAll('[data-adm-edit]').forEach(function(b){
+  b.addEventListener('click',function(){
+   editorPlace=b.getAttribute('data-adm-edit');
+   var sel=view.querySelector('#admPlace');if(sel){sel.innerHTML=editorOptions('');sel.value=editorPlace;}
+   fillEditor();
+   var sec=view.querySelector('#admEditorQ');if(sec)sec.scrollIntoView({behavior:'smooth',block:'start'});
+  });
+ });
+ view.querySelectorAll('[data-adm-open-place]').forEach(function(b){
+  b.addEventListener('click',function(){if(typeof openDetail==='function')openDetail(Number(b.getAttribute('data-adm-open-place')));});
+ });
+}
+function fillEditor(){
+ var sel=view.querySelector('#admPlace');if(!sel)return;
+ editorPlace=sel.value;
+ var ov=(window.HJZ_OVERRIDES||{})[editorPlace]||{};
+ function set(id,v){var el=view.querySelector(id);if(el)el.value=(v==null?'':v);}
+ set('#admWeekday',ov.weekday_price);set('#admThursday',ov.thursday_price);set('#admWeekend',ov.weekend_price);set('#admDeposit',ov.deposit);
+ set('#admNotes',ov.notes||'');set('#admPhotos',(ov.photo_urls||[]).join('\n'));
+ editorDirty=false;paintDirty();
+}
+function paintDirty(){
+ var el=view.querySelector('#admDirty');
+ if(el)el.textContent=editorDirty?'عندك تعديلات غير محفوظة على '+editorPlace+'.':'لا تعديلات غير محفوظة.';
+}
+function num(id){
+ var el=view.querySelector(id),v=el?el.value.trim():'';
+ if(v==='')return null;
+ var n=Number(v);
+ return isFinite(n)&&n>=0&&n<=1000000?Math.round(n):NaN;
+}
+function savePlace(btn){
+ var vals=[num('#admWeekday'),num('#admThursday'),num('#admWeekend'),num('#admDeposit')];
+ if(vals.some(function(x){return Number.isNaN(x);}))return msg('راجع الأسعار والعربون: أرقام بين صفر ومليون فقط.',true);
+ var notes=view.querySelector('#admNotes').value.trim();
+ if(notes.length>500)return msg('الملاحظات طويلة؛ الحد ٥٠٠ حرف.',true);
+ var rawPhotos=view.querySelector('#admPhotos').value.split('\n').map(function(x){return x.trim();}).filter(Boolean);
+ var photos=rawPhotos.filter(function(u){return /^https:\/\//i.test(u);}).slice(0,20);
+ if(photos.length!==rawPhotos.length)return msg('روابط الصور لازم تبدأ بـ https:// فقط، وبحد أقصى ٢٠ رابطاً.',true);
+ confirmBtn(btn,'حفظ ونشر '+editorPlace,function(){
+  busy(btn,true,'جارٍ الحفظ…');
+  rpc('hjz_admin_set_override',{p_place:editorPlace,p_weekday:vals[0],p_thursday:vals[1],p_weekend:vals[2],p_deposit:vals[3],p_notes:notes||null,p_photos:photos}).then(function(r){
+   busy(btn,false);
+   if(r.error)return msg('تعذّر حفظ تعديل '+editorPlace+' من الخادم.',true);
+   editorDirty=false;paintDirty();msg('تم حفظ ونشر بيانات '+editorPlace+'.');loadAll(true);
+  });
+ });
+}
+function blockDay(blocked,btn){
+ var day=view.querySelector('#admBlockDay').value;
+ if(!day)return msg('اختر التاريخ أولاً.',true);
+ confirmBtn(btn,(blocked?'إغلاق':'فتح')+' يوم '+day+' في '+editorPlace,function(){
+  busy(btn,true,blocked?'جارٍ الإغلاق…':'جارٍ الفتح…');
+  rpc('hjz_admin_block_day',{p_place:editorPlace,p_day:day,p_blocked:blocked}).then(function(r){
+   busy(btn,false);
+   if(r.error)return msg('تعذّر تنفيذ '+(blocked?'الإغلاق':'الفتح')+': اليوم قد يكون محجوزاً من زائر.',true);
+   msg((blocked?'أُغلق':'فُتح')+' يوم '+day+' في '+editorPlace+'.');loadAll(true);
+  });
+ });
+}
+function decideClaim(id,approve,btn){
+ confirmBtn(btn,approve?'اعتماد المالك':'رفض طلب المالك',function(){
+  busy(btn,true,approve?'جارٍ الاعتماد…':'جارٍ الرفض…');
+  rpc('hjz_admin_decide_claim',{p_id:id,p_approve:approve}).then(function(r){
+   busy(btn,false);
+   if(r.error)return msg('تعذّر تنفيذ قرار طلب المالك من الخادم.',true);
+   msg(approve?'اعتُمد المالك وفتحت له لوحته.':'رُفض طلب المالك.');loadAll(true);
+  });
+ });
+}
+function bindAll(){
+ renderPlaceRows();
+ var q=view.querySelector('#admPlaceQ');
+ if(q)q.addEventListener('input',function(){placeState.q=q.value.trim();placeState.shown=40;renderPlaceRows();});
+ [['#admPlaceCity','city'],['#admPlaceCat','cat'],['#admPlaceMissing','missing'],['#admPlaceSort','sort']].forEach(function(pair){
+  var el=view.querySelector(pair[0]);
+  if(el)el.addEventListener('change',function(){placeState[pair[1]]=el.value;placeState.shown=40;renderPlaceRows();});
+ });
+ var more=view.querySelector('#admMorePlaces');
+ if(more)more.addEventListener('click',function(){placeState.shown+=40;renderPlaceRows();});
+ var copy=view.querySelector('#admCopyMissing');
+ if(copy)copy.addEventListener('click',function(){
+  var text=filteredPlaces().map(function(x){
+   return x.p.name+' — '+cityName(cityOfPlace(x.p))+' — '+(x.p.area||'')+' — الناقص: '+(x.missing.join('، ')||'لا شيء');
+  }).join('\n');
+  function done(){msg('نُسخت قائمة النقص الحالية ('+arNum(filteredPlaces().length)+' مكاناً).');}
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(text).then(done,function(){msg('تعذّر النسخ من المتصفح، جرّب تصدير CSV.',true);});
+  else msg('النسخ غير متاح في هذا المتصفح، جرّب تصدير CSV.',true);
+ });
+ var exp=view.querySelector('#admExportCsv');
+ if(exp)exp.addEventListener('click',function(){
+  var rows=[['الاسم','المدينة','الحي','الفئة','السعر','الرقم','عدد الصور','إحداثيات','الناقص']];
+  filteredPlaces().forEach(function(x){
+   var p=x.p;
+   rows.push([p.name,cityName(cityOfPlace(p)),p.area||'',catName(p.cat),p.price||'',p.phone||'',p.media?p.media.length:0,hasCoords(p)?p.lat+','+p.lng:'',x.missing.join('، ')]);
+  });
+  var csv='\ufeff'+rows.map(function(r){return r.map(function(c){return '"'+String(c==null?'':c).replace(/"/g,'""')+'"';}).join(',');}).join('\n');
+  var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='hjz-admin-places.csv';a.click();
+  setTimeout(function(){URL.revokeObjectURL(a.href);},1500);
+  msg('تم تصدير قائمة الأماكن الحالية CSV.');
+ });
+ var claimsBox=view.querySelector('#admClaims');if(claimsBox)claimsBox.innerHTML=claimsHtml();
+ var claimQ=view.querySelector('#admClaimQ'),claimStatus=view.querySelector('#admClaimStatus');
+ function paintClaims(){if(claimsBox){claimsBox.innerHTML=claimsHtml();bindClaimButtons();}}
+ if(claimQ)claimQ.addEventListener('input',function(){claimState.q=claimQ.value.trim();paintClaims();});
+ if(claimStatus)claimStatus.addEventListener('change',function(){claimState.status=claimStatus.value;paintClaims();});
+ function bindClaimButtons(){
+  view.querySelectorAll('[data-adm-approve]').forEach(function(b){b.addEventListener('click',function(){decideClaim(b.getAttribute('data-adm-approve'),true,b);});});
+  view.querySelectorAll('[data-adm-reject]').forEach(function(b){b.addEventListener('click',function(){decideClaim(b.getAttribute('data-adm-reject'),false,b);});});
+ }
+ bindClaimButtons();
+ var ownersBox=view.querySelector('#admOwners');if(ownersBox)ownersBox.innerHTML=ownersHtml();
+ var ownerQ=view.querySelector('#admOwnerQ');
+ function bindOwnerButtons(){
+  view.querySelectorAll('[data-adm-remove-owner]').forEach(function(b){
+   b.addEventListener('click',function(){
+    var place=b.getAttribute('data-adm-remove-owner');
+    confirmBtn(b,'إلغاء اعتماد مالك '+place,function(){
+     busy(b,true,'جارٍ الإلغاء…');
+     rpc('hjz_admin_remove_owner',{p_place:place}).then(function(r){
+      busy(b,false);
+      if(r.error)return msg('تعذّر إلغاء اعتماد مالك '+place+'.',true);
+      msg('أُلغي اعتماد مالك '+place+'.');loadAll(true);
+     });
+    });
+   });
+  });
+ }
+ if(ownerQ)ownerQ.addEventListener('input',function(){ownerState.q=ownerQ.value.trim();if(ownersBox)ownersBox.innerHTML=ownersHtml();bindOwnerButtons();});
+ bindOwnerButtons();
+ var reqBox=view.querySelector('#admRequests');if(reqBox)reqBox.innerHTML=requestsHtml();
+ var reqQ=view.querySelector('#admReqQ'),reqStatus=view.querySelector('#admReqStatus');
+ function bindReqButtons(){
+  view.querySelectorAll('[data-adm-req-approve],[data-adm-req-reject]').forEach(function(b){
+   b.addEventListener('click',function(){
+    var approve=b.hasAttribute('data-adm-req-approve'),code=b.dataset.code,place=b.dataset.place;
+    confirmBtn(b,approve?'تأكيد الحجز':'رفض الحجز وتحرير أيامه',function(){
+     busy(b,true,approve?'جارٍ التأكيد…':'جارٍ الرفض…');
+     rpc('hjz_admin_decide_booking',{p_code:code,p_place:place,p_approve:approve}).then(function(r){
+      busy(b,false);
+      if(r.error)return msg('تعذّر تنفيذ قرار الحجز من الخادم.',true);
+      msg(approve?'تم تأكيد الحجز.':'رُفض الحجز وتحررت أيامه.');loadAll(true);
+     });
+    });
+   });
+  });
+ }
+ function paintReq(){if(reqBox){reqBox.innerHTML=requestsHtml();bindReqButtons();}}
+ if(reqQ)reqQ.addEventListener('input',function(){requestState.q=reqQ.value.trim();paintReq();});
+ if(reqStatus)reqStatus.addEventListener('change',function(){requestState.status=reqStatus.value;paintReq();});
+ bindReqButtons();
+ var editorQ=view.querySelector('#admEditorQ'),sel=view.querySelector('#admPlace');
+ if(editorQ&&sel)editorQ.addEventListener('input',function(){sel.innerHTML=editorOptions(editorQ.value.trim());if(sel.value){editorPlace=sel.value;fillEditor();}});
+ if(sel)sel.addEventListener('change',fillEditor);
+ ['#admWeekday','#admThursday','#admWeekend','#admDeposit','#admNotes','#admPhotos'].forEach(function(id){
+  var el=view.querySelector(id);
+  if(el)el.addEventListener('input',function(){editorDirty=true;paintDirty();});
+ });
+ fillEditor();
+ var save=view.querySelector('#admSave');if(save)save.addEventListener('click',function(){savePlace(save);});
+ var block=view.querySelector('#admBlockBtn');if(block)block.addEventListener('click',function(){blockDay(true,block);});
+ var unblock=view.querySelector('#admUnblockBtn');if(unblock)unblock.addEventListener('click',function(){blockDay(false,unblock);});
+ var availBox=view.querySelector('#admAvail');if(availBox)availBox.innerHTML=availHtml();
+ var availQ=view.querySelector('#admAvailQ'),availStatus=view.querySelector('#admAvailStatus');
+ function paintAvail(){if(availBox)availBox.innerHTML=availHtml();}
+ if(availQ)availQ.addEventListener('input',function(){availState.q=availQ.value.trim();paintAvail();});
+ if(availStatus)availStatus.addEventListener('change',function(){availState.status=availStatus.value;paintAvail();});
+ view.querySelectorAll('[data-adm-delete-review]').forEach(function(b){
+  b.addEventListener('click',function(){
+   confirmBtn(b,'حذف التقييم نهائياً',function(){
+    busy(b,true,'جارٍ الحذف…');
+    rpc('hjz_admin_delete_review',{p_id:b.getAttribute('data-adm-delete-review')}).then(function(r){
+     busy(b,false);
+     if(r.error)return msg('تعذّر حذف التقييم من الخادم.',true);
+     msg('حُذف التقييم.');loadAll(true);
+    });
+   });
+  });
+ });
+}
+if(createEntryAndView())watchSession();
+})();
