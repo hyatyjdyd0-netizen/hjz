@@ -311,6 +311,38 @@ document.addEventListener('visibilitychange',function(){document.documentElement
 </div>
 <h3 class="sec-title">أماكن بأسعار وصور حقيقية</h3>
 <div class="grid" id="featured"></div>
+
+<!-- hjz-ease:start -->
+<div class="panel glass" id="hjzWhy" style="margin-top:18px">
+<h3>ليش «احجز»؟</h3>
+<p class="sub">بدل الاتصالات والانتظار وسؤال «متاح؟ وبكم؟»: توفر وسعر واضح قبل الحجز، مقارنة بين الأماكن، تقييمات لا تُقبل إلا بعد حجز مؤكد من المالك، وحالة طلبك ظاهرة في حسابك.</p>
+<div class="hjz-why-grid">
+<div><b>بيانات من المجمعة وحرمة</b><span>أماكن وأسعار وصور ومقاطع من الملاك أنفسهم حيثما توفرت، لا قوائم منسوخة من مدن ثانية.</span></div>
+<div><b>بحث عربي يفهمك</b><span>اكتب «شاليه في حرمة تحت ٥٠٠ الجمعة» ويحوّلها الموقع لفلاتر جاهزة.</span></div>
+<div><b>لوحة للمالك ولوحة للمدير</b><span>المالك يؤكد أو يرفض ويحدّث أسعاره وأيامه، فتبقى المعلومات حية لا قديمة.</span></div>
+<div><b>هوية من المكان</b><span>البرج النجدي واسم «احجز» وتخصيص عالٍ للمظهر والحركة والترتيب، بتجربة مصممة لأهل المجمعة وحرمة.</span></div>
+</div>
+<div class="actions" style="margin-top:12px;flex-wrap:wrap">
+<button class="btn primary" id="hjzRebook" type="button">إعادة آخر حجز بسرعة</button>
+<button class="btn glass" id="hjzFamilyShare" type="button">شارك مع العائلة للقرار</button>
+<button class="btn glass" id="hjzHelpBtn" type="button">مساعدة فورية</button>
+</div>
+<p class="note-inline" id="hjzEaseMsg"></p>
+<div id="hjzHelp" hidden>
+<details><summary>كيف أحجز بأقل خطوات؟</summary><p class="sub">اختر المكان والتاريخ من تقويم التوفر، أكمل بياناتك المحفوظة، ثم أرسل تفاصيل الحجز للمالك بزر واتساب في صفحة التأكيد. حالة الطلب تظهر في «حسابي».</p></details>
+<details><summary>هل السعر نهائي؟</summary><p class="sub">يظهر مجموع الأيام والعربون والتأمين المعروفان قبل التأكيد. إن كان سعر المكان غير معروف يكتب الموقع ذلك صراحة ولا يخترع رقماً، والتأكيد النهائي عند المالك.</p></details>
+<details><summary>كيف ألغي أو أعدّل؟</summary><p class="sub">من «حسابي» ثم حجوزاتك: الإلغاء يحرر اليوم في التقويم. تعديل التاريخ يكون بإلغاء الحجز وإنشاء حجز جديد، أو بالتواصل مع المالك عبر واتساب إن كان قد أكّد.</p></details>
+<details><summary>متى أدفع؟</summary><p class="sub">الدفع داخل الموقع تجريبي حالياً ولا يُخصم مبلغ حقيقي. ادفع للمالك بالطريقة التي يؤكدها لك، ولا تحوّل قبل تأكيده لحجزك.</p></details>
+</div>
+</div>
+<style>
+.hjz-why-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin-top:10px}
+.hjz-why-grid>div{border:1px solid var(--border,rgba(0,0,0,.08));border-radius:16px;padding:12px;background:var(--surface,rgba(255,255,255,.35))}
+.hjz-why-grid b{display:block;margin-bottom:5px}.hjz-why-grid span{opacity:.78;line-height:1.7;font-size:.92em}
+#hjzHelp details{margin-top:10px;border-top:1px solid var(--border,rgba(0,0,0,.08));padding-top:10px}
+#hjzHelp summary{cursor:pointer;font-weight:700}
+</style>
+<!-- hjz-ease:home-end -->
 </section>
 <section class="view" id="view-places">
 <div class="search"><input class="glass" id="q" type="search" placeholder="ابحث عن مكان أو حي أو نوع…"></div>
@@ -3356,5 +3388,74 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 })();
 </script>
 <!-- hjz-ux4:end -->
+
+<!-- hjz-ease:script -->
+<script id="hjz-ease">
+(function(){"use strict";
+function read(k,d){try{var v=JSON.parse(localStorage.getItem(k));return v==null?d:v;}catch(e){return d;}}
+function msg(t){var e=document.getElementById('hjzEaseMsg');if(e)e.textContent=t;}
+function shareText(text,url){
+  if(navigator.share){navigator.share({title:'احجز',text:text,url:url}).catch(function(){});}
+  else if(navigator.clipboard){navigator.clipboard.writeText(text+' '+url).then(function(){msg('نُسخ الرابط، الصقه لأهلك في واتساب.');});}
+  else{msg(url);}
+}
+function placeUrl(name){return location.origin+location.pathname+'?place='+encodeURIComponent(name);}
+function openByName(name){
+  try{var i=PLACES.findIndex(function(p){return p.name===name;});if(i>=0&&typeof openDetail==='function'){openDetail(i);return true;}}catch(e){}
+  return false;
+}
+function bind(){
+  var rb=document.getElementById('hjzRebook');
+  if(rb)rb.addEventListener('click',function(){
+    var list=read('hjz-bookings-v2',[]).filter(function(b){return b&&b.placeName;});
+    if(!list.length){msg('ما عندك حجز سابق بعد. اختر مكاناً من الأماكن وحجزك الجاي بيكون أسرع لأن بياناتك محفوظة.');return;}
+    var b=list[0];
+    if(openByName(b.placeName))msg('فتحنا لك '+b.placeName+'، اختر تاريخك الجديد وأكمل بنفس بياناتك المحفوظة.');
+    else msg('تعذر فتح مكان آخر حجز، جرّب البحث عنه بالاسم.');
+  });
+  var fs=document.getElementById('hjzFamilyShare');
+  if(fs)fs.addEventListener('click',function(){
+    shareText('وش رايكم؟ أماكن المجمعة وحرمة بأسعار وتوفر واضح في احجز، اختاروا معي:',location.origin+location.pathname);
+  });
+  var hb=document.getElementById('hjzHelpBtn');
+  if(hb)hb.addEventListener('click',function(){
+    var h=document.getElementById('hjzHelp');if(h){h.hidden=!h.hidden;if(!h.hidden)h.scrollIntoView({behavior:'smooth',block:'nearest'});}
+  });
+  /* رابط عائلي مباشر لمكان */
+  try{
+    var q=new URLSearchParams(location.search).get('place');
+    if(q)setTimeout(function(){openByName(q);},600);
+  }catch(e){}
+  /* زر مشاركة عائلية + تذكير تأكيد داخل صفحة المكان والتأكيد */
+  var detail=document.getElementById('detailBox');
+  if(detail&&'MutationObserver' in window){
+    var t=null;
+    new MutationObserver(function(){
+      clearTimeout(t);t=setTimeout(function(){
+        var done=detail.querySelector('#bkDone .bk-done');
+        if(done&&!done.querySelector('.hjz-next-step')){
+          var n=document.createElement('p');n.className='note-inline hjz-next-step';
+          n.textContent='خطوة أخيرة: أرسل تفاصيل الحجز للمالك بزر واتساب أعلاه، ولا تحوّل أي مبلغ قبل تأكيده. حالة طلبك وتذكيرك قبل الموعد يظهران في «حسابي».';
+          done.appendChild(n);
+        }
+        var title=detail.querySelector('h2,h3');
+        if(title&&!detail.querySelector('.hjz-family-btn')&&!done){
+          var name=title.textContent.trim();
+          var known=false;try{known=PLACES.some(function(p){return p.name===name;});}catch(e){}
+          if(known){
+            var b=document.createElement('button');b.type='button';b.className='btn glass hjz-family-btn';
+            b.textContent='شارك مع العائلة للقرار';b.style.marginTop='10px';
+            b.addEventListener('click',function(){shareText('وش رايكم في '+name+'؟ شوفوا السعر والصور والتوفر:',placeUrl(name));});
+            title.parentNode.insertBefore(b,title.nextSibling);
+          }
+        }
+      },250);
+    }).observe(detail,{childList:true,subtree:true});
+  }
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bind);else bind();
+})();
+</script>
+<!-- hjz-ease:end -->
 </body>
 </html>
