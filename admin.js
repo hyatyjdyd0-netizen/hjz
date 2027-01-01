@@ -105,6 +105,14 @@ function injectCss(){
  '.adm-scroll{overflow-x:auto}.adm-empty{color:var(--muted);line-height:1.8;padding:12px 0}.adm-priority{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin:12px 0}',
  '.adm-priority div{border:1px solid var(--glass-line);border-radius:16px;padding:13px}.adm-priority b{display:block;margin-bottom:3px}.adm-priority span{color:var(--muted);font-size:13.5px;line-height:1.7}',
  '@media(max-width:560px){.adm-section{padding:15px}.adm-head h2{font-size:24px}.adm-grid{grid-template-columns:1fr 1fr}.adm-card{padding:12px}.adm-card b{font-size:21px}}',
+ '.adm-nav{position:sticky;top:8px;z-index:30;display:flex;gap:7px;overflow-x:auto;padding:9px;border-radius:18px;margin:12px 0;scrollbar-width:none;background:color-mix(in srgb,var(--bg) 82%,#ffffff);border:1px solid var(--glass-line);box-shadow:0 8px 26px rgba(30,55,48,.10)}',
+ 'html[data-theme="dark"] .adm-nav{background:color-mix(in srgb,var(--bg) 86%,#ffffff)}',
+ '.adm-nav::-webkit-scrollbar{display:none}.adm-nav button{flex:none;min-height:42px;padding:8px 16px;border-radius:999px;border:1px solid var(--glass-line);background:var(--glass-bg-strong);color:var(--ink);font-family:inherit;font-weight:800;font-size:13.5px;cursor:pointer}',
+ '.adm-nav button:active{transform:scale(.96)}.adm-nav button b{color:var(--teal)}',
+ '.adm-health{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin:14px 0;padding:16px;border-radius:20px;border:1px solid rgba(201,168,106,.5);background:linear-gradient(150deg,rgba(201,168,106,.16),transparent)}',
+ '.adm-health .score{font-size:42px;font-weight:900;color:var(--teal-deep);line-height:1}.adm-health .grow{flex:1;min-width:200px}',
+ '.adm-section{scroll-margin-top:84px;box-shadow:0 5px 22px rgba(30,55,48,.05)}.adm-card{transition:transform .2s ease}.adm-card:hover{transform:translateY(-2px)}',
+ 'html.reduce-motion .adm-card{transition:none}',
  'html.reduce-motion .adm-bar i{transition:none}@media(prefers-reduced-motion:reduce){.adm-bar i{transition:none}.adm-spin{animation-duration:1.4s}}'
  ].join('');
  document.head.appendChild(st);
@@ -398,8 +406,22 @@ function renderAll(){
  var cityText=Object.keys(ls.cities).map(function(k){return cityName(k)+' '+arNum(ls.cities[k]);}).join(' · ');
  var filtered=filteredPlaces();
  if(!editorPlace&&places().length)editorPlace=places()[0].name;
+ var health=Math.round((pct(ls.priced,ls.total)+pct(ls.phones,ls.total)+pct(ls.mediaPlaces,ls.total)+pct(ls.coords,ls.total))/4);
  body.innerHTML=
- '<section class="adm-section glass"><h3>النظرة التنفيذية</h3><p class="sub">أرقام حقيقية من بيانات الموقع وقاعدة البيانات فقط. لا إحصاءات زيارات موثقة بعد، فلا نعرض زيارات أو إيرادات مخترعة.</p>'
+ '<nav class="adm-nav" aria-label="أقسام الإدارة">'
+ +'<button type="button" data-adm-jump="admSecOverview">النظرة التنفيذية</button>'
+ +'<button type="button" data-adm-jump="admSecCommission">العمولة ٣٪</button>'
+ +'<button type="button" data-adm-jump="admSecPlaces">الأماكن والنواقص</button>'
+ +'<button type="button" data-adm-jump="admSecClaims">طلبات الملاك <b>'+arNum(pendingClaims)+'</b></button>'
+ +'<button type="button" data-adm-jump="admSecRequests">طلبات الحجز <b>'+(pendingReq==null?'—':arNum(pendingReq))+'</b></button>'
+ +'<button type="button" data-adm-jump="admSecEditor">تحرير مكان</button>'
+ +'<button type="button" data-adm-jump="admSecBookings">الحجوزات</button>'
+ +'<button type="button" data-adm-jump="admSecReviews">التقييمات</button>'
+ +'<button type="button" data-adm-jump="admSecAudit">السجل</button></nav>'
+ +'<div class="adm-health"><div><div class="score">'+arNum(health)+'٪</div><span class="adm-meta">اكتمال بيانات الأماكن</span></div>'
+ +'<div class="grow">'+progress('الأسعار والصور والأرقام والإحداثيات مجتمعة',health,100,'متوسط الاكتمالات الأربعة')
+ +'<span class="adm-meta">الناقص الآن: '+arNum(missingPrice)+' سعراً · '+arNum(missingMedia)+' صورة · '+arNum(missingPhone)+' رقماً · '+arNum(missingCoords)+' إحداثياً موثقاً.</span></div></div>'
+ +'<section class="adm-section glass" id="admSecOverview"><h3>النظرة التنفيذية</h3><p class="sub">أرقام حقيقية من بيانات الموقع وقاعدة البيانات فقط. لا إحصاءات زيارات موثقة بعد، فلا نعرض زيارات أو إيرادات مخترعة.</p>'
  +'<div class="adm-grid">'
  +stat('مكاناً',arNum(ls.total),cityText)+stat('في الرياض',arNum(ls.riyadh),arNum(ls.riyadhCoords)+' على الخريطة')
  +stat('بسعر معروف',arNum(ls.priced),arNum(missingPrice)+' بانتظار سعر')+stat('برقم تواصل',arNum(ls.phones),arNum(missingPhone)+' بانتظار رقم')
@@ -421,8 +443,8 @@ function renderAll(){
  +'<div><b>الأيام القادمة</b><span>'+arNum(ov.avail_booked||0)+' يوم محجوز و'+arNum(ov.avail_blocked||0)+' يوم مغلق في التوفر العام.</span></div>'
  +'</div>'+(v2?'':'<div class="adm-alert">الأساسيات تعمل الآن. العمولة التفصيلية وطلبات الحجز وإدارة التقييمات وسجل الإجراءات تحتاج تشغيل <b>SQL الإدارة v2</b> مرة واحدة؛ لا تعمل قبل تشغيله.</div>')
  +'</section>'
- +'<section class="adm-section glass">'+commissionHtml()+'</section>'
- +'<section class="adm-section glass"><h3>مستكشف الأماكن ونقص البيانات</h3><p class="sub">ابحث وفلتر ورتّب، وصدّر قائمة النقص الحالية أو انسخها. لا تُضاف إحداثيات أو صور أو أسعار من هنا دون تحقق.</p>'
+ +'<section class="adm-section glass" id="admSecCommission">'+commissionHtml()+'</section>'
+ +'<section class="adm-section glass" id="admSecPlaces"><h3>مستكشف الأماكن ونقص البيانات</h3><p class="sub">ابحث وفلتر ورتّب، وصدّر قائمة النقص الحالية أو انسخها. لا تُضاف إحداثيات أو صور أو أسعار من هنا دون تحقق.</p>'
  +'<div class="adm-tools"><input id="admPlaceQ" type="search" placeholder="ابحث باسم المكان أو الحي…" value="'+esc(placeState.q)+'">'
  +'<select id="admPlaceCity"><option value="all">كل المدن</option><option value="riyadh"'+(placeState.city==='riyadh'?' selected':'')+'>الرياض</option><option value="majmaah"'+(placeState.city==='majmaah'?' selected':'')+'>المجمعة</option><option value="hurmah"'+(placeState.city==='hurmah'?' selected':'')+'>حرمة</option></select>'
  +'<select id="admPlaceCat"><option value="all">كل الفئات</option>'+['field','rest','chalet','camp'].map(function(c){return '<option value="'+c+'"'+(placeState.cat===c?' selected':'')+'>'+catName(c)+'</option>';}).join('')+'</select>'
@@ -430,12 +452,12 @@ function renderAll(){
  +'<select id="admPlaceSort"><option value="missing"'+(placeState.sort==='missing'?' selected':'')+'>الأكثر نقصاً أولاً</option><option value="name"'+(placeState.sort==='name'?' selected':'')+'>الاسم</option><option value="priced"'+(placeState.sort==='priced'?' selected':'')+'>بسعر معروف أولاً</option><option value="coords"'+(placeState.sort==='coords'?' selected':'')+'>على الخريطة أولاً</option></select></div>'
  +'<div class="adm-btns"><button type="button" class="btn glass" id="admCopyMissing">نسخ قائمة النقص</button><button type="button" class="btn glass" id="admExportCsv">تصدير CSV</button><span class="adm-meta" id="admPlaceCount"></span></div>'
  +'<div id="admPlaceRows"></div><div class="adm-btns"><button type="button" class="btn glass" id="admMorePlaces">عرض المزيد</button></div></section>'
- +'<section class="adm-section glass"><h3>طلبات الملاك</h3><p class="sub">لا يعتمد مالك إلا بعد تحققك من اسمه وبريده ورقمه ومكانه. الاعتماد والرفض يمران بالخادم.</p>'
+ +'<section class="adm-section glass" id="admSecClaims"><h3>طلبات الملاك</h3><p class="sub">لا يعتمد مالك إلا بعد تحققك من اسمه وبريده ورقمه ومكانه. الاعتماد والرفض يمران بالخادم.</p>'
  +'<div class="adm-tools"><input id="admClaimQ" type="search" placeholder="ابحث بمكان أو مالك…" value="'+esc(claimState.q)+'"><select id="admClaimStatus"><option value="all">كل الحالات</option><option value="pending"'+(claimState.status==='pending'?' selected':'')+'>قيد المراجعة</option><option value="approved"'+(claimState.status==='approved'?' selected':'')+'>معتمد</option><option value="rejected"'+(claimState.status==='rejected'?' selected':'')+'>مرفوض</option></select></div><div id="admClaims"></div></section>'
- +'<section class="adm-section glass"><h3>الملاك المعتمدون</h3><div class="adm-tools"><input id="admOwnerQ" type="search" placeholder="ابحث بمكان أو بريد مالك…" value="'+esc(ownerState.q)+'"></div><div id="admOwners"></div></section>'
- +'<section class="adm-section glass"><h3>طلبات الحجز</h3><p class="sub">تظهر هنا بلا أسماء أو أرقام حاجزين. التأكيد أو الرفض من الإدارة يمر بالخادم، والرفض يحرر أيام الحجز.</p>'
+ +'<section class="adm-section glass" id="admSecOwners"><h3>الملاك المعتمدون</h3><div class="adm-tools"><input id="admOwnerQ" type="search" placeholder="ابحث بمكان أو بريد مالك…" value="'+esc(ownerState.q)+'"></div><div id="admOwners"></div></section>'
+ +'<section class="adm-section glass" id="admSecRequests"><h3>طلبات الحجز</h3><p class="sub">تظهر هنا بلا أسماء أو أرقام حاجزين. التأكيد أو الرفض من الإدارة يمر بالخادم، والرفض يحرر أيام الحجز.</p>'
  +'<div class="adm-tools"><input id="admReqQ" type="search" placeholder="ابحث بمكان أو رقم حجز…" value="'+esc(requestState.q)+'"><select id="admReqStatus"><option value="all">كل الحالات</option><option value="pending_owner"'+(requestState.status==='pending_owner'?' selected':'')+'>بانتظار المالك</option><option value="confirmed_by_owner"'+(requestState.status==='confirmed_by_owner'?' selected':'')+'>مؤكد</option><option value="rejected_by_owner"'+(requestState.status==='rejected_by_owner'?' selected':'')+'>مرفوض</option><option value="cancelled_by_user"'+(requestState.status==='cancelled_by_user'?' selected':'')+'>ملغي</option></select></div><div id="admRequests"></div></section>'
- +'<section class="adm-section glass"><h3>تحرير مكان وإغلاق الأيام</h3><p class="sub">تعديل الأسعار والعربون والملاحظات وروابط الصور HTTPS فقط، مع الحفاظ على المالك المعتمد. الحفظ وإغلاق اليوم يحتاجان تأكيداً ثانياً.</p>'
+ +'<section class="adm-section glass" id="admSecEditor"><h3>تحرير مكان وإغلاق الأيام</h3><p class="sub">تعديل الأسعار والعربون والملاحظات وروابط الصور HTTPS فقط، مع الحفاظ على المالك المعتمد. الحفظ وإغلاق اليوم يحتاجان تأكيداً ثانياً.</p>'
  +'<div class="adm-tools"><input id="admEditorQ" type="search" placeholder="ابحث عن مكان لتحريره…"><select id="admPlace" aria-label="المكان المراد تحريره">'+editorOptions('')+'</select></div>'
  +'<div class="adm-form">'
  +'<div class="adm-field"><label for="admWeekday">سعر وسط الأسبوع (ر.س)</label><input id="admWeekday" type="number" min="0" max="1000000" inputmode="numeric"></div>'
@@ -448,10 +470,10 @@ function renderAll(){
  +'<div class="adm-field"><label for="admOffer">وسم عرض موثق (اختياري)</label><input id="admOffer" maxlength="60" placeholder="مثال: خصم ٢٠٪ الأحد–الثلاثاء"></div>'
  +'</div><p class="adm-meta" id="admDirty"></p><div class="adm-btns"><button type="button" class="btn primary" id="admSave">حفظ ونشر التعديل</button></div>'
  +'<div class="adm-tools" style="margin-top:16px"><input id="admBlockDay" type="date" min="'+iso(new Date())+'" aria-label="اليوم المراد إغلاقه أو فتحه"><button type="button" class="btn glass danger" id="admBlockBtn">إغلاق اليوم</button><button type="button" class="btn glass" id="admUnblockBtn">فتح اليوم</button></div></section>'
- +'<section class="adm-section glass"><h3>أحدث الحجوزات المسجلة</h3><p class="sub">بلا أسماء أو أرقام حاجزين.</p>'+recentBookingsHtml()+'</section>'
- +'<section class="adm-section glass"><h3>الأيام المشغولة القادمة</h3><div class="adm-tools"><input id="admAvailQ" type="search" placeholder="ابحث باسم المكان…" value="'+esc(availState.q)+'"><select id="admAvailStatus"><option value="all">محجوز ومغلق</option><option value="booked"'+(availState.status==='booked'?' selected':'')+'>محجوز</option><option value="blocked"'+(availState.status==='blocked'?' selected':'')+'>مغلق</option></select></div><div id="admAvail"></div></section>'
- +'<section class="adm-section glass"><h3>التقييمات الحقيقية</h3><p class="sub">لا تُقبل إلا بعد حجز مؤكد من المالك. الحذف للإشراف فقط ويحتاج تأكيداً ثانياً.</p><div id="admReviews">'+reviewsHtml()+'</div></section>'
- +'<section class="adm-section glass"><h3>سجل إجراءات الإدارة</h3><div id="admAudit">'+auditHtml()+'</div></section>';
+ +'<section class="adm-section glass" id="admSecBookings"><h3>أحدث الحجوزات المسجلة</h3><p class="sub">بلا أسماء أو أرقام حاجزين.</p>'+recentBookingsHtml()+'</section>'
+ +'<section class="adm-section glass" id="admSecAvail"><h3>الأيام المشغولة القادمة</h3><div class="adm-tools"><input id="admAvailQ" type="search" placeholder="ابحث باسم المكان…" value="'+esc(availState.q)+'"><select id="admAvailStatus"><option value="all">محجوز ومغلق</option><option value="booked"'+(availState.status==='booked'?' selected':'')+'>محجوز</option><option value="blocked"'+(availState.status==='blocked'?' selected':'')+'>مغلق</option></select></div><div id="admAvail"></div></section>'
+ +'<section class="adm-section glass" id="admSecReviews"><h3>التقييمات الحقيقية</h3><p class="sub">لا تُقبل إلا بعد حجز مؤكد من المالك. الحذف للإشراف فقط ويحتاج تأكيداً ثانياً.</p><div id="admReviews">'+reviewsHtml()+'</div></section>'
+ +'<section class="adm-section glass" id="admSecAudit"><h3>سجل إجراءات الإدارة</h3><div id="admAudit">'+auditHtml()+'</div></section>';
  bindAll(filtered);
 }
 function renderPlaceRows(){
@@ -540,7 +562,8 @@ function decideClaim(id,approve,btn){
   });
  });
 }
-function bindAll(){
+function bindAll(){ view.querySelectorAll('[data-adm-jump]').forEach(function(b){b.addEventListener('click',function(){var t=document.getElementById(b.getAttribute('data-adm-jump'));if(t)t.scrollIntoView({behavior:'smooth',block:'start'});});});
+
  renderPlaceRows();
  var q=view.querySelector('#admPlaceQ');
  if(q)q.addEventListener('input',function(){placeState.q=q.value.trim();placeState.shown=40;renderPlaceRows();});
