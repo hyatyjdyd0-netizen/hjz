@@ -3751,7 +3751,7 @@ html[data-theme="dark"] #hjzAiSend{color:#0f1d19}
 <div class="hjz-ai-head">
 <svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="hjzAiG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2f6f66"/><stop offset="1" stop-color="#1d4a43"/></linearGradient></defs><rect width="64" height="64" rx="16" fill="url(#hjzAiG)"/><path d="M32 54C32 54 15.5 39.8 15.5 27a16.5 16.5 0 1 1 33 0C48.5 39.8 32 54 32 54Z" fill="#f2ead8"/><path d="M25 40V27Q25 20.5 32 18Q39 20.5 39 27V40Z" fill="#173f39"/><path d="M26.8 31.8 30.7 35.7 38.2 27.2" fill="none" stroke="#c9a86a" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
 <div><b class="hjz-wave-name">احجزAI</b><span>مساعد محلي يرشّح لك من أماكن الموقع الحقيقية.</span></div>
-<div class="hjz-ai-tools"><button id="hjzAiHistBtn" type="button">☰ السجل</button><button id="hjzAiNewBtn" type="button">＋ جديدة</button><button id="hjzAiClose" type="button">رجوع</button></div>
+<div class="hjz-ai-tools"><button id="hjzAiMuteBtn" type="button" aria-pressed="false">🔊 الصوت</button><button id="hjzAiHistBtn" type="button">☰ السجل</button><button id="hjzAiNewBtn" type="button">＋ جديدة</button><button id="hjzAiClose" type="button">رجوع</button></div>
 </div>
 <div id="hjzAiHistory" hidden aria-label="سجل محادثات احجزAI">
 <div class="hjz-ai-hist-head"><b>محادثاتي</b><span style="flex:1"></span><button id="hjzAiHistNew" type="button">＋ محادثة جديدة</button><button id="hjzAiHistClose" type="button">إغلاق</button></div>
@@ -3810,6 +3810,44 @@ function fuzzyHas(q,word){
 function iso(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
 function read(k,f){try{var v=JSON.parse(localStorage.getItem(k));return v==null?f:v;}catch(e){return f;}}
 function scrollLog(){log.scrollTop=log.scrollHeight;}
+var ttsMuted=false;try{ttsMuted=localStorage.getItem('hjz-ai-tts-muted')==='1';}catch(e){}
+var ttsPending=null,ttsUnlocked=false;
+function ttsVoice(){if(!window.speechSynthesis)return null;var vs=speechSynthesis.getVoices()||[];
+ return vs.filter(function(v){return /^ar-SA/i.test(v.lang);})[0]||
+        vs.filter(function(v){return /^ar[-_]/i.test(v.lang);})[0]||
+        vs.filter(function(v){return /^ar/i.test(v.lang);})[0]||null;}
+function spokenText(t){
+ var x=String(t||'').replace(/https?:\/\/\S+/g,'').replace(/[👋❤️✓↻✎☰＋🗑🎙️]/g,'')
+  .replace(/٠/g,'0').replace(/١/g,'1').replace(/٢/g,'2').replace(/٣/g,'3').replace(/٤/g,'4')
+  .replace(/٥/g,'5').replace(/٦/g,'6').replace(/٧/g,'7').replace(/٨/g,'8').replace(/٩/g,'9')
+  .replace(/\b\d{7,}\b/g,'').replace(/ر\.س/g,'ريال').replace(/٪/g,'بالمية')
+  .replace(/تمام، فهمت عليك/g,'تمام، فهمت عليك يا طويل العمر')
+  .replace(/لقيت لك/g,'لقيت لك يا هلا')
+  .replace(/ما لقيت/g,'ما لقيت لك')
+  .replace(/قل لي/g,'علّمني').replace(/تبغاه/g,'تبغاه')
+  .replace(/\s+/g,' ').trim();
+ if(x.length>420)x=x.slice(0,420)+'… والباقي مكتوب لك في المحادثة.';
+ return x;}
+function speakAi(text){
+ if(ttsMuted||restoring||!window.speechSynthesis)return;
+ var x=spokenText(text);if(!x)return;
+ if(!ttsUnlocked){ttsPending=x;return;}
+ try{speechSynthesis.cancel();
+  var u=new SpeechSynthesisUtterance(x);u.lang='ar-SA';u.rate=0.95;u.pitch=1;
+  var v=ttsVoice();if(v){u.voice=v;u.lang=v.lang;}
+  speechSynthesis.speak(u);}catch(e){}}
+function stopSpeak(){ttsPending=null;try{if(window.speechSynthesis)speechSynthesis.cancel();}catch(e){}}
+document.addEventListener('pointerdown',function(){
+ if(!ttsUnlocked){ttsUnlocked=true;if(ttsPending){var x=ttsPending;ttsPending=null;
+  try{var u=new SpeechSynthesisUtterance(x);u.lang='ar-SA';u.rate=0.95;var v=ttsVoice();if(v){u.voice=v;u.lang=v.lang;}speechSynthesis.speak(u);}catch(e){}}}
+ if(window.speechSynthesis&&speechSynthesis.paused)speechSynthesis.resume();
+},true);
+document.addEventListener('click',function(e){
+ if(e.target.closest&&e.target.closest('.hjz-mic'))stopSpeak();
+ if(e.target.closest&&e.target.closest('[data-view]')&&!e.target.closest('[data-view="ai"]'))stopSpeak();
+},true);
+document.addEventListener('visibilitychange',function(){if(document.hidden)stopSpeak();});
+if(window.speechSynthesis&&speechSynthesis.onvoiceschanged!==undefined)speechSynthesis.onvoiceschanged=function(){};
 function say(text,me){
  var el=document.createElement('div');el.className='hjz-ai-msg '+(me?'me':'bot');
  var body=document.createElement('span');body.textContent=text;el.appendChild(body);
@@ -3829,9 +3867,15 @@ function say(text,me){
   var rg=document.createElement('button');rg.type='button';rg.textContent='↻ ترشيح جديد';
   rg.addEventListener('click',function(){if(state&&state.done)recommend(cleanState());else if(state)nextQuestion();});
   acts.appendChild(rg);
+  var ls=document.createElement('button');ls.type='button';ls.textContent='🔊 اسمع';
+  ls.addEventListener('click',function(){ttsUnlocked=true;
+   if(window.speechSynthesis&&speechSynthesis.speaking){stopSpeak();ls.textContent='🔊 اسمع';}
+   else{speakAi(text);ls.textContent='⏹ إيقاف';setTimeout(function(){ls.textContent='🔊 اسمع';},4000);}});
+  acts.appendChild(ls);
  }
  el.appendChild(acts);
  log.appendChild(el);scrollLog();
+ if(!me)speakAi(text);
  record({role:me?'me':'bot',text:text});
  return el;
 }
@@ -4404,6 +4448,12 @@ function pullChats(){
  });
 }
 loadChats();
+var muteBtn=document.getElementById('hjzAiMuteBtn');
+function paintMute(){if(muteBtn){muteBtn.textContent=ttsMuted?'🔇 مكتوم':'🔊 الصوت';muteBtn.setAttribute('aria-pressed',ttsMuted?'true':'false');}}
+paintMute();
+if(muteBtn)muteBtn.addEventListener('click',function(){ttsMuted=!ttsMuted;ttsUnlocked=true;
+ try{localStorage.setItem('hjz-ai-tts-muted',ttsMuted?'1':'0');}catch(e){}
+ if(ttsMuted)stopSpeak();paintMute();react(ttsMuted?'كتمت صوت احجزAI':'شغّلت صوت احجزAI');});
 var histBtn=document.getElementById('hjzAiHistBtn'),newBtn=document.getElementById('hjzAiNewBtn');
 if(histBtn)histBtn.addEventListener('click',function(){renderHistory();histBox.hidden=false;});
 if(newBtn)newBtn.addEventListener('click',function(){newChat();histBox.hidden=true;input.focus();});
@@ -4426,7 +4476,7 @@ function openPanel(){
  }
  setTimeout(function(){input.focus();},60);scrollLog();checkAlerts();renderSummary();
 }
-closeBtn.addEventListener('click',function(){if(typeof showView==='function')showView('home');});
+closeBtn.addEventListener('click',function(){stopSpeak();if(typeof showView==='function')showView('home');});
 var aiTab=document.querySelector('[data-view="ai"]');
 if(aiTab)aiTab.addEventListener('click',function(){setTimeout(openPanel,80);});
 function grow(){input.style.height='auto';input.style.height=Math.min(130,input.scrollHeight)+'px';}
