@@ -1336,11 +1336,11 @@ html.reduce-motion #authGate,html.reduce-motion .auth-card,html.reduce-motion .a
 <div class="auth-divider">أو تابع باستخدام</div>
 <div class="auth-stack">
 <button type="button" class="auth-btn glass" data-auth-provider="google"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.7-.4-3.9z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.3-.1-2.7-.4-3.9z"/></svg>المتابعة باستخدام Google</button>
-<button type="button" class="auth-btn glass" data-auth-provider="meta"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#0082FB" d="M12 2a10 10 0 1 0 0 20c1.1 0 2.2-.2 3.2-.5V14h-2.4v-3h2.4V8.7c0-2.4 1.4-3.7 3.6-3.7 1 0 2.1.2 2.1.2v2.3h-1.2c-1.2 0-1.5.7-1.5 1.5V11h2.6l-.4 3h-2.2v7.4A10 10 0 0 0 12 2z"/></svg>المتابعة باستخدام Meta</button>
+<button type="button" class="auth-btn glass" data-auth-provider="meta"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#0082FB" d="M12 2a10 10 0 1 0 0 20c1.1 0 2.2-.2 3.2-.5V14h-2.4v-3h2.4V8.7c0-2.4 1.4-3.7 3.6-3.7 1 0 2.1.2 2.1.2v2.3h-1.2c-1.2 0-1.5.7-1.5 1.5V11h2.6l-.4 3h-2.2v7.4A10 10 0 0 0 12 2z"/></svg>المتابعة باستخدام Meta (تجريبي)</button>
 </div>
 <button type="button" class="auth-btn glass" data-auth-go="email" style="margin-top:11px">✉️ الدخول برمز تحقق بالبريد</button>
 <button type="button" class="auth-guest" id="authGuest">الدخول كضيف ←</button>
-<div class="auth-real-note glass" id="authRealNote"><b>الدخول بالبريد حقيقي الآن:</b> أنشئ حسابك ببريدك أو ادخل برمز تحقق يصلك على بريدك، وجلستك وحجوزاتك تتزامن عبر أجهزتك. رمز الجوال ما زال تجريبياً، وGoogle وMeta بانتظار تفعيلهما.</div>
+<div class="auth-real-note glass" id="authRealNote"><b>الدخول بالبريد وGoogle حقيقي الآن:</b> أنشئ حسابك ببريدك أو ادخل برمز تحقق يصلك على بريدك أو بحساب Google، وجلستك وحجوزاتك تتزامن عبر أجهزتك. رمز الجوال وMeta ما زالا تجريبيين.</div>
 </section>
 
 <section class="auth-view" data-auth-view="login">
@@ -1416,7 +1416,7 @@ html.reduce-motion #authGate,html.reduce-motion .auth-card,html.reduce-motion .a
 <button type="button" class="auth-back" data-auth-go="welcome">→ رجوع</button>
 <h2 id="authProviderTitle">اختر حساباً</h2>
 <p class="auth-sub" id="authProviderSub"></p>
-<div class="auth-note glass"><b>بانتظار التفعيل:</b> الدخول بـGoogle وMeta ما تفعّل بعد في لوحة Supabase، فهذا اختيار حساب تجريبي داخل الصفحة وليس ربطاً حقيقياً بحسابك. الدخول بالبريد ورمزه حقيقي الآن.</div>
+<div class="auth-note glass"><b>بانتظار التفعيل:</b> الدخول بـMeta ما تفعّل بعد في لوحة Supabase، فهذا اختيار حساب تجريبي داخل الصفحة وليس ربطاً حقيقياً بحسابك. الدخول بالبريد ورمزه وGoogle حقيقي الآن.</div>
 <div id="authProviderAccounts"></div>
 </section>
 
@@ -1445,7 +1445,7 @@ html.reduce-motion #authGate,html.reduce-motion .auth-card,html.reduce-motion .a
 window.HJZ_AUTH_CONFIG={
  mode:'live',
  supabase:{url:'https://rlohmvrtmphjcybomrpd.supabase.co',anonKey:'sb_publishable_sVFyP9KkblN0GC-TS_mSVA_7_hzmkI9'},
- oauth:{google:false,meta:false},
+ oauth:{google:true,meta:false},
  otp:{provider:'',apiKey:'',senderId:''},
  google:{clientId:''},
  meta:{appId:''}
@@ -1676,7 +1676,7 @@ function verifyOtp(){
  enterApp(sess);
 }
 $('#authOtpVerify').addEventListener('click',verifyOtp);
-/* Google وMeta: تدفق تجريبي بانتظار مفاتيح OAuth الحقيقية في HJZ_AUTH_CONFIG */
+/* Google حقيقي عبر Supabase؛ Meta تجريبي بانتظار تفعيله في HJZ_AUTH_CONFIG */
 var PROVIDERS={
  google:{title:'المتابعة باستخدام Google',sub:'اختر حساب Google التجريبي اللي تبي تكمل به في احجز.',accounts:[{name:'مستخدم Google تجريبي',id:'demo.user@gmail.com'}]},
  meta:{title:'المتابعة باستخدام Meta',sub:'اختر حساب Meta التجريبي (فيسبوك / إنستغرام) اللي تبي تكمل به في احجز.',accounts:[{name:'مستخدم Meta تجريبي',id:'demo.user@facebook.com'}]}
@@ -1684,9 +1684,16 @@ var PROVIDERS={
 $$('[data-auth-provider]',gate).forEach(function(b){
  b.addEventListener('click',function(){
   var key=b.dataset.authProvider,prov=PROVIDERS[key];
-  if(SB&&window.HJZ_AUTH_CONFIG.oauth&&window.HJZ_AUTH_CONFIG.oauth[key]){
+  if(window.HJZ_AUTH_CONFIG.oauth&&window.HJZ_AUTH_CONFIG.oauth[key]){
    buzz(6);
-   SB.auth.signInWithOAuth({provider:key==='meta'?'facebook':'google',options:{redirectTo:location.origin+location.pathname}});
+   var btn=b,oldHtml=btn.innerHTML;
+   btn.disabled=true;btn.innerHTML='<span class="spin"></span>جارٍ الاتصال…';
+   sbEnsure(function(ok){
+    if(!ok||!SB){btn.disabled=false;btn.innerHTML=oldHtml;var rn=$('#authRealNote');if(rn)rn.innerHTML='<b>تعذّر الاتصال بخادم الدخول:</b> تأكد من اتصالك وجرّب مرة ثانية، أو ادخل بالبريد ورمزه.';buzz([40,40,40]);return;}
+    SB.auth.signInWithOAuth({provider:key==='meta'?'facebook':'google',options:{redirectTo:location.origin+location.pathname}}).then(function(r){
+     if(r&&r.error){btn.disabled=false;btn.innerHTML=oldHtml;var rn=$('#authRealNote');if(rn)rn.innerHTML='<b>تعذّر بدء الدخول:</b> '+esc(sbErrAr(r.error))+' جرّب مرة ثانية أو ادخل بالبريد.';buzz([40,40,40]);}
+    },function(){btn.disabled=false;btn.innerHTML=oldHtml;buzz([40,40,40]);});
+   });
    return;
   }
   $('#authProviderTitle').textContent=prov.title;
@@ -1932,7 +1939,7 @@ function startEmailOtp(email){
 renderAccountPanel();
 renderGateSetting();
 if(sbConfigured()){
- var rn=$('#authRealNote');if(rn)rn.innerHTML='<b>الدخول بالبريد حقيقي الآن:</b> أنشئ حسابك ببريدك أو ادخل برمز تحقق يصلك على بريدك، وجلستك وحجوزاتك تتزامن عبر أجهزتك. رمز الجوال ما زال تجريبياً، وGoogle وMeta بانتظار تفعيلهما.';
+ var rn=$('#authRealNote');if(rn)rn.innerHTML='<b>الدخول بالبريد وGoogle حقيقي الآن:</b> أنشئ حسابك ببريدك أو ادخل برمز تحقق يصلك على بريدك أو بحساب Google، وجلستك وحجوزاتك تتزامن عبر أجهزتك. رمز الجوال وMeta ما زالا تجريبيين.';
  var en=$('#authEmailOtpNote');if(en)en.innerHTML='<b>مفعّل:</b> بنرسل الرمز فعلياً إلى بريدك، ويدخّلك بدون كلمة مرور.';
  sbInit();
 }
