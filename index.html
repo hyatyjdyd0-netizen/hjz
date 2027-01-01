@@ -448,7 +448,20 @@ function renderDistrictChips(){ const el=$('#districtChips'); if(!el) return; if
  const counts={}; PLACES.forEach(p=>{ if(cityOf(p)===filter){ const d=districtOf(p); if(d) counts[d]=(counts[d]||0)+1; } });
  const ds=Object.keys(counts).sort((a,b)=>counts[b]-counts[a]||a.localeCompare(b,'ar'));
  el.innerHTML='<button class="chip glass'+(district==='all'?' on':'')+'" data-district="all">كل الأحياء</button>'+ds.map(d=>'<button class="chip glass'+(district===d?' on':'')+'" data-district="'+esc(d)+'">'+esc(d)+' · '+arNum(counts[d])+'</button>').join(''); }
-function renderChips(){ $('#chips').innerHTML = FILTERS.map(([k,label])=>'<button class="chip glass'+(filter===k?' on':'')+'" data-filter="'+k+'">'+label+'</button>').join(''); renderDistrictChips(); } function matchFilter(p){ if(district!=='all' && ['riyadh','majmaah','hurmah'].includes(filter) && districtOf(p)!==district) return false; if(filter==='all') return true; if(filter==='hurmah'||filter==='majmaah'||filter==='riyadh') return cityOf(p)===filter; if(filter==='priced') return !!p.price; if(filter==='media') return mediaOf(p).length>0; return p.cat===filter; } function renderGrid(){ const q=($('#q').value||'').trim(); gridList=PLACES.map((p,i)=>[p,i]).filter(([p])=>matchFilter(p)&&(!q||(p.name+' '+(p.tag||'')+' '+(p.area||'')+' '+(p.address||'')+' '+({riyadh:'الرياض',hurmah:'حرمة',majmaah:'المجمعة'}[cityOf(p)]||'')).includes(q))); gridShown=0; const el=$('#grid'); el.innerHTML=''; $('#noResults').hidden=gridList.length>0; if(window.HJZ_SMART_ACTIVE){ el.innerHTML=gridList.map(([p,i],o)=>cardHtml(p,i,o)).join(''); gridShown=gridList.length; staggerIn(el); if(window.HJZ_HYDRATE_THUMBS)window.HJZ_HYDRATE_THUMBS(el); paintMore('grid'); } else appendBatch('grid'); } function waLink(p){ const num = (p.phone||'').replace(/\D/g,''); const msg = encodeURIComponent('السلام عليكم ورحمة الله وبركاته، أبغى أحجز عندكم في '+p.name+'، كم سعر الحجز ووش الفترات المتاحة؟'); return 'https://wa.me/'+num+'?text='+msg; } const BK_KEY='hjz-bookings', PF_KEY='hjz-profile'; function getBookings(){ try{return JSON.parse(localStorage.getItem(BK_KEY))||[]}catch(e){return[]} } function saveBooking(p){ const list=getBookings(); list.unshift({name:p.name, at:new Date().toLocaleDateString('ar-SA')}); try{localStorage.setItem(BK_KEY, JSON.stringify(list.slice(0,30)))}catch(e){} } function openDetail(i){ const p = PLACES[i]; if(!p) return; const m = mediaOf(p); const gallery = m.length ? '<div class="gallery"><div class="gstrip">'+m.map((x,xi)=>'<button type="button" class="gitem" data-gplace="'+i+'" data-gidx="'+xi+'" aria-label="فتح '+(x.t==='vid'?'مقطع':'صورة')+' '+(xi+1)+' من '+m.length+' ل'+esc(p.name)+'">'+thumbImg(p,i,xi)+''+(x.t==='vid'?'<span class="play"><i>▶</i></span><span class="dur">'+Math.floor((x.dur||0)/60)+':'+String((x.dur||0)%60).padStart(2,'0')+'</span>':'')+'<span class="gcount">'+(xi+1)+' / '+m.length+'</span></button>').join('')+'</div><p class="ghint">اضغط أي صورة أو مقطع للعرض الكامل</p></div>' : '<div class="gallery"><div class="illus">'+towerSvg+'<span>لا توجد صور بعد</span></div></div>'; const rows = []; rows.push(['النوع', CAT[p.cat]||'']); if(p.area) rows.push(['المنطقة', p.area]); if(p.address) rows.push(['العنوان', p.address]); if(p.hours) rows.push(['أوقات العمل', p.hours]); rows.push(['السعر', p.price || p.status || 'السعر عند التواصل']); if(p.note) rows.push(['ملاحظات', p.note]); rows.push(['التواصل', p.phone || 'وسيلة التواصل قيد التحقق']); let actions=''; if(p.phone){ actions += '<a class="btn primary" id="bookBtn" href="'+waLink(p)+'" target="_blank" rel="noopener">استفسار عبر واتساب</a>'; actions += '<a class="btn glass" href="tel:'+esc(p.phone)+'">اتصال</a>'; } if(p.lat&&p.lng) actions += '<a class="btn glass" href="https://www.google.com/maps/dir/?api=1&destination='+p.lat+','+p.lng+'" target="_blank" rel="noopener">الاتجاهات</a>'; if(p.link) actions += '<a class="btn glass" href="'+esc(p.link)+'" target="_blank" rel="noopener">رابط المكان</a>'; if(p.lat&&p.lng) actions += '<button class="btn glass" id="showMapBtn">عرضه على الخريطة</button>'; $('#detailBox').innerHTML = gallery+'<div class="bd"><h2>'+esc(p.name)+'</h2><div class="tag">'+esc(p.tag||'')+'</div>'+ '<div class="rows">'+rows.map(([k,v],o)=>'<div class="row" style="--d:'+(reduced()?0:o*55)+'ms"><b>'+esc(k)+'</b><span>'+esc(v)+'</span></div>').join('')+'</div>'+ '<div class="actions">'+actions+'</div><p class="note-inline" id="detailMsg"></p><div id="bookingBox"></div></div>'; showView('detail'); if(window.HJZ_LOAD_THUMBS)window.HJZ_LOAD_THUMBS(); if(window.initBooking) initBooking(p,i); const bb=$('#bookBtn'); if(bb) bb.addEventListener('click', ()=>{ buzz(12); }); const sm=$('#showMapBtn'); if(sm) sm.addEventListener('click', ()=>{ showView('map'); focusPlaceOnMap(i); }); window.scrollTo({top:0, behavior: reduced()?'auto':'smooth'}); } const capsule = $('#capsule'), ind = $('#ind'); const tabBtns = [...capsule.querySelectorAll('button[data-view]')]; let indX = 0, indW = 0, springRAF = 0, springGen = 0, dragState = null, suppressClickUntil = 0; function tabGeom(btn){ return {x: btn.offsetLeft, w: btn.offsetWidth}; } function paintInd(x, vel){ indX = x; ind.style.transform = 'translate3d('+x+'px,0,0)'; } function setIndWidth(w){ indW = w; ind.style.width = w+'px'; } function nearestTab(x){ let best = tabBtns[0], bd = 1e9; tabBtns.forEach(b=>{ const d = Math.abs(tabGeom(b).x - x); if(d<bd){ bd=d; best=b; } }); return best; } function markNear(btn){ tabBtns.forEach(b=>b.classList.toggle('near', b===btn && !b.classList.contains('on'))); } function springTo(targetX, targetW, vel0){ const gen = ++springGen; cancelAnimationFrame(springRAF); springRAF = 0; setIndWidth(targetW); markNear(null); if(reduced() || Math.abs(targetX-indX)<1){ paintInd(targetX,0); return; } const fromX = indX, t0 = performance.now(), DUR = 160; const step = now => { if(gen!==springGen) return; const k = Math.min((now-t0)/DUR, 1); const e = 1-Math.pow(1-k,3); paintInd(fromX+(targetX-fromX)*e, 0); if(k<1){ springRAF = requestAnimationFrame(step); } else { springRAF = 0; paintInd(targetX,0); } }; springRAF = requestAnimationFrame(step); setTimeout(()=>{ if(gen===springGen && springRAF){ cancelAnimationFrame(springRAF); springRAF=0; paintInd(targetX,0); } }, 260); } function moveIndTo(view, vel0){ const btn = tabBtns.find(b=>b.dataset.view===view); if(!btn) return; const g = tabGeom(btn); springTo(g.x, g.w, vel0||0); } function snapInd(){ const btn = tabBtns.find(b=>b.classList.contains('on')) || tabBtns[0]; const g = tabGeom(btn); springGen++; cancelAnimationFrame(springRAF); springRAF = 0; setIndWidth(g.w); paintInd(g.x,0); markNear(null); } capsule.addEventListener('pointerdown', e=>{ if(e.button!==undefined && e.button>0) return; springGen++; cancelAnimationFrame(springRAF); springRAF = 0; dragState = {id:e.pointerId, startX:e.clientX, startIndX:indX, x:indX, lastX:e.clientX, lastT:performance.now(), vel:0, moved:false}; try{ capsule.setPointerCapture(e.pointerId); }catch(err){} }); capsule.addEventListener('pointermove', e=>{ if(!dragState || e.pointerId!==dragState.id) return; const dx = e.clientX - dragState.startX; if(!dragState.moved && Math.abs(dx) < 5) return; dragState.moved = true; const minX = tabGeom(tabBtns[tabBtns.length-1]).x, maxX = tabGeom(tabBtns[0]).x; let x = dragState.startIndX + dx; if(x < minX) x = minX + (x-minX)*.32; if(x > maxX) x = maxX + (x-maxX)*.32; const now = performance.now(), dt = Math.max(now-dragState.lastT, 1); dragState.vel = .75*dragState.vel + .25*((e.clientX-dragState.lastX)/dt*1000); dragState.lastX = e.clientX; dragState.lastT = now; dragState.x = x; const near = nearestTab(x); setIndWidth(indW + (tabGeom(near).w-indW)*.18); paintInd(x, dragState.vel); markNear(near); }); function endDrag(e, cancelled){ if(!dragState || e.pointerId!==dragState.id) return; const ds = dragState; dragState = null; if(ds.moved){ suppressClickUntil = performance.now()+350; const projected = ds.x + ds.vel*.09; const target = nearestTab(projected); const g = tabGeom(target); springTo(g.x, g.w, ds.vel); if(target.dataset.view !== currentView) buzz(8); showView(target.dataset.view, true); } else if(!cancelled){ let btn = null, bd = 1e9; tabBtns.forEach(b=>{ const r = b.getBoundingClientRect(); const d = Math.abs(e.clientX-(r.left+r.width/2)); if(d<bd){ bd=d; btn=b; } }); if(btn){ suppressClickUntil = performance.now()+350; const g = tabGeom(btn); springTo(g.x, g.w, 0); if(btn.dataset.view !== currentView) buzz(8); showView(btn.dataset.view, true); } } else { moveIndTo(currentView==='detail'?lastListView:currentView, 0); } } capsule.addEventListener('pointerup', e=>endDrag(e,false)); capsule.addEventListener('pointercancel', e=>endDrag(e,true)); capsule.addEventListener('lostpointercapture', e=>{ if(dragState && e.pointerId===dragState.id){ dragState = null; moveIndTo(currentView==='detail'?lastListView:currentView, 0); } }); tabBtns.forEach((b,i)=>{ b.addEventListener('click', e=>{ if(performance.now() < suppressClickUntil){ e.preventDefault(); return; } moveIndTo(b.dataset.view, 0); showView(b.dataset.view, true); }); b.addEventListener('keydown', e=>{ let j = null; if(e.key==='ArrowLeft') j = Math.min(i+1, tabBtns.length-1); if(e.key==='ArrowRight') j = Math.max(i-1, 0); if(j!==null && j!==i){ e.preventDefault(); tabBtns[j].focus(); moveIndTo(tabBtns[j].dataset.view,0); showView(tabBtns[j].dataset.view,true); } }); }); let resizeT = 0; window.addEventListener('resize', ()=>{ clearTimeout(resizeT); resizeT=setTimeout(()=>{ if(!dragState) moveIndTo(currentView==='detail'?lastListView:currentView, 0); }, 140); }); let navAnimT = 0; function showView(v, fromCapsule){ const prevTab = currentView==='detail' ? lastListView : currentView; const nextTab = v==='detail' ? lastListView : v; const dir = Math.sign(TABS.indexOf(nextTab) - TABS.indexOf(prevTab)); currentView = v; if(v==='home'||v==='places') lastListView = v; document.querySelectorAll('.view').forEach(el=>{ const on = el.id==='view-'+v; el.classList.toggle('on', on); if(on){ el.style.setProperty('--dir', reduced()?0:dir); } }); tabBtns.forEach(b=>{ const on = b.dataset.view===nextTab; b.classList.toggle('on', on); b.setAttribute('aria-selected', on?'true':'false'); }); if(!fromCapsule) moveIndTo(nextTab, 0); if(v==='map'){ requestAnimationFrame(()=>requestAnimationFrame(()=>{ if(currentView!=='map') return; initMap(); })); } if(v==='home') requestAnimationFrame(countStats); if(v!=='detail') window.scrollTo(0,0); } let mapLayerSat=true,mapCity='all',mapCat='all',mapDistrict='all',mapMarkerLayer=null,mapUserMarker=null,mapLoadPromise=null,mapRenderTimer=0,mapPendingFocus=null,mapSelectedIndex=null;
+function renderChips(){ $('#chips').innerHTML = FILTERS.map(([k,label])=>'<button class="chip glass'+(filter===k?' on':'')+'" data-filter="'+k+'">'+label+'</button>').join(''); renderDistrictChips(); } function matchFilter(p){ if(district!=='all' && ['riyadh','majmaah','hurmah'].includes(filter) && districtOf(p)!==district) return false; if(filter==='all') return true; if(filter==='hurmah'||filter==='majmaah'||filter==='riyadh') return cityOf(p)===filter; if(filter==='priced') return !!p.price; if(filter==='media') return mediaOf(p).length>0; return p.cat===filter; } function renderGrid(){ const q=($('#q').value||'').trim(); gridList=PLACES.map((p,i)=>[p,i]).filter(([p])=>matchFilter(p)&&(!q||(p.name+' '+(p.tag||'')+' '+(p.area||'')+' '+(p.address||'')+' '+({riyadh:'الرياض',hurmah:'حرمة',majmaah:'المجمعة'}[cityOf(p)]||'')).includes(q))); gridShown=0; const el=$('#grid'); el.innerHTML=''; $('#noResults').hidden=gridList.length>0; if(window.HJZ_SMART_ACTIVE){ el.innerHTML=gridList.map(([p,i],o)=>cardHtml(p,i,o)).join(''); gridShown=gridList.length; staggerIn(el); if(window.HJZ_HYDRATE_THUMBS)window.HJZ_HYDRATE_THUMBS(el); paintMore('grid'); } else appendBatch('grid'); } function waLink(p){ const num = (p.phone||'').replace(/\D/g,''); const msg = encodeURIComponent('السلام عليكم ورحمة الله وبركاته، أبغى أحجز عندكم في '+p.name+'، كم سعر الحجز ووش الفترات المتاحة؟'); return 'https://wa.me/'+num+'?text='+msg; } const BK_KEY='hjz-bookings', PF_KEY='hjz-profile'; function getBookings(){ try{return JSON.parse(localStorage.getItem(BK_KEY))||[]}catch(e){return[]} } function saveBooking(p){ const list=getBookings(); list.unshift({name:p.name, at:new Date().toLocaleDateString('ar-SA')}); try{localStorage.setItem(BK_KEY, JSON.stringify(list.slice(0,30)))}catch(e){} } function openDetail(i){ const p = PLACES[i]; if(!p) return; hjzNavSave({view:'detail',place:i}); const m = mediaOf(p); const gallery = m.length ? '<div class="gallery"><div class="gstrip">'+m.map((x,xi)=>'<button type="button" class="gitem" data-gplace="'+i+'" data-gidx="'+xi+'" aria-label="فتح '+(x.t==='vid'?'مقطع':'صورة')+' '+(xi+1)+' من '+m.length+' ل'+esc(p.name)+'">'+thumbImg(p,i,xi)+''+(x.t==='vid'?'<span class="play"><i>▶</i></span><span class="dur">'+Math.floor((x.dur||0)/60)+':'+String((x.dur||0)%60).padStart(2,'0')+'</span>':'')+'<span class="gcount">'+(xi+1)+' / '+m.length+'</span></button>').join('')+'</div><p class="ghint">اضغط أي صورة أو مقطع للعرض الكامل</p></div>' : '<div class="gallery"><div class="illus">'+towerSvg+'<span>لا توجد صور بعد</span></div></div>'; const rows = []; rows.push(['النوع', CAT[p.cat]||'']); if(p.area) rows.push(['المنطقة', p.area]); if(p.address) rows.push(['العنوان', p.address]); if(p.hours) rows.push(['أوقات العمل', p.hours]); rows.push(['السعر', p.price || p.status || 'السعر عند التواصل']); if(p.note) rows.push(['ملاحظات', p.note]); rows.push(['التواصل', p.phone || 'وسيلة التواصل قيد التحقق']); let actions=''; if(p.phone){ actions += '<a class="btn primary" id="bookBtn" href="'+waLink(p)+'" target="_blank" rel="noopener">استفسار عبر واتساب</a>'; actions += '<a class="btn glass" href="tel:'+esc(p.phone)+'">اتصال</a>'; } if(p.lat&&p.lng) actions += '<a class="btn glass" href="https://www.google.com/maps/dir/?api=1&destination='+p.lat+','+p.lng+'" target="_blank" rel="noopener">الاتجاهات</a>'; if(p.link) actions += '<a class="btn glass" href="'+esc(p.link)+'" target="_blank" rel="noopener">رابط المكان</a>'; if(p.lat&&p.lng) actions += '<button class="btn glass" id="showMapBtn">عرضه على الخريطة</button>'; $('#detailBox').innerHTML = gallery+'<div class="bd"><h2>'+esc(p.name)+'</h2><div class="tag">'+esc(p.tag||'')+'</div>'+ '<div class="rows">'+rows.map(([k,v],o)=>'<div class="row" style="--d:'+(reduced()?0:o*55)+'ms"><b>'+esc(k)+'</b><span>'+esc(v)+'</span></div>').join('')+'</div>'+ '<div class="actions">'+actions+'</div><p class="note-inline" id="detailMsg"></p><div id="bookingBox"></div></div>'; showView('detail'); if(window.HJZ_LOAD_THUMBS)window.HJZ_LOAD_THUMBS(); if(window.initBooking) initBooking(p,i); const bb=$('#bookBtn'); if(bb) bb.addEventListener('click', ()=>{ buzz(12); }); const sm=$('#showMapBtn'); if(sm) sm.addEventListener('click', ()=>{ showView('map'); focusPlaceOnMap(i); }); window.scrollTo({top:0, behavior: reduced()?'auto':'smooth'}); } const capsule = $('#capsule'), ind = $('#ind'); const tabBtns = [...capsule.querySelectorAll('button[data-view]')]; let indX = 0, indW = 0, springRAF = 0, springGen = 0, dragState = null, suppressClickUntil = 0; function tabGeom(btn){ return {x: btn.offsetLeft, w: btn.offsetWidth}; } function paintInd(x, vel){ indX = x; ind.style.transform = 'translate3d('+x+'px,0,0)'; } function setIndWidth(w){ indW = w; ind.style.width = w+'px'; } function nearestTab(x){ let best = tabBtns[0], bd = 1e9; tabBtns.forEach(b=>{ const d = Math.abs(tabGeom(b).x - x); if(d<bd){ bd=d; best=b; } }); return best; } function markNear(btn){ tabBtns.forEach(b=>b.classList.toggle('near', b===btn && !b.classList.contains('on'))); } function springTo(targetX, targetW, vel0){ const gen = ++springGen; cancelAnimationFrame(springRAF); springRAF = 0; setIndWidth(targetW); markNear(null); if(reduced() || Math.abs(targetX-indX)<1){ paintInd(targetX,0); return; } const fromX = indX, t0 = performance.now(), DUR = 160; const step = now => { if(gen!==springGen) return; const k = Math.min((now-t0)/DUR, 1); const e = 1-Math.pow(1-k,3); paintInd(fromX+(targetX-fromX)*e, 0); if(k<1){ springRAF = requestAnimationFrame(step); } else { springRAF = 0; paintInd(targetX,0); } }; springRAF = requestAnimationFrame(step); setTimeout(()=>{ if(gen===springGen && springRAF){ cancelAnimationFrame(springRAF); springRAF=0; paintInd(targetX,0); } }, 260); } function moveIndTo(view, vel0){ const btn = tabBtns.find(b=>b.dataset.view===view); if(!btn) return; const g = tabGeom(btn); springTo(g.x, g.w, vel0||0); } function snapInd(){ const btn = tabBtns.find(b=>b.classList.contains('on')) || tabBtns[0]; const g = tabGeom(btn); springGen++; cancelAnimationFrame(springRAF); springRAF = 0; setIndWidth(g.w); paintInd(g.x,0); markNear(null); } capsule.addEventListener('pointerdown', e=>{ if(e.button!==undefined && e.button>0) return; springGen++; cancelAnimationFrame(springRAF); springRAF = 0; dragState = {id:e.pointerId, startX:e.clientX, startIndX:indX, x:indX, lastX:e.clientX, lastT:performance.now(), vel:0, moved:false}; try{ capsule.setPointerCapture(e.pointerId); }catch(err){} }); capsule.addEventListener('pointermove', e=>{ if(!dragState || e.pointerId!==dragState.id) return; const dx = e.clientX - dragState.startX; if(!dragState.moved && Math.abs(dx) < 5) return; dragState.moved = true; const minX = tabGeom(tabBtns[tabBtns.length-1]).x, maxX = tabGeom(tabBtns[0]).x; let x = dragState.startIndX + dx; if(x < minX) x = minX + (x-minX)*.32; if(x > maxX) x = maxX + (x-maxX)*.32; const now = performance.now(), dt = Math.max(now-dragState.lastT, 1); dragState.vel = .75*dragState.vel + .25*((e.clientX-dragState.lastX)/dt*1000); dragState.lastX = e.clientX; dragState.lastT = now; dragState.x = x; const near = nearestTab(x); setIndWidth(indW + (tabGeom(near).w-indW)*.18); paintInd(x, dragState.vel); markNear(near); }); function endDrag(e, cancelled){ if(!dragState || e.pointerId!==dragState.id) return; const ds = dragState; dragState = null; if(ds.moved){ suppressClickUntil = performance.now()+350; const projected = ds.x + ds.vel*.09; const target = nearestTab(projected); const g = tabGeom(target); springTo(g.x, g.w, ds.vel); if(target.dataset.view !== currentView) buzz(8); showView(target.dataset.view, true); } else if(!cancelled){ let btn = null, bd = 1e9; tabBtns.forEach(b=>{ const r = b.getBoundingClientRect(); const d = Math.abs(e.clientX-(r.left+r.width/2)); if(d<bd){ bd=d; btn=b; } }); if(btn){ suppressClickUntil = performance.now()+350; const g = tabGeom(btn); springTo(g.x, g.w, 0); if(btn.dataset.view !== currentView) buzz(8); showView(btn.dataset.view, true); } } else { moveIndTo(currentView==='detail'?lastListView:currentView, 0); } } capsule.addEventListener('pointerup', e=>endDrag(e,false)); capsule.addEventListener('pointercancel', e=>endDrag(e,true)); capsule.addEventListener('lostpointercapture', e=>{ if(dragState && e.pointerId===dragState.id){ dragState = null; moveIndTo(currentView==='detail'?lastListView:currentView, 0); } }); tabBtns.forEach((b,i)=>{ b.addEventListener('click', e=>{ if(performance.now() < suppressClickUntil){ e.preventDefault(); return; } moveIndTo(b.dataset.view, 0); showView(b.dataset.view, true); }); b.addEventListener('keydown', e=>{ let j = null; if(e.key==='ArrowLeft') j = Math.min(i+1, tabBtns.length-1); if(e.key==='ArrowRight') j = Math.max(i-1, 0); if(j!==null && j!==i){ e.preventDefault(); tabBtns[j].focus(); moveIndTo(tabBtns[j].dataset.view,0); showView(tabBtns[j].dataset.view,true); } }); }); let resizeT = 0; window.addEventListener('resize', ()=>{ clearTimeout(resizeT); resizeT=setTimeout(()=>{ if(!dragState) moveIndTo(currentView==='detail'?lastListView:currentView, 0); }, 140); }); let navAnimT = 0; function hjzNavSave(state){
+ try{
+  var prev={};try{prev=JSON.parse(localStorage.getItem('hjz-nav-state')||'{}')||{};}catch(e){}
+  var next=Object.assign({},prev,state||{});
+  localStorage.setItem('hjz-nav-state',JSON.stringify(next));
+  var hash='';
+  if(next.view==='detail'&&typeof next.place==='number')hash='#place-'+next.place+(next.step&&next.step>1?'/book-'+next.step:'');
+  else if(next.view==='admin')hash='#admin'+(next.section?'/'+next.section:'');
+  else if(TABS.indexOf(next.view)>=0)hash='#'+next.view;
+  if(hash&&location.hash!==hash)history.replaceState(null,'',hash);
+ }catch(e){}
+}
+window.HJZ_NAV_SAVE=hjzNavSave;
+function showView(v, fromCapsule){ const prevTab = currentView==='detail' ? lastListView : currentView; const nextTab = v==='detail' ? lastListView : v; const dir = Math.sign(TABS.indexOf(nextTab) - TABS.indexOf(prevTab)); currentView = v; if(v==='home'||v==='places') lastListView = v; if(TABS.indexOf(v)>=0)hjzNavSave({view:v,place:null,step:1}); document.querySelectorAll('.view').forEach(el=>{ const on = el.id==='view-'+v; el.classList.toggle('on', on); if(on){ el.style.setProperty('--dir', reduced()?0:dir); } }); tabBtns.forEach(b=>{ const on = b.dataset.view===nextTab; b.classList.toggle('on', on); b.setAttribute('aria-selected', on?'true':'false'); }); if(!fromCapsule) moveIndTo(nextTab, 0); if(v==='map'){ requestAnimationFrame(()=>requestAnimationFrame(()=>{ if(currentView!=='map') return; initMap(); })); } if(v==='home') requestAnimationFrame(countStats); if(v!=='detail') window.scrollTo(0,0); } let mapLayerSat=true,mapCity='all',mapCat='all',mapDistrict='all',mapMarkerLayer=null,mapUserMarker=null,mapLoadPromise=null,mapRenderTimer=0,mapPendingFocus=null,mapSelectedIndex=null;
 function mapPlaces(){ return PLACES.map((p,i)=>({p:p,i:i})).filter(x=>typeof x.p.lat==='number'&&typeof x.p.lng==='number'); }
 function mapFiltered(){ return mapPlaces().filter(x=>{ const p=x.p; if(mapCity==='riyadh'&&cityOf(p)!=='riyadh')return false; if(mapCity==='majmaah'&&cityOf(p)==='riyadh')return false; if(mapCat!=='all'&&p.cat!==mapCat)return false; if(mapDistrict!=='all'&&districtOf(p)!==mapDistrict)return false; return true; }); }
 function mapCountsText(){ const all=PLACES.length,visible=mapPlaces().length,riyadh=PLACES.filter(p=>cityOf(p)==='riyadh'),riyadhVisible=riyadh.filter(p=>typeof p.lat==='number'&&typeof p.lng==='number').length,filtered=mapFiltered().length; return 'يظهر الآن '+arNum(filtered)+' مكاناً بإحداثيات موثقة ضمن الفلاتر · الرياض '+arNum(riyadhVisible)+' من '+arNum(riyadh.length)+' على الخريطة و'+arNum(riyadh.length-riyadhVisible)+' بانتظار إحداثيات موثقة · الإجمالي '+arNum(visible)+' من '+arNum(all)+'.'; }
@@ -666,6 +679,17 @@ window.initBooking=function(place,placeIndex){
  var viewY=now.getFullYear(),viewM=now.getMonth();
  var selStart=null,selEnd=null,step=1,holdId=null,payMethod='mada',paying=false;
  var pf={}; try{pf=JSON.parse(localStorage.getItem('hjz-profile'))||{};}catch(e){}
+  var navSaved=null;try{navSaved=JSON.parse(localStorage.getItem('hjz-nav-state')||'null');}catch(e){}
+  if(navSaved&&navSaved.view==='detail'&&navSaved.place===placeIndex){
+   if(navSaved.start){var _sd=new Date(navSaved.start+'T00:00:00');if(!isNaN(_sd)&&_sd>=now){selStart=_sd;viewY=_sd.getFullYear();viewM=_sd.getMonth();}}
+   if(navSaved.end){var _ed=new Date(navSaved.end+'T00:00:00');if(!isNaN(_ed)&&selStart&&_ed>=selStart)selEnd=_ed;}
+   if(selStart&&navSaved.step>=2)step=2;
+  }
+  function saveBookingNav(){
+   if(window.HJZ_NAV_SAVE)window.HJZ_NAV_SAVE({view:'detail',place:placeIndex,step:step,
+    start:selStart?iso(selStart):null,end:selEnd?iso(selEnd):null,
+    opt:optVal(),guests:(box.querySelector('#bkGuests')?box.querySelector('#bkGuests').value:null)});
+  }
  var optHtml='';
  if(rule&&rule.options){
   optHtml='<div class="field full"><label for="bkOpt">الخيار</label><select id="bkOpt" class="glass">'+
@@ -767,7 +791,7 @@ window.initBooking=function(place,placeIndex){
   renderSummaries();
  }
  function goStep(n){
-  step=n;setMsg('');
+  step=n;setMsg('');saveBookingNav();
   box.querySelectorAll('.bk-panel').forEach(function(p){p.classList.toggle('on',+p.dataset.panel===n);});
   box.querySelectorAll('.bk-step-dot').forEach(function(d){
    var i=+d.dataset.dot;d.classList.toggle('on',i===n);d.classList.toggle('done',i<n);
@@ -889,9 +913,11 @@ window.initBooking=function(place,placeIndex){
    }
    selEnd=key;
   }
-  buzz(8);renderCal();
+  buzz(8);renderCal();saveBookingNav();
  });
- var optEl=box.querySelector('#bkOpt');if(optEl)optEl.addEventListener('change',renderCal);
+ var optEl=box.querySelector('#bkOpt');if(optEl){if(navSaved&&navSaved.place===placeIndex&&navSaved.opt!=null)optEl.value=String(navSaved.opt);optEl.addEventListener('change',function(){renderCal();saveBookingNav();});}
+  var guestsEl=box.querySelector('#bkGuests');if(guestsEl){if(navSaved&&navSaved.place===placeIndex&&navSaved.guests)guestsEl.value=navSaved.guests;guestsEl.addEventListener('input',saveBookingNav);}
+  if(step===2)setTimeout(function(){goStep(2);},30);
  box.querySelector('#toStep2').addEventListener('click',function(){
   if(!selStart){setMsg('اختر تاريخ الحجز من التقويم أولاً.',true);return;}
   buzz(8);goStep(2);
@@ -1180,9 +1206,28 @@ window.addEventListener('storage',function(e){
 
 /* ===== رابط مباشر + عمل دون اتصال ===== */
 function deepLink(){
- var m=location.hash.match(/^#place-(\d+)$/);
- if(m&&PLACES[Number(m[1])])openDetail(Number(m[1]));
-}
+  var hash=location.hash||'';
+  var saved=null;try{saved=JSON.parse(localStorage.getItem('hjz-nav-state')||'null');}catch(e){}
+  var pm=hash.match(/^#place-(\d+)(?:\/book-(\d+))?$/);
+  if(pm&&PLACES[Number(pm[1])]){
+   if(window.HJZ_NAV_SAVE)window.HJZ_NAV_SAVE({view:'detail',place:Number(pm[1]),step:pm[2]?Number(pm[2]):(saved&&saved.place===Number(pm[1])?saved.step:1)});
+   openDetail(Number(pm[1]));return;
+  }
+  if(/^#admin(?:\/|$)/.test(hash)){
+   try{localStorage.setItem('hjz-admin-open','1');
+    var sec=hash.split('/')[1];if(sec)localStorage.setItem('hjz-admin-section',sec);
+   }catch(e){}
+   if(window.HJZ_NAV_SAVE)window.HJZ_NAV_SAVE({view:'admin',section:hash.split('/')[1]||''});
+   return;
+  }
+  var vm=hash.match(/^#(home|places|map|account|settings)$/);
+  if(vm){if(typeof showView==='function')showView(vm[1]);return;}
+  if(!hash&&saved){
+   if(saved.view==='detail'&&typeof saved.place==='number'&&PLACES[saved.place]){openDetail(saved.place);return;}
+   if(saved.view==='admin'){try{localStorage.setItem('hjz-admin-open','1');if(saved.section)localStorage.setItem('hjz-admin-section',saved.section);}catch(e){}return;}
+   if(['home','places','map','account','settings'].indexOf(saved.view)>=0&&typeof showView==='function'){showView(saved.view);return;}
+  }
+ }
 if('serviceWorker' in navigator&&location.protocol==='https:'){
  navigator.serviceWorker.register('sw.js').catch(function(){});
 }
@@ -1684,7 +1729,9 @@ function enterApp(sess,announce){
  setTimeout(closeGate,1150);
 }
 function logout(){
- if(SB&&sbUser){try{SB.auth.signOut();}catch(e){}sbUser=null;}
+ window.HJZ_EXPLICIT_SIGNOUT=true;
+ try{localStorage.removeItem('hjz-admin-open');localStorage.removeItem('hjz-admin-section');}catch(e){}
+ if(SB){try{SB.auth.signOut();}catch(e){}sbUser=null;}
  remove(SESSION_KEY);
  renderAccountPanel();
  openGate('welcome');
@@ -1996,13 +2043,62 @@ function sbEnsure(cb){
  sbWaiters.push(cb);sbInit();
 }
 function sbFlush(ok){var w=sbWaiters;sbWaiters=[];w.forEach(function(cb){try{cb(ok);}catch(e){}});}
+function sbAuthConfirmedInvalid(err){
+ var code=String((err&&(err.code||err.error_code))||'').toLowerCase();
+ var msg=String((err&&err.message)||err||'').toLowerCase();
+ return /invalid_grant|refresh_token_not_found|session_not_found|user_not_found|invalid refresh token|refresh token.*not found|session.*not found/.test(code+' '+msg);
+}
+function sbRestoreSession(attempt){
+ if(!SB)return;
+ attempt=attempt||0;
+ SB.auth.getSession().then(function(r){
+  var sess=r&&r.data&&r.data.session;
+  if(sess&&sess.user){
+   sbReady=true;window.HJZ_EXPLICIT_SIGNOUT=false;
+   var cur=session();
+   if(!cur||cur.uid!==sess.user.id||!cur.real)sbEnter(sess.user,false);else sbUser=sess.user;
+   try{window.dispatchEvent(new CustomEvent('hjz-session-restored'));}catch(e){}
+   return;
+  }
+  var cur2=session();
+  if(!cur2||!cur2.real){sbReady=true;return;}
+  /* جلسة محلية حقيقية بلا جلسة Supabase لحظياً: جدّد قبل الحكم بالخروج */
+  SB.auth.refreshSession().then(function(rr){
+   var ns=rr&&rr.data&&rr.data.session;
+   if(ns&&ns.user){sbReady=true;sbEnter(ns.user,false);try{window.dispatchEvent(new CustomEvent('hjz-session-restored'));}catch(e){}return;}
+   if(rr&&rr.error&&sbAuthConfirmedInvalid(rr.error)){
+    sbReady=true;remove(SESSION_KEY);sbUser=null;renderAccountPanel();
+    try{localStorage.removeItem('hjz-admin-open');}catch(e){}
+    if(gatePref()!=='never')openGate('welcome');
+    return;
+   }
+   if(attempt<5)setTimeout(function(){sbRestoreSession(attempt+1);},Math.min(8000,700*Math.pow(2,attempt)));
+  }).catch(function(err){
+   if(sbAuthConfirmedInvalid(err)){sbReady=true;remove(SESSION_KEY);sbUser=null;renderAccountPanel();if(gatePref()!=='never')openGate('welcome');return;}
+   if(attempt<5)setTimeout(function(){sbRestoreSession(attempt+1);},Math.min(8000,700*Math.pow(2,attempt)));
+  });
+ }).catch(function(){
+  if(attempt<5)setTimeout(function(){sbRestoreSession(attempt+1);},Math.min(8000,700*Math.pow(2,attempt)));
+ });
+}
+function sbRefreshIfNeeded(){
+ if(!SB)return;
+ SB.auth.getSession().then(function(r){
+  var sess=r&&r.data&&r.data.session;
+  if(sess&&sess.expires_at&&sess.expires_at*1000-Date.now()<5*60*1000)SB.auth.refreshSession().catch(function(){});
+  else if(!sess){var cur=session();if(cur&&cur.real)sbRestoreSession(0);}
+ }).catch(function(){});
+}
+document.addEventListener('visibilitychange',function(){if(!document.hidden)sbRefreshIfNeeded();});
+window.addEventListener('focus',sbRefreshIfNeeded);
+window.addEventListener('online',sbRefreshIfNeeded);
 function sbInit(){
  if(SB||!sbConfigured())return;
  if(sbInit.started)return;sbInit.started=true;
  sbLoadClient(function(err){
   if(err||!window.supabase){sbInit.started=false;sbFlush(false);return;}
   try{
-   SB=window.supabase.createClient(window.HJZ_AUTH_CONFIG.supabase.url,window.HJZ_AUTH_CONFIG.supabase.anonKey);
+   SB=window.supabase.createClient(window.HJZ_AUTH_CONFIG.supabase.url,window.HJZ_AUTH_CONFIG.supabase.anonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storage:window.localStorage}});
   }catch(e){sbInit.started=false;sbFlush(false);return;}
   window.HJZ_SUPABASE=SB;sbFlush(true);
   SB.auth.onAuthStateChange(function(event,sess){
@@ -2011,14 +2107,14 @@ function sbInit(){
     if(event==='PASSWORD_RECOVERY'){sbUser=sess.user;sbPromptNewPassword();return;}
     if(!cur||cur.uid!==sess.user.id||!cur.real)sbEnter(sess.user,event==='SIGNED_IN');
     else{sbUser=sess.user;sbSyncBookings();}
-   }else if(event==='SIGNED_OUT'){sbUser=null;}
+   }else if(event==='SIGNED_OUT'){
+    if(window.HJZ_EXPLICIT_SIGNOUT){sbUser=null;}
+    else{/* خروج عابر/فشل تجديد: لا نمسح الجلسة المحلية ولا نفتح بوابة الدخول؛ نعيد الاستعادة بهدوء */
+     setTimeout(function(){sbRestoreSession(0);},600);
+    }
+   }
   });
-  SB.auth.getSession().then(function(r){
-   sbReady=true;
-   var sess=r&&r.data&&r.data.session;
-   if(sess&&sess.user){var cur=session();if(!cur||cur.uid!==sess.user.id)sbEnter(sess.user,false);else sbUser=sess.user;}
-   else if(!(r&&r.error)){var cur2=session();if(cur2&&cur2.real){remove(SESSION_KEY);sbUser=null;renderAccountPanel();if(gatePref()!=='never')openGate('welcome');}}
-  }).catch(function(){});
+  sbRestoreSession(0);
  });
 }
 function sbPromptNewPassword(){
@@ -2641,46 +2737,57 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 <!-- hjz-owners-availability:end -->
 <!-- hjz-admin:start -->
 <script id="hjz-admin-loader">
-/* محمّل الإدارة الكسول: لا يحمّل admin.js ولا أي بيانات إدارية إلا بعد فتح «حسابي»
-   ووجود جلسة حقيقية وتحقق الخادم hjz_is_admin. الزائر والمستخدم العادي لا يريان مدخلاً. */
+/* محمّل الإدارة الكسول الثابت: ينتظر استعادة جلسة Supabase ولا يحكم بالخروج عند خطأ شبكة.
+   إن كان فهد داخل الإدارة الماسية قبل التحديث/إغلاق المتصفح، تُفتح له تلقائياً بعد تحقق الخادم. */
 (function(){
 "use strict";
-var checkedUid=null,loading=false;
+var checkedUid=null,loading=false,attempt=0,timer=0;
 function session(){try{return JSON.parse(localStorage.getItem('hjz-session')||'null');}catch(e){return null;}}
+function adminWanted(){try{return localStorage.getItem('hjz-admin-open')==='1';}catch(e){return false;}}
+function schedule(delay){clearTimeout(timer);timer=setTimeout(maybeLoad,delay==null?80:delay);}
 function maybeLoad(){
  if(window.HJZ_ADMIN_LOADED||loading)return;
  var account=document.getElementById('view-account');
- if(!account||!account.classList.contains('on'))return;
+ if(!account)return;
+ if(!adminWanted()&&!account.classList.contains('on'))return;
  var sess=session();
- if(!sess||!sess.real||!sess.uid||checkedUid===sess.uid)return;
- if(typeof window.HJZ_SB_ENSURE!=='function')return;
+ if(!sess||!sess.real||!sess.uid){if(adminWanted()&&attempt<8){attempt++;schedule(900);}return;}
+ if(checkedUid===sess.uid&&!adminWanted())return;
+ if(typeof window.HJZ_SB_ENSURE!=='function'){schedule(500);return;}
  loading=true;
  window.HJZ_SB_ENSURE(function(sb){
-  if(!sb){loading=false;return;}
+  if(!sb){loading=false;if(attempt<8){attempt++;schedule(1200);}return;}
   sb.auth.getSession().then(function(r){
    var user=r&&r.data&&r.data.session&&r.data.session.user;
-   if(!user||user.id!==sess.uid){loading=false;return;}
+   if(!user||user.id!==sess.uid){
+    loading=false;
+    /* الجلسة قد تُستعاد/تُجدّد الآن؛ انتظر وأعد المحاولة دون مسح أو خروج */
+    if(attempt<10){attempt++;schedule(900);}
+    return;
+   }
    return sb.rpc('hjz_is_admin').then(function(res){
-    checkedUid=sess.uid;loading=false;
-    if(res.error||res.data!==true)return;
+    loading=false;
+    if(res.error){if(attempt<8){attempt++;schedule(1500);}return;}
+    checkedUid=sess.uid;attempt=0;
+    if(res.data!==true){try{localStorage.removeItem('hjz-admin-open');}catch(e){}return;}
     window.HJZ_ADMIN_UID=sess.uid;
-    var sc=document.createElement('script');sc.src='admin.js?v=44';sc.async=true;
-    sc.onerror=function(){checkedUid=null;};
+    var sc=document.createElement('script');sc.src='admin.js?v=59';sc.async=true;
+    sc.onerror=function(){checkedUid=null;schedule(1500);};
     document.head.appendChild(sc);
    });
-  }).catch(function(){loading=false;});
+  }).catch(function(){loading=false;if(attempt<8){attempt++;schedule(1200);}});
  });
 }
-window.addEventListener('hjz-admin-teardown',function(){checkedUid=null;});
+window.addEventListener('hjz-admin-teardown',function(){checkedUid=null;attempt=0;schedule(300);});
+window.addEventListener('hjz-session-restored',function(){attempt=0;schedule(50);});
+window.addEventListener('storage',function(e){if(e.key==='hjz-session'||e.key==='hjz-admin-open'){attempt=0;schedule(80);}});
+document.addEventListener('visibilitychange',function(){if(!document.hidden){attempt=0;schedule(80);}});
 function boot(){
  var account=document.getElementById('view-account');
  if(!account)return;
- var timer=0;
- function schedule(){clearTimeout(timer);timer=setTimeout(maybeLoad,80);}
- new MutationObserver(schedule).observe(account,{attributes:true,attributeFilter:['class']});
- new MutationObserver(schedule).observe(account,{childList:true,subtree:true});
- document.querySelectorAll('#capsule button[data-view="account"]').forEach(function(b){b.addEventListener('click',schedule);});
- schedule();
+ new MutationObserver(function(){schedule(80);}).observe(account,{attributes:true,attributeFilter:['class']});
+ document.querySelectorAll('#capsule button[data-view="account"]').forEach(function(b){b.addEventListener('click',function(){schedule(80);});});
+ schedule(50);
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
 })();
@@ -3951,5 +4058,18 @@ main.wrap{padding-top:14px}
 .hero h2 .w{display:inline;opacity:1!important;transform:none!important;animation:none!important}
 @media(max-width:560px){main.wrap{padding-top:12px}.hero{padding-top:26px}}
 </style>
+<script id="hjz-nav-restore-late">
+/* بعد تحميل كل السكربتات: إن كنا على مكان وخطوة حجز، أعد بناء الحجز بنفس الحالة */
+(function(){
+ try{
+  var saved=JSON.parse(localStorage.getItem('hjz-nav-state')||'null');
+  var detail=document.getElementById('view-detail');
+  var box=document.getElementById('bookingBox');
+  if(saved&&saved.view==='detail'&&typeof saved.place==='number'&&detail&&detail.classList.contains('on')&&(!box||!box.innerHTML.trim())&&typeof openDetail==='function'){
+   openDetail(saved.place);
+  }
+ }catch(e){}
+})();
+</script>
 </body>
 </html>

@@ -9,7 +9,18 @@ var SB=null,entry=null,view=null,msgEl=null,loaded=false,loading=false,overview=
 var diamondState={};
 var placeState={q:'',city:'all',cat:'all',missing:'all',sort:'missing',shown:40};
 var claimState={q:'',status:'all'},ownerState={q:''},requestState={q:'',status:'all'},availState={q:'',status:'all'};
-var editorPlace='',editorDirty=false,sessionTimer=null;
+var editorPlace='',editorDirty=false,sessionTimer=null,restoreSectionDone=false;
+function adminOpenSaved(){try{return localStorage.getItem('hjz-admin-open')==='1';}catch(e){return false;}}
+function saveAdminOpen(on){try{if(on)localStorage.setItem('hjz-admin-open','1');else localStorage.removeItem('hjz-admin-open');}catch(e){}}
+function saveAdminSection(id){if(id){try{localStorage.setItem('hjz-admin-section',id);}catch(e){}if(window.HJZ_NAV_SAVE)window.HJZ_NAV_SAVE({view:'admin',section:id});}}
+function savedAdminSection(){try{return localStorage.getItem('hjz-admin-section')||'';}catch(e){return '';}}
+function restoreAdminSection(){
+ if(restoreSectionDone||!view||!view.classList.contains('on'))return;
+ var id=savedAdminSection();if(!id)return;
+ var t=document.getElementById(id);if(!t)return;
+ restoreSectionDone=true;
+ setTimeout(function(){t.scrollIntoView({behavior:'auto',block:'start'});},60);
+}
 function esc(x){return String(x==null?'':x).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function arNum(n){return String(n==null?'—':n).replace(/\d/g,function(d){return '٠١٢٣٤٥٦٧٨٩'[d];});}
 function money(n){return n==null||n===''?'—':arNum(Number(n).toLocaleString('en-US'))+' ر.س';}
@@ -148,11 +159,16 @@ function stat(label,value,sub){
  return '<div class="adm-card"><b>'+esc(value)+'</b><span>'+esc(label)+(sub?'<br>'+esc(sub):'')+'</span></div>';
 }
 function skeleton(){
- view.innerHTML='<div class="adm-head"><div><h2>💎 الإدارة الماسية</h2><p>سجل تاريخي شامل بالثانية: الحسابات والأسماء والأرقام والحجوزات والطلبات والملاك والتقييمات والتعديلات والحظر والتدقيق.</p></div><div class="adm-actions"><button type="button" class="btn glass" id="admBack">رجوع لحسابي</button><button type="button" class="btn primary" id="admRefresh">تحديث البيانات</button></div></div>'
+ view.innerHTML='<div class="adm-head"><div><h2>💎 الإدارة الماسية</h2><p>سجل تاريخي شامل بالثانية: الحسابات والأسماء والأرقام والحجوزات والطلبات والملاك والتقييمات والتعديلات والحظر والتدقيق.</p></div><div class="adm-actions"><button type="button" class="btn glass" id="admBack">رجوع لحسابي</button><button type="button" class="btn primary" id="admRefresh">تحديث البيانات</button><button type="button" class="btn glass" id="admLogout">تسجيل الخروج</button></div></div>'
  +'<p class="adm-msg" id="admMsg" role="status" aria-live="polite"></p><div id="admBody"><div class="adm-section glass"><p class="sub">جارٍ تحميل بيانات الإدارة من الخادم…</p></div></div>';
  msgEl=view.querySelector('#admMsg');
  view.querySelector('#admBack').addEventListener('click',closeAdmin);
  view.querySelector('#admRefresh').addEventListener('click',function(){loadAll(true,this);});
+ var lo=view.querySelector('#admLogout');
+ if(lo)lo.addEventListener('click',function(){
+  saveAdminOpen(false);
+  if(window.HJZ_AUTH&&typeof window.HJZ_AUTH.logout==='function')window.HJZ_AUTH.logout();
+ });
 }
 function createEntryAndView(){
  injectCss();
@@ -173,7 +189,7 @@ function createEntryAndView(){
  }
  return true;
 }
-function teardown(){
+function teardown(clearSaved){ if(clearSaved)saveAdminOpen(false);
  if(sessionTimer){clearInterval(sessionTimer);sessionTimer=null;}
  var wasOn=view&&view.classList.contains('on');
  if(entry)entry.remove();entry=null;
@@ -185,16 +201,41 @@ function teardown(){
 }
 function watchSession(){
  if(sessionTimer)clearInterval(sessionTimer);
+ /* لا نطرد المشرف بسبب غياب لحظي للجلسة المحلية أو خطأ شبكة.
+    نتحقق من Supabase ونجدّد عند الحاجة، ولا نفكك الإدارة إلا بخروج صريح أو رفض مؤكد. */
  sessionTimer=setInterval(function(){
-  var sess=null;try{sess=JSON.parse(localStorage.getItem('hjz-session')||'null');}catch(e){}
-  if(!sess||!sess.real||sess.uid!==window.HJZ_ADMIN_UID)teardown();
- },1800);
+  if(window.HJZ_EXPLICIT_SIGNOUT){teardown(true);return;}
+  ensureClient(function(sb){
+   if(!sb)return;
+   sb.auth.getSession().then(function(r){
+    var sess=r&&r.data&&r.data.session;
+    if(sess&&sess.user){
+     if(sess.user.id!==window.HJZ_ADMIN_UID)teardown(true);
+     else if(sess.expires_at&&sess.expires_at*1000-Date.now()<5*60*1000)sb.auth.refreshSession().catch(function(){});
+     return;
+    }
+    var local=null;try{local=JSON.parse(localStorage.getItem('hjz-session')||'null');}catch(e){}
+    if(local&&local.real&&local.uid===window.HJZ_ADMIN_UID){
+     sb.auth.refreshSession().then(function(rr){
+      var code=String((rr&&rr.error&&(rr.error.code||rr.error.message))||'').toLowerCase();
+      if(/invalid_grant|refresh_token_not_found|session_not_found|invalid refresh token/.test(code))teardown(true);
+     }).catch(function(){});
+    }
+   }).catch(function(){});
+  });
+ },30000);
+ document.addEventListener('visibilitychange',function(){
+  if(document.hidden)return;
+  ensureClient(function(sb){if(sb)sb.auth.refreshSession().catch(function(){});});
+ });
 }
 function openAdmin(btn){
  busy(btn,true,'جارٍ التحقق…');
  rpc('hjz_is_admin').then(function(r){
   busy(btn,false);
-  if(r.error||r.data!==true){teardown();return;}
+  if(r.error){msg('تعذّر التحقق لحظياً بسبب الاتصال، جلستك محفوظة. جرّب فتح الإدارة مرة ثانية.',true);return;}
+  if(r.data!==true){teardown(true);return;}
+  saveAdminOpen(true);if(window.HJZ_NAV_SAVE)window.HJZ_NAV_SAVE({view:'admin',section:savedAdminSection()||''});
   if(!createEntryAndView())return;
   document.querySelectorAll('.view').forEach(function(v){v.classList.toggle('on',v===view);});
   document.querySelectorAll('#capsule button[data-view]').forEach(function(b){
@@ -203,10 +244,11 @@ function openAdmin(btn){
   try{currentView='admin';}catch(e){}
   window.scrollTo(0,0);
   var h=view.querySelector('h2');if(h){h.tabIndex=-1;h.focus({preventScroll:true});}
-  if(!loaded)loadAll(false);
+  if(!loaded)loadAll(false);else restoreAdminSection();
  });
 }
 function closeAdmin(){
+ saveAdminOpen(false);if(window.HJZ_NAV_SAVE)window.HJZ_NAV_SAVE({view:'account',section:''});
  if(typeof showView==='function')showView('account');
  else{
   document.querySelectorAll('.view').forEach(function(v){v.classList.toggle('on',v.id==='view-account');});
@@ -253,7 +295,7 @@ function loadAll(force,btn){
    requests=x[0]&&!x[0].error?(x[0].data||[]):[];
    reviews=x[1]&&!x[1].error?(x[1].data||[]):[];
    audit=x[2]&&!x[2].error?(x[2].data||[]):[];
-   loaded=true;loading=false;busy(btn,false);renderAll();
+   loaded=true;loading=false;busy(btn,false);renderAll();restoreAdminSection();
    msg(diamond?'تم تحديث الإدارة الماسية كاملة.':'تم تحديث الأساسيات. السجل الماسي بالأسماء والأرقام والحسابات ينتظر تشغيل SQL الإدارة الماسية v3 مرة واحدة.');
   });
  }).catch(function(){
@@ -686,7 +728,7 @@ function bindAll(){
  view.querySelectorAll('[data-dia-type]').forEach(function(el){el.addEventListener('change',function(){diaState(el.getAttribute('data-dia-type')).type=el.value;paintDiamond(el.getAttribute('data-dia-type'));});});
  view.querySelectorAll('[data-dia-csv]').forEach(function(el){el.addEventListener('click',function(){var k=el.getAttribute('data-dia-csv');exportCsv(k,diaFiltered(k,diaData(k)));});});
  paintAllDiamond();
- view.querySelectorAll('[data-adm-jump]').forEach(function(b){b.addEventListener('click',function(){var t=document.getElementById(b.getAttribute('data-adm-jump'));if(t)t.scrollIntoView({behavior:'smooth',block:'start'});});});
+ view.querySelectorAll('[data-adm-jump]').forEach(function(b){b.addEventListener('click',function(){saveAdminSection(b.getAttribute('data-adm-jump'));var t=document.getElementById(b.getAttribute('data-adm-jump'));if(t)t.scrollIntoView({behavior:'smooth',block:'start'});});});
 
  renderPlaceRows();
  var q=view.querySelector('#admPlaceQ');
@@ -797,5 +839,11 @@ function bindAll(){
   });
  });
 }
-if(createEntryAndView())watchSession();
+if(createEntryAndView()){
+ watchSession();
+ document.querySelectorAll('#capsule button[data-view="account"]').forEach(function(b){
+  b.addEventListener('click',function(){if(adminOpenSaved())setTimeout(function(){openAdmin(null);},90);});
+ });
+ if(adminOpenSaved())setTimeout(function(){openAdmin(null);},60);
+}
 })();
