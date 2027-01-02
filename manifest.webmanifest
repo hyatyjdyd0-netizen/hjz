@@ -1,5 +1,5 @@
 {
-  "name": "احجز — ملاعب واستراحات وشاليهات المجمعة وحرمة",
+  "name": "احجز — ملاعب واستراحات وشاليهات المجمعة وحرمة والرياض",
   "short_name": "احجز",
   "lang": "ar",
   "dir": "rtl",
@@ -13,7 +13,13 @@
       "src": "icon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
-      "purpose": "any"
+      "purpose": "any maskable"
     }
-  ]
+  ],
+  "id": "./",
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
+  "prefer_related_applications": false
 }

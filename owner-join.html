@@ -17,7 +17,7 @@
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
 body{margin:0;font-family:"IBM Plex Sans Arabic",system-ui,sans-serif;background:linear-gradient(180deg,#eef3ec,var(--bg) 320px);color:var(--ink);line-height:1.75}
-.wrap{max-width:760px;margin:0 auto;padding:18px 16px 64px}
+.wrap{max-width:760px;margin:0 auto;padding:18px 16px 64px}@media (pointer:coarse){.wrap{max-width:none;width:100%}}
 header{display:flex;align-items:center;gap:12px;padding:8px 2px 18px}
 header img{width:52px;height:52px;border-radius:14px}
 .brand{font-size:30px;font-weight:700;line-height:1.1}
@@ -78,6 +78,7 @@ footer{text-align:center;color:var(--muted);font-size:13px;margin-top:28px}
 @media(min-width:640px){.stats{grid-template-columns:repeat(4,1fr)}form .grid{grid-template-columns:1fr 1fr}.full{grid-column:1/-1}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 </style>
+<script>try{var _t=(window.matchMedia&&matchMedia('(pointer:coarse)').matches)||navigator.maxTouchPoints>0;if(_t&&window.innerWidth>560&&(window.innerHeight/Math.max(window.innerWidth,1))>=1.55){document.documentElement.style.zoom=Math.min(2.6,window.innerWidth/430);}}catch(e){}</script>
 </head>
 <body>
 <div class="wrap">

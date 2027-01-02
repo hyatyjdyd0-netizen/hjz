@@ -30,7 +30,7 @@
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f4f1e8">
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101a17">
 <script>try{var t=localStorage.getItem('hjz-theme');if(!t)t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t;if(localStorage.getItem('hjz-motion')==='reduce')document.documentElement.classList.add('reduce-motion');}catch(e){document.documentElement.dataset.theme='light';}</script>
-<script>try{var _p=JSON.parse(localStorage.getItem('hjz-prefs-v1')||'{}');var _h=document.documentElement;_h.dataset.accent=_p.accent||'teal';_h.dataset.font=_p.font||'m';_h.dataset.density=_p.density||'cozy';_h.dataset.glass=_p.glass||'full';_h.dataset.motion=_p.motion||'full';if(_p.motion==='off')_h.classList.add('reduce-motion');var _touch=(window.matchMedia&&matchMedia('(pointer:coarse)').matches)||navigator.maxTouchPoints>0;var _small=Math.min(screen.width||9999,screen.height||9999)<=820;_h.dataset.viewmode=(_p.viewModeExplicitV2===true&&(_p.viewMode==='mobile'||_p.viewMode==='desktop'))?_p.viewMode:((window.innerWidth<=900||_touch||_small)?'mobile':'desktop');if(_touch&&window.innerWidth>900)_h.dataset.browserdesktop='1';}catch(e){}</script>
+<script>try{var _p=JSON.parse(localStorage.getItem('hjz-prefs-v1')||'{}');var _h=document.documentElement;_h.dataset.accent=_p.accent||'teal';_h.dataset.font=_p.font||'m';_h.dataset.density=_p.density||'cozy';_h.dataset.glass=_p.glass||'full';_h.dataset.motion=_p.motion||'full';if(_p.motion==='off')_h.classList.add('reduce-motion');var _touch=(window.matchMedia&&matchMedia('(pointer:coarse)').matches)||navigator.maxTouchPoints>0;var _small=Math.min(screen.width||9999,screen.height||9999)<=820;var _standalone=(window.matchMedia&&(matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches))||navigator.standalone===true;if(_standalone)_h.dataset.standalone='1';var _phone=_touch||_small||_standalone||window.innerWidth<=900;_h.dataset.viewmode=_phone?'mobile':((_p.viewModeExplicitV2===true&&_p.viewMode==='mobile')?'mobile':'desktop');if(_phone&&window.innerWidth>560&&(window.innerHeight/Math.max(window.innerWidth,1))>=1.55){_h.dataset.browserdesktop='1';var _z=Math.min(2.6,window.innerWidth/430);_h.style.zoom=_z;_h.dataset.uiscale=_z.toFixed(2);}}catch(e){}</script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%232f6f66'/%3E%3Cpath d='M32 54C32 54 15.5 39.8 15.5 27a16.5 16.5 0 1 1 33 0C48.5 39.8 32 54 32 54Z' fill='%23f2ead8'/%3E%3Cpath d='M25 40V27Q25 20.5 32 18Q39 20.5 39 27V40Z' fill='%23173f39'/%3E%3Cpath d='M26.8 31.8 30.7 35.7 38.2 27.2' fill='none' stroke='%23c9a86a' stroke-width='4.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1251,7 +1251,13 @@ function deepLink(){
   }
  }
 if('serviceWorker' in navigator&&location.protocol==='https:'){
- navigator.serviceWorker.register('sw.js').catch(function(){});
+ var _hadController=!!navigator.serviceWorker.controller;
+ navigator.serviceWorker.addEventListener('controllerchange',function(){
+  if(!_hadController)return;
+  try{if(sessionStorage.getItem('hjz-sw-reloaded'))return;sessionStorage.setItem('hjz-sw-reloaded','1');}catch(e){}
+  location.reload();
+ });
+ navigator.serviceWorker.register('sw.js').then(function(reg){if(reg&&reg.update)reg.update().catch(function(){});}).catch(function(){});
 }
 
 injectAccountPanels();
@@ -2950,8 +2956,8 @@ html[data-density="roomy"] .card .ph{aspect-ratio:16/11.5}
 }
 /* ===== وضع العرض: جوال افتراضياً على الجوال، وكمبيوتر فقط باختيار صريح ===== */
 /* عرض الجوال شامل: يعمل حتى لو فعّل المتصفح «موقع سطح المكتب» فصار عرض النافذة واسعاً */
-html[data-viewmode="mobile"] .wrap{max-width:680px;width:100%}
-html[data-viewmode="mobile"] .head{max-width:680px}
+html[data-viewmode="mobile"] .wrap{max-width:none;width:100%;padding-inline:14px}
+html[data-viewmode="mobile"] .head{max-width:none;width:100%;padding-inline:14px}
 html[data-viewmode="mobile"] .grid{grid-template-columns:1fr 1fr!important;gap:11px}
 html[data-viewmode="mobile"][data-density="roomy"] .grid{grid-template-columns:1fr 1fr!important;gap:16px}
 html[data-viewmode="mobile"][data-density="compact"] .grid{grid-template-columns:1fr 1fr!important}
@@ -2960,7 +2966,7 @@ html[data-viewmode="mobile"] .card h3{font-size:15px}
 html[data-viewmode="mobile"] .card .bd{padding:11px 12px 13px}
 html[data-viewmode="mobile"] .brand p{display:none}
 html[data-viewmode="mobile"] .hero h2{font-size:clamp(25px,7vw,34px)}
-html[data-viewmode="mobile"] .stat{min-width:92px;padding:11px 14px}
+html[data-viewmode="mobile"] .stats{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}html[data-viewmode="mobile"] .stat{min-width:0;padding:11px 4px}
 html[data-viewmode="mobile"] .detail .bd{padding:17px}
 html[data-viewmode="mobile"] .btn.primary{min-width:150px}
 html[data-viewmode="mobile"] .bk-form{grid-template-columns:1fr!important}
@@ -2985,6 +2991,12 @@ html[data-viewmode="mobile"] .auth-card{width:100%;padding:19px 16px 16px;border
 html[data-viewmode="mobile"] .auth-btn{width:100%;white-space:normal;text-align:center}
 html[data-viewmode="desktop"] .wrap{max-width:1060px}
 html[data-viewmode="desktop"] .grid{grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}
+/* Brave PWA / desktop-site viewport: phone layout fills the screen, never a narrow column */
+html[data-viewmode="mobile"] body{overflow-x:hidden}
+html[data-viewmode="mobile"] .hero{padding:24px 16px 18px}
+html[data-viewmode="mobile"] .capsule{max-width:none!important;width:100%!important}
+html[data-viewmode="mobile"] input,html[data-viewmode="mobile"] select,html[data-viewmode="mobile"] textarea{font-size:16px}
+@media (pointer:coarse){.wrap,.head{max-width:none!important;width:100%}}
 /* ===== الزجاج: كامل / ناعم / صلب (تقليل الشفافية) ===== */
 html[data-glass="soft"] .glass,html[data-glass="soft"] .glass-strong{backdrop-filter:blur(10px) saturate(1.25)!important;-webkit-backdrop-filter:blur(10px) saturate(1.25)!important}
 html[data-glass="solid"]{--glass-bg:rgba(255,255,252,.94);--glass-bg-strong:rgba(255,255,252,.97)}
@@ -3038,18 +3050,37 @@ function sanitize(v){
 function isTouchDevice(){
  try{return (window.matchMedia&&matchMedia('(pointer:coarse)').matches)||navigator.maxTouchPoints>0;}catch(e){return false;}
 }
-function effectiveViewMode(){
- if(P.viewModeExplicitV2&&(P.viewMode==='mobile'||P.viewMode==='desktop'))return P.viewMode;
- var smallScreen=Math.min(screen.width||9999,screen.height||9999)<=820;
- return (window.innerWidth<=900||isTouchDevice()||smallScreen)?'mobile':'desktop';
+function isStandaloneApp(){
+ try{return (window.matchMedia&&(matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches))||navigator.standalone===true;}catch(e){return false;}
 }
+function effectiveViewMode(){
+ var smallScreen=Math.min(screen.width||9999,screen.height||9999)<=820;
+ /* جوال/لمس/تطبيق مثبّت: عرض جوال دائماً، حتى مع «موقع سطح المكتب» في Brave */
+ if(isTouchDevice()||smallScreen||isStandaloneApp()||window.innerWidth<=900)return 'mobile';
+ if(P.viewModeExplicitV2&&P.viewMode==='mobile')return 'mobile';
+ return 'desktop';
+}
+function fitPhoneViewport(){
+ var h=document.documentElement;
+ if(isStandaloneApp())h.dataset.standalone='1';
+ var widePhone=effectiveViewMode()==='mobile'&&window.innerWidth>560&&(window.innerHeight/Math.max(window.innerWidth,1))>=1.55;
+ if(widePhone){
+  var z=Math.min(2.6,window.innerWidth/430);
+  h.dataset.browserdesktop='1';h.style.zoom=z;h.dataset.uiscale=z.toFixed(2);
+ }else{
+  delete h.dataset.browserdesktop;h.style.zoom='';delete h.dataset.uiscale;
+ }
+}
+window.HJZ_FIT_PHONE=fitPhoneViewport;
+window.addEventListener('resize',fitPhoneViewport);
+window.addEventListener('orientationchange',function(){setTimeout(fitPhoneViewport,60);});
 function load(){try{return sanitize(JSON.parse(localStorage.getItem(KEY)));}catch(e){return Object.assign({},DEF);}}
 var P=load();
 function save(sync,keepTime){if(!keepTime)P.updatedAt=Date.now();try{localStorage.setItem(KEY,JSON.stringify(P));}catch(e){}if(sync!==false)scheduleSync();}
 function apply(){
  var h=document.documentElement;
  h.dataset.accent=P.accent;h.dataset.font=P.font;h.dataset.density=P.density;
- h.dataset.glass=P.glass;h.dataset.motion=P.motion;h.dataset.viewmode=effectiveViewMode();
+ h.dataset.glass=P.glass;h.dataset.motion=P.motion;h.dataset.viewmode=effectiveViewMode();fitPhoneViewport();
  if(P.motion==='off'){h.classList.add('reduce-motion');try{localStorage.setItem('hjz-motion','reduce');}catch(e){}}
  else{h.classList.remove('reduce-motion');try{localStorage.setItem('hjz-motion','full');}catch(e){}}
  var ms=document.getElementById('motionSwitch');
@@ -3218,7 +3249,7 @@ function buildUI(){
  panel.appendChild(switchRow('اهتزاز اللمس','اهتزاز خفيف عند الضغط والتنقل.',
   function(){return P.haptics;},function(v){P.haptics=v;}));
  if(document.documentElement.dataset.browserdesktop==='1'&&effectiveViewMode()==='mobile'){
-  panel.appendChild(el('p','pref-note','متصفحك يعرض الموقع ككمبيوتر؛ أوقف «موقع سطح المكتب» من قائمة المتصفح ليظهر بحجم جوالك الطبيعي.'));
+  panel.appendChild(el('p','pref-note','متصفحك يعرض الموقع ككمبيوتر، لكن احجز يضبط نفسه تلقائياً بعرض جوال كامل حتى من أيقونة الشاشة الرئيسية.'));
  }
  var note=el('p','pref-note','');note.id='prefSyncNote';
  panel.appendChild(note);
@@ -5735,7 +5766,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 @media(max-width:560px){.hjz-u-grid{grid-template-columns:1fr 1fr}}
 </style>
 <script id="hjz-unique-js">
-/* ===== حزمة التفرد hjz-v67 =====
+/* ===== حزمة التفرد hjz-v68 =====
    ضمان احجز، مطابقة الصور، إضافات المناسبة، بحث بالمناسبة، QR دخول،
    عقد/فاتورة PDF، قائمة انتظار، دوري الشلة، نقاط، تنبؤ مالك.
    عمولة 3% فقط دون اشتراك. حدود صادقة: الدفع تجريبي، لا تعويض مالي
@@ -6189,7 +6220,7 @@ function boot(){injectHome();injectDetail();injectAccount();injectOwner();inject
  setInterval(function(){if(!document.hidden){checkWaitlist();applyAddonsToBookings();}},60000);
  document.addEventListener('visibilitychange',function(){if(!document.hidden)checkWaitlist();});}
 window.HJZ_UNIQUE={matchStats:matchStats,pointsBalance:pointsBalance,pointsDiscount:pointsDiscount,
- standings:standings,entryCode:entryCode,ownerInsights:ownerInsights,version:'hjz-v67'};
+ standings:standings,entryCode:entryCode,ownerInsights:ownerInsights,version:'hjz-v68'};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
 })();
 </script>
