@@ -5766,7 +5766,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 @media(max-width:560px){.hjz-u-grid{grid-template-columns:1fr 1fr}}
 </style>
 <script id="hjz-unique-js">
-/* ===== حزمة التفرد hjz-v68 =====
+/* ===== حزمة التفرد hjz-v69 =====
    ضمان احجز، مطابقة الصور، إضافات المناسبة، بحث بالمناسبة، QR دخول،
    عقد/فاتورة PDF، قائمة انتظار، دوري الشلة، نقاط، تنبؤ مالك.
    عمولة 3% فقط دون اشتراك. حدود صادقة: الدفع تجريبي، لا تعويض مالي
@@ -6220,10 +6220,42 @@ function boot(){injectHome();injectDetail();injectAccount();injectOwner();inject
  setInterval(function(){if(!document.hidden){checkWaitlist();applyAddonsToBookings();}},60000);
  document.addEventListener('visibilitychange',function(){if(!document.hidden)checkWaitlist();});}
 window.HJZ_UNIQUE={matchStats:matchStats,pointsBalance:pointsBalance,pointsDiscount:pointsDiscount,
- standings:standings,entryCode:entryCode,ownerInsights:ownerInsights,version:'hjz-v68'};
+ standings:standings,entryCode:entryCode,ownerInsights:ownerInsights,version:'hjz-v69'};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
 })();
 </script>
 
+<style id="hjz-v69-home-balance">
+/* v69: معايرة Brave PWA — جوال طبيعي مدمج، لا مصغّر ولا مكبّر */
+html[data-viewmode="mobile"] body{font-size:15px}
+html[data-viewmode="mobile"] .head{padding:8px 14px;gap:10px}
+html[data-viewmode="mobile"] .logo{width:40px;height:40px}
+html[data-viewmode="mobile"] .brand h1{font-size:23px;line-height:1.2}
+html[data-viewmode="mobile"] .theme-btn{padding:7px 12px;font-size:13px}
+html[data-viewmode="mobile"] main.wrap{padding-top:10px;padding-inline:12px}
+html[data-viewmode="mobile"] .hero{padding:16px 14px 14px!important;border-radius:20px}
+html[data-viewmode="mobile"] .hero h2{font-size:24px!important;line-height:1.5!important;margin:0 0 6px}
+html[data-viewmode="mobile"] .hero p{font-size:14px;line-height:1.7;margin:0}
+html[data-viewmode="mobile"] .stats{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:6px;margin-top:12px}
+html[data-viewmode="mobile"] .stat{min-height:58px;padding:8px 2px;border-radius:14px}
+html[data-viewmode="mobile"] .stat b{font-size:20px;line-height:1.2}
+html[data-viewmode="mobile"] .stat span{font-size:11.5px;line-height:1.35}
+html[data-viewmode="mobile"] .hjz-quick{gap:7px;margin-top:10px}
+html[data-viewmode="mobile"] .hjz-quick button{flex:1 1 44%;min-height:44px;padding:9px 10px;font-size:14.5px;border-radius:13px}
+html[data-viewmode="mobile"] .hjz-quick button:last-child{flex-basis:100%}
+html[data-viewmode="mobile"] .panel{padding:15px 14px;border-radius:18px}
+html[data-viewmode="mobile"] .sec-title{font-size:19px;margin:18px 2px 10px}
+html[data-viewmode="mobile"] .btn{min-height:44px;padding:10px 14px;font-size:14.5px}
+html[data-viewmode="mobile"] input,html[data-viewmode="mobile"] select,html[data-viewmode="mobile"] textarea{font-size:15px;min-height:44px}
+html[data-viewmode="mobile"] .card h3{font-size:15px}
+html[data-viewmode="mobile"] .dock{bottom:0!important}
+html[data-viewmode="mobile"] .capsule{padding:5px 8px calc(14px + env(safe-area-inset-bottom,0px))!important}
+html[data-viewmode="mobile"] .capsule .ind{top:5px!important;bottom:calc(14px + env(safe-area-inset-bottom,0px))!important}
+html[data-viewmode="mobile"] .capsule button{min-height:52px;padding:5px 2px 4px!important;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+html[data-viewmode="mobile"] .capsule button svg{width:22px;height:22px;flex:none}
+html[data-viewmode="mobile"] .capsule button .lbl{display:block;font-size:11px;line-height:1.25;font-weight:800;white-space:nowrap}
+html[data-viewmode="mobile"] main{padding-bottom:calc(104px + env(safe-area-inset-bottom,0px))!important}
+html[data-viewmode="mobile"] body{padding-bottom:calc(104px + env(safe-area-inset-bottom,0px))!important}
+</style>
 </body>
 </html>
