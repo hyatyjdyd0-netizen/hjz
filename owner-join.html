@@ -364,12 +364,12 @@ var _origShowSuccess=showSuccess;showSuccess=function(ref,already){lastRef=ref;_
 
 /* ---- signature pad + customized agreement PDF (client-side only) ---- */
 var sig=$('sigPad'),sctx=sig.getContext('2d'),drawing=false,hasSig=false,lastRef='';
-sctx.lineWidth=4;sctx.lineCap='round';sctx.lineJoin='round';sctx.strokeStyle='#173f39';
+if(sctx){sctx.lineWidth=4;sctx.lineCap='round';sctx.lineJoin='round';sctx.strokeStyle='#173f39';}
 function sigPos(e){var r=sig.getBoundingClientRect();return{x:(e.clientX-r.left)*sig.width/r.width,y:(e.clientY-r.top)*sig.height/r.height};}
-sig.addEventListener('pointerdown',function(e){drawing=true;hasSig=true;var p=sigPos(e);sctx.beginPath();sctx.moveTo(p.x,p.y);sig.setPointerCapture(e.pointerId);e.preventDefault();});
-sig.addEventListener('pointermove',function(e){if(!drawing)return;var p=sigPos(e);sctx.lineTo(p.x,p.y);sctx.stroke();e.preventDefault();});
+sig&&sig.addEventListener('pointerdown',function(e){if(!sctx)return;drawing=true;hasSig=true;var p=sigPos(e);sctx.beginPath();sctx.moveTo(p.x,p.y);sig.setPointerCapture(e.pointerId);e.preventDefault();});
+sig&&sig.addEventListener('pointermove',function(e){if(!drawing||!sctx)return;var p=sigPos(e);sctx.lineTo(p.x,p.y);sctx.stroke();e.preventDefault();});
 ['pointerup','pointercancel','pointerleave'].forEach(function(t){sig.addEventListener(t,function(){drawing=false;});});
-$('sigClear').addEventListener('click',function(){sctx.clearRect(0,0,sig.width,sig.height);hasSig=false;});
+$('sigClear').addEventListener('click',function(){if(sctx)sctx.clearRect(0,0,sig.width,sig.height);hasSig=false;});
 function wrap(ctx,text,x,y,maxW,lh){
  var words=text.split(' '),line='';
  for(var i=0;i<words.length;i++){
