@@ -5,7 +5,7 @@
 "use strict";
 if(window.HJZ_ADMIN_LOADED)return;
 window.HJZ_ADMIN_LOADED=true;
-var SB=null,entry=null,view=null,msgEl=null,loaded=false,loading=false,overview=null,claims=[],owners=[],v2=null,requests=[],reviews=[],audit=[],diamond=null,diamondErr=false,joins=[],joinsErr=false;
+var SB=null,entry=null,view=null,msgEl=null,loaded=false,loading=false,overview=null,claims=[],owners=[],v2=null,requests=[],reviews=[],audit=[],diamond=null,diamondErr=false,joins=[],joinsErr=false,trustAdmin=null,trustErr=false;
 var diamondState={};
 var placeState={q:'',city:'all',cat:'all',missing:'all',sort:'missing',shown:40};
 var claimState={q:'',status:'all'},ownerState={q:''},requestState={q:'',status:'all'},availState={q:'',status:'all'};
@@ -291,12 +291,13 @@ function loadAll(force,btn){
   overview=res[0].data||{};claims=res[1].data||[];owners=res[2].data||[];
   v2=res[3].error?null:(res[3].data||{});diamond=res[5]&&!res[5].error?(res[5].data||null):null;diamondErr=!!(res[5]&&res[5].error);
   var joinsFetch=new Promise(function(resolve){ensureClient(function(sb){if(!sb)return resolve({error:true});sb.from('owner_join_confirmations').select('*').order('created_at',{ascending:false}).limit(200).then(resolve).catch(function(){resolve({error:true});});});});
-  var extra=[v2?rpc('hjz_admin_booking_requests',{p_status:null,p_limit:100}):Promise.resolve({data:[]}),v2?rpc('hjz_admin_reviews',{p_limit:100}):Promise.resolve({data:[]}),v2?rpc('hjz_admin_audit',{p_limit:50}):Promise.resolve({data:[]}),joinsFetch];
+  var extra=[v2?rpc('hjz_admin_booking_requests',{p_status:null,p_limit:100}):Promise.resolve({data:[]}),v2?rpc('hjz_admin_reviews',{p_limit:100}):Promise.resolve({data:[]}),v2?rpc('hjz_admin_audit',{p_limit:50}):Promise.resolve({data:[]}),joinsFetch,rpc('hjz_admin_owner_trust',{})];
   return Promise.all(extra).then(function(x){
    requests=x[0]&&!x[0].error?(x[0].data||[]):[];
    reviews=x[1]&&!x[1].error?(x[1].data||[]):[];
    audit=x[2]&&!x[2].error?(x[2].data||[]):[];
    joins=x[3]&&!x[3].error?(x[3].data||[]):[];joinsErr=!!(x[3]&&x[3].error);
+   trustAdmin=x[4]&&!x[4].error?(x[4].data||null):null;trustErr=!!(x[4]&&x[4].error);
    loaded=true;loading=false;busy(btn,false);renderAll();restoreAdminSection();
    msg(diamond?'تم تحديث الإدارة الماسية كاملة.':'تم تحديث الأساسيات. السجل الماسي بالأسماء والأرقام والحسابات ينتظر تشغيل SQL الإدارة الماسية v3 مرة واحدة.');
   });
@@ -359,7 +360,53 @@ function commissionHtml(){
   return '<tr><td>'+esc(b.place_name||'—')+'<br><span class="adm-meta">'+esc(b.booking_code||'')+'</span></td><td>'+esc(b.start_day||'—')+(b.end_day&&b.end_day!==b.start_day?' إلى '+esc(b.end_day):'')+'</td><td>'+money(b.base_total)+'</td><td><b>'+money(b.commission)+'</b></td><td>'+money(b.total)+'</td></tr>';
  }).join('');
  return head+'<div class="adm-commission"><span class="adm-meta">عمولة تقديرية مستحقة من الحجوزات المؤكدة ذات السعر المعروف</span><div class="big">'+money(v2.estimated_commission||0)+'</div><div class="adm-meta">محسوبة من '+arNum(v2.commission_counted||0)+' حجزاً مؤكداً بسعر معروف · غير محسوبة '+arNum(v2.commission_uncounted||0)+' حجزاً مؤكداً بلا سعر/عمولة محفوظة · مجموع أسعار الأماكن المحسوبة '+money(v2.commission_base_total||0)+'<br><b>تقديرية وغير محصّلة</b> ما دام الدفع تجريبياً.</div></div>'
- +(rows?'<div class="adm-scroll"><table class="adm-table"><thead><tr><th>المكان</th><th>التاريخ</th><th>سعر المكان</th><th>العمولة ٣٪</th><th>الإجمالي</th></tr></thead><tbody>'+rows+'</tbody></table></div>':'<p class="adm-empty">لا حجوزات مؤكدة ذات عمولة محفوظة بعد.</p>');
+ +(rows?'<div class="adm-scroll"><table class="adm-table"><thead><tr><th>المكان</th><th>التاريخ</th><th>سعر المكان</th><th>العمولة</th><th>الإجمالي</th></tr></thead><tbody>'+rows+'</tbody></table></div>':'<p class="adm-empty">لا حجوزات مؤكدة ذات عمولة محفوظة بعد.</p>')
+ +trustAdminHtml();
+}
+function trustAdminHtml(){
+ if(trustErr||!trustAdmin)return '<div class="adm-alert">حزمة ثقة المالك (تجربة ٠٪ وإيقاف/انسحاب وطلبات دعم) تنتظر تشغيل <b>SQL حزمة الثقة</b> (supabase-owner-trust.sql) مرة واحدة. قبل تشغيله لا نعرض أرقام تجربة وهمية.</div>';
+ var c=trustAdmin.commission||{};
+ var ownersT=trustAdmin.owners||[];
+ var support=trustAdmin.support||[];
+ var kindAr={support:'طلب دعم',pause:'إيقاف إدراج',resume:'استئناف إدراج',withdraw:'انسحاب'};
+ var h='<h4 style="margin:18px 0 8px">حزمة ثقة المالك</h4>'
+  +'<p class="sub">تجربة مجانية ٠٪ أول ٣٠ يوماً من الاعتماد أو أول ٣ حجوزات مؤكدة أيهما أولاً، بعدها ٣٪ على المؤكد فقط. لا عمولة على ملغي ولا على تأمين مسترد. الدفع تجريبي فالمبالغ تقديرية غير محصلة.</p>'
+  +'<div class="adm-grid">'
+  +stat('عمولة مؤكدة مسجلة',money(c.confirmed_total||0),arNum(c.confirmed_count||0)+' حجزاً مؤكداً بلقطة عمولة')
+  +stat('حجوزات إعفاء تجربة',arNum(c.trial_confirmed||0),'عمولتها ٠٪')
+  +stat('ملاك بتجربة سارية',arNum(ownersT.filter(function(t){return t.trial_active;}).length),'من '+arNum(ownersT.length)+' مالكاً معتمداً')
+  +stat('طلبات دعم بانتظارك',arNum(support.filter(function(x){return x.status==='pending';}).length))
+  +'</div>';
+ if(ownersT.length)h+='<div class="adm-scroll"><table class="adm-table"><thead><tr><th>المكان</th><th>الإدراج</th><th>التجربة</th><th>مؤكدة</th><th>عمولة مؤكدة</th></tr></thead><tbody>'
+  +ownersT.map(function(t){return '<tr><td>'+esc(t.place_name)+'</td><td>'+(t.listing_status==='active'?'نشط':t.listing_status==='paused'?'موقوف':'منسحب')+'</td><td>'+(t.trial_active?'سارية ٠٪ حتى '+esc(String(t.trial_ends_at).slice(0,10))+' ('+arNum(t.trial_used||0)+'/٣)':'منتهية ٣٪')+'</td><td>'+arNum(t.confirmed_count||0)+'</td><td>'+money(t.commission_confirmed||0)+'</td></tr>';}).join('')
+  +'</tbody></table></div>';
+ h+='<h4 style="margin:18px 0 8px">طلبات دعم الملاك</h4>';
+ h+=support.length?support.map(function(x){
+   var phone=(x.owner_phone||'').replace(/[^\d]/g,'');
+   return '<div class="adm-row"><div class="adm-row-top"><b>'+esc(x.place_name)+'</b><span class="adm-badge">'+esc(kindAr[x.kind]||x.kind)+'</span><span class="adm-badge">'+(x.status==='pending'?'بانتظارك':'منجز')+'</span></div>'
+    +'<div class="adm-meta">'+esc(x.owner_name||'—')+(x.owner_email?' · '+esc(x.owner_email):'')+(x.owner_phone?' · '+esc(x.owner_phone):'')+'<br>'+esc(x.message||'')+'<br>'+esc(String(x.created_at).replace('T',' ').slice(0,19))+'</div>'
+    +'<div class="adm-btns">'
+    +(phone?'<a class="btn glass" target="_blank" rel="noopener" href="https://wa.me/'+esc(phone.replace(/^0/,'966'))+'">واتساب المالك</a>':'')
+    +(x.status==='pending'?'<button type="button" class="btn primary" data-adm-support-done="'+esc(x.id)+'">تم الإنجاز</button>':'')
+    +'</div></div>';
+  }).join(''):'<p class="adm-empty">لا طلبات دعم من الملاك بعد.</p>';
+ return h;
+}
+function bindSupportButtons(){
+ view.querySelectorAll('[data-adm-support-done]').forEach(function(b){
+  b.addEventListener('click',function(){
+   if(b.dataset.armed!=='1'){b.dataset.armed='1';b.textContent='اضغط مرة ثانية للتأكيد';return;}
+   var id=b.getAttribute('data-adm-support-done');b.disabled=true;
+   ensureClient(function(sb){
+    if(!sb){msg('تعذّر الاتصال بالخادم.',true);b.disabled=false;return;}
+    sb.from('owner_support_requests').update({status:'done',updated_at:new Date().toISOString()}).eq('id',id).then(function(r){
+     if(r.error){msg('تعذّر تحديث طلب الدعم.',true);b.disabled=false;return;}
+     if(trustAdmin&&trustAdmin.support)trustAdmin.support.forEach(function(x){if(x.id===id)x.status='done';});
+     renderAll();msg('تم إنجاز طلب دعم المالك.');
+    }).catch(function(){msg('تعذّر تحديث طلب الدعم.',true);b.disabled=false;});
+   });
+  });
+ });
 }
 function claimsHtml(){
  var list=claims.filter(function(c){
@@ -416,8 +463,14 @@ function ownersHtml(){
  var list=owners.filter(function(o){
   return !ownerState.q||(o.place_name+' '+(o.owner_email||'')).toLowerCase().indexOf(ownerState.q.toLowerCase())>-1;
  });
+ var tmap={};((trustAdmin&&trustAdmin.owners)||[]).forEach(function(t){tmap[t.place_name]=t;});
  return list.map(function(o){
-  return '<div class="adm-row"><div class="adm-row-top"><b>'+esc(o.place_name)+'</b><span class="adm-badge ok">مالك معتمد</span></div><div class="adm-meta">'+esc(o.owner_email||'—')+(o.created_at?' · منذ '+esc(String(o.created_at).slice(0,10)):'')+'</div><div class="adm-btns"><button type="button" class="btn glass danger" data-adm-remove-owner="'+esc(o.place_name)+'">إلغاء الاعتماد</button></div></div>';
+  var t=tmap[o.place_name];
+  var trustLine=t?'<br>حالة الإدراج: '+(t.listing_status==='active'?'نشط':t.listing_status==='paused'?'موقوف مؤقتاً':'منسحب')
+   +' · التجربة: '+(t.trial_active?'سارية بعمولة ٠٪ حتى '+esc(String(t.trial_ends_at).slice(0,10))+' ('+arNum(t.trial_used||0)+'/٣)':'منتهية، عمولة ٣٪')
+   +' · حجوزات مؤكدة '+arNum(t.confirmed_count||0)+' · عمولة مؤكدة '+money(t.commission_confirmed||0)
+   +(t.trial_confirmed?' · إعفاء تجربة '+arNum(t.trial_confirmed)+' حجزاً':''):'';
+  return '<div class="adm-row"><div class="adm-row-top"><b>'+esc(o.place_name)+'</b><span class="adm-badge ok">مالك معتمد</span></div><div class="adm-meta">'+esc(o.owner_email||'—')+(o.created_at?' · منذ '+esc(String(o.created_at).slice(0,10)):'')+trustLine+'</div><div class="adm-btns"><button type="button" class="btn glass danger" data-adm-remove-owner="'+esc(o.place_name)+'">إلغاء الاعتماد</button></div></div>';
  }).join('')||'<p class="adm-empty">لا ملاك معتمدين مطابقين.</p>';
 }
 function statusAr(s){
@@ -610,7 +663,7 @@ function renderAll(){
  '<nav class="adm-nav" aria-label="أقسام الإدارة">'
  +'<button type="button" data-adm-jump="admSecOverview">النظرة التنفيذية</button>'
  +'<button type="button" data-adm-jump="admSecDiamond">💎 الماسية</button><button type="button" data-adm-jump="admSecDia-timeline">الخط الزمني</button><button type="button" data-adm-jump="admSecDia-users">الحسابات</button><button type="button" data-adm-jump="admSecDia-bookings">الحجوزات كاملة</button>'
- +'<button type="button" data-adm-jump="admSecCommission">العمولة ٣٪</button>'
+ +'<button type="button" data-adm-jump="admSecCommission">العمولة وحزمة الثقة</button>'
  +'<button type="button" data-adm-jump="admSecPlaces">الأماكن والنواقص</button>'
  +'<button type="button" data-adm-jump="admSecClaims">طلبات الملاك <b>'+arNum(pendingClaims)+'</b></button>'
  +'<button type="button" data-adm-jump="admSecJoins">تأكيدات الانضمام <b>'+arNum(joins.filter(function(j){return j.status==='pending';}).length)+'</b></button>'
@@ -766,7 +819,7 @@ function decideClaim(id,approve,btn){
  });
 }
 function bindAll(){
- bindJoinButtons();
+ bindJoinButtons();bindSupportButtons();
  view.querySelectorAll('[data-dia-q]').forEach(function(el){el.addEventListener('input',function(){diaState(el.getAttribute('data-dia-q')).q=el.value;paintDiamond(el.getAttribute('data-dia-q'));});});
  view.querySelectorAll('[data-dia-sort]').forEach(function(el){el.addEventListener('change',function(){diaState(el.getAttribute('data-dia-sort')).sort=el.value;paintDiamond(el.getAttribute('data-dia-sort'));});});
  view.querySelectorAll('[data-dia-type]').forEach(function(el){el.addEventListener('change',function(){diaState(el.getAttribute('data-dia-type')).type=el.value;paintDiamond(el.getAttribute('data-dia-type'));});});

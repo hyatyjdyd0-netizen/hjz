@@ -6,7 +6,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data:; connect-src 'self' https://rlohmvrtmphjcybomrpd.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>احجز | دعوة خاصة لملاك الأماكن</title>
-<meta name="description" content="دعوة خاصة من إدارة احجز لملاك الملاعب والاستراحات والشاليهات للانضمام: لوحة مالك، طلبات حجز، تقويم توفر، وعمولة ٣٪ واضحة.">
+<meta name="description" content="دعوة خاصة من إدارة احجز لملاك الأماكن: انضمام مجاني، تجربة بلا عمولة أول ٣٠ يوماً أو ٣ حجوزات مؤكدة، تحكم كامل، وانسحاب أي وقت دون شرط جزائي.">
 <meta name="robots" content="noindex, follow">
 <link rel="icon" href="./icon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -69,6 +69,11 @@ textarea{min-height:84px;resize:vertical}
 #success .ref{display:inline-block;background:#f7f3e7;border:1px dashed var(--gold);border-radius:12px;padding:6px 18px;font-weight:700;letter-spacing:.5px}
 .hp{position:absolute;left:-9999px;top:-9999px;height:1px;width:1px;overflow:hidden}
 #sigPad{width:100%;height:160px;background:#fff;border:1.5px dashed var(--gold);border-radius:14px;touch-action:none;cursor:crosshair}
+.guarantees{display:grid;gap:12px}.gcard{background:linear-gradient(150deg,#eef5f0,#fbf7ea);border:1px solid #d8e4d2;border-radius:16px;padding:15px 17px}.gcard b{color:var(--brand2);display:block;margin-bottom:3px}.gcard p{margin:0;color:var(--muted);font-size:14.5px}
+.demo{border:1.5px dashed var(--gold);border-radius:18px;padding:16px;background:#fffdf7}.demo .tag2{display:inline-block;background:#f3e9cf;color:#7a5c1e;border-radius:99px;padding:2px 12px;font-size:12.5px;font-weight:700;margin-bottom:10px}
+.demo-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.demo-stat{background:#f7f3e7;border:1px solid var(--line);border-radius:14px;padding:12px;text-align:center}.demo-stat b{display:block;font-size:22px;color:var(--brand2)}.demo-stat span{font-size:12.5px;color:var(--muted)}
+.demo-req{border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-top:10px;background:#fff}.demo-req .row{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}
+@media(min-width:640px){.guarantees{grid-template-columns:1fr 1fr}.demo-grid{grid-template-columns:repeat(4,1fr)}}
 footer{text-align:center;color:var(--muted);font-size:13px;margin-top:28px}
 @media(min-width:640px){.stats{grid-template-columns:repeat(4,1fr)}form .grid{grid-template-columns:1fr 1fr}.full{grid-column:1/-1}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
@@ -84,7 +89,7 @@ footer{text-align:center;color:var(--muted);font-size:13px;margin-top:28px}
 <div class="hero">
 <span class="tag">دعوة خاصة للملاك</span>
 <h1>مكانك يستاهل حجوزات أرتب، بدون ما جوالك ما يسكت</h1>
-<p>انضم إلى «احجز» وخلّ الضيف يشوف مكانك وسعرك وتوفرك ويطلب الحجز من الموقع، وأنت تؤكد أو ترفض من لوحتك الخاصة.</p>
+<p>انضم إلى «احجز» <b>مجاناً</b> وجرّب <b>بلا عمولة</b> أول ٣٠ يوماً أو أول ٣ حجوزات مؤكدة. خلّ الضيف يشوف مكانك وسعرك وتوفرك ويطلب الحجز من الموقع، وأنت تؤكد أو ترفض من لوحتك الخاصة — وتنسحب أي وقت دون شرط جزائي.</p>
 <div class="btns">
 <a class="btn ghost" href="#confirm">أكّد رغبتك بالانضمام</a>
 <a class="btn ghost" href="./#owner">نسخة المالك</a>
@@ -96,10 +101,40 @@ footer{text-align:center;color:var(--muted);font-size:13px;margin-top:28px}
 <h2>رسالة من إدارة احجز</h2>
 <p>السلام عليكم ورحمة الله وبركاته،</p>
 <p>يسعدنا دعوتك للانضمام إلى منصة «احجز». بنينا المنصة لتجمع الملاعب والاستراحات والشاليهات والمنتجعات والمخيمات والقاعات والمزارع في الرياض والمجمعة وحرمة في مكان واحد، بصور وأسعار وإحداثيات موثقة قدر الإمكان، وتقويم توفر يقلل الحجوزات المزدوجة والمكالمات المتكررة.</p>
-<p>إذا أكدت رغبتك من النموذج أسفل الصفحة، بتوصلنا بياناتك ونراجعها ونتواصل معك على واتساب لإكمال اعتمادك. الاعتماد يدوي من الإدارة حمايةً لك حتى لا يدّعي أحد مكانك. عمولتنا واضحة من البداية: ٣٪ على كل حجز مؤكد عبر المنصة، ولا عمولة على التأمين المسترد.</p>
+<p>إذا أكدت رغبتك من النموذج أسفل الصفحة، بتوصلنا بياناتك ونراجعها ونتواصل معك على واتساب لإكمال اعتمادك، ونساعدك في تجهيز صفحة مكانك وصوره. الاعتماد يدوي من الإدارة حمايةً لك حتى لا يدّعي أحد مكانك.</p>
+<p>وعشان تجرب بدون أي مخاطرة: <b>لا رسوم انضمام ولا اشتراك، وأول ٣٠ يوماً من اعتمادك أو أول ٣ حجوزات مؤكدة عمولتنا فيها ٠٪</b>، وبعدها ٣٪ على الحجز المؤكد فقط — لا عمولة على حجز ملغي ولا على التأمين المسترد. أنت المتحكم بسعرك وأيامك وتأكيد كل طلب، وتقدر تنسحب أي وقت دون شرط جزائي ودون حصرية وتكمل شغلك بالطريقة القديمة.</p>
 <p>نرحب فيك شريكاً معنا، ونسعى أن تكون تجربتك سهلة وواضحة من أول يوم.</p>
-<p class="sign">— إدارة احجز</p>
+<p class="sign">— فهد معزي المطيري، إدارة احجز</p>
 </div>
+
+<section class="card">
+<h2 class="sec">ضمانات المالك — جرّب بدون مخاطرة</h2>
+<div class="guarantees">
+<div class="gcard"><b>بدون أي مبلغ مقدماً</b><p>لا رسوم انضمام ولا اشتراك شهري. ما تدفع شيئاً عشان تبدأ.</p></div>
+<div class="gcard"><b>تجربة مجانية بلا عمولة</b><p>أول ٣٠ يوماً من اعتمادك أو أول ٣ حجوزات مؤكدة، أيهما ينتهي أولاً، عمولتنا فيها ٠٪. بعدها ٣٪ على الحجز المؤكد فقط.</p></div>
+<div class="gcard"><b>أنت المتحكم كلياً</b><p>سعرك وأيامك المغلقة وتأكيد أو رفض كل طلب بيدك. لا حجز يثبت دون موافقتك، ولا يُطلب من الضيف تحويل قبل تأكيدك.</p></div>
+<div class="gcard"><b>انسحب أي وقت</b><p>دون شرط جزائي ودون حصرية، من لوحتك مباشرة، وكمل شغلك بالطريقة القديمة عادي.</p></div>
+<div class="gcard"><b>شفافية كاملة</b><p>كل حجز وعمولة أو إعفاء تجريبي ظاهر في لوحتك لحظة بلحظة، واتفاقية PDF موقعة من الطرفين قبل ما تبدأ، وشارة «مالك معتمد» على مكانك.</p></div>
+<div class="gcard"><b>دعم بشري يجهزك</b><p>الإدارة تجهز صفحة مكانك وصوره معك، وتتواصل معك على واتسابك بعد تأكيدك، وتقدر ترسل طلب دعم من لوحتك أي وقت.</p></div>
+</div>
+<p class="note">بصدق: الدفع داخل المنصة تجريبي حالياً ولا يتم تحصيل مبالغ فعلية بعد، ونتفق معك كتابةً على آلية التسوية قبل تفعيل الدفع الحقيقي. تنبيهات الطلبات تظهر داخل نسخة المالك أثناء فتحها، والإشعارات الخارجية الفورية لم تُفعّل بعد.</p>
+</section>
+
+<section class="card">
+<h2 class="sec">معاينة توضيحية للوحة المالك</h2>
+<div class="demo">
+<span class="tag2">مثال توضيحي — ليست بيانات حقيقية</span>
+<div class="demo-grid">
+<div class="demo-stat"><b>٢</b><span>طلبات جديدة بانتظارك</span></div>
+<div class="demo-stat"><b>٥</b><span>حجوزات مؤكدة قادمة</span></div>
+<div class="demo-stat"><b>٠٪</b><span>عمولتك في التجربة</span></div>
+<div class="demo-stat"><b>٤٫٨ ★</b><span>تقييمك من ضيوفك</span></div>
+</div>
+<div class="demo-req"><div class="row"><b>طلب حجز جديد — مثال</b><span>الجمعة ← السبت</span><span>١٢ ضيفاً</span><span>سعر مكانك ١٠٠٠ ر.س</span><span>عمولة ٠٪ إعفاء تجربة</span></div>
+<div class="btns"><span class="btn ghost" aria-hidden="true">تأكيد الحجز</span><span class="btn ghost" aria-hidden="true">رفض الطلب</span></div></div>
+<p class="note">هكذا تبدو لوحتك: طلباتك وتقويمك وأسعارك وصورك وتقييماتك وحساب عمولتك أو إعفائك، كلها في مكان واحد.</p>
+</div>
+</section>
 
 <section class="card">
 <h2 class="sec">احجز بالأرقام</h2>
@@ -120,14 +155,14 @@ footer{text-align:center;color:var(--muted);font-size:13px;margin-top:28px}
 <li>تحكم كامل بأسعارك: وسط الأسبوع والخميس والجمعة–السبت، والعربون والتأمين والملاحظات والصور، وتظهر للزوار فور حفظها.</li>
 <li>تقييمات حقيقية فقط: لا يكتب التقييم إلا ضيف أكّدت حجزه بنفسك.</li>
 <li>رابط مباشر لمكانك تشاركه مع عملائك، وصفحة مكان بصورك وسعرك وموقعك على الخريطة.</li>
-<li>حماية ملكيتك: لا أحد يدير مكانك إلا بعد اعتماد الإدارة يدوياً والتحقق من هويتك.</li>
+<li>حماية ملكيتك: لا أحد يدير مكانك إلا بعد اعتماد الإدارة يدوياً والتحقق من هويتك، وشارة «مالك معتمد» تظهر على بطاقة مكانك وصفحته.</li>
 </ul>
 </section>
 
 <section class="card">
 <h2 class="sec">العمولة بشفافية</h2>
 <div class="example">
-<p style="margin:0">عمولة «احجز» <b>٣٪</b> على سعر حجز مكانك، تُضاف إلى إجمالي الضيف وتظهر له قبل التأكيد. مثال: مكانك بـ<b>١٠٠٠ ريال</b> ← الضيف يدفع <b>١٠٣٠ ريالاً</b>، منها ٣٠ ريالاً عمولة المنصة. <b>لا عمولة على التأمين المسترد.</b></p>
+<p style="margin:0"><b>أول ٣٠ يوماً من اعتمادك أو أول ٣ حجوزات مؤكدة: عمولتنا ٠٪</b> — مكانك بـ١٠٠٠ ريال يدفع الضيف ١٠٠٠ فقط. بعد التجربة عمولة «احجز» <b>٣٪</b> على سعر حجز مكانك للحجز المؤكد فقط، تُضاف إلى إجمالي الضيف وتظهر له قبل التأكيد: ١٠٠٠ ← الضيف يدفع <b>١٠٣٠ ريالاً</b>، منها ٣٠ عمولة. <b>لا عمولة على حجز ملغي ولا على التأمين المسترد.</b></p>
 </div>
 <p class="note">بصدق: الدفع داخل المنصة تجريبي حالياً ولا يتم تحصيل مبالغ فعلية بعد، ونتفق معك على آلية التسوية عند تفعيل الدفع الحقيقي. تنبيهات الطلبات الجديدة تظهر داخل نسخة المالك أثناء فتحها، والإشعارات الخارجية الفورية لم تُفعّل بعد.</p>
 </section>
@@ -150,13 +185,13 @@ footer{text-align:center;color:var(--muted);font-size:13px;margin-top:28px}
 <li>صور حديثة حقيقية لمكانك نفسه، بجودة واضحة.</li>
 <li>رد سريع على طلبات الحجز بالتأكيد أو الرفض.</li>
 <li>تحديث تقويم التوفر أولاً بأول ومنع الحجز المزدوج.</li>
-<li>الالتزام بالسعر والحجز المؤكد عبر المنصة، وعمولة ٣٪ المتفق عليها.</li>
+<li>الالتزام بالسعر والحجز المؤكد عبر المنصة، وعمولة ما بعد التجربة ٣٪ على الحجز المؤكد فقط.</li>
 </ul>
 </section>
 
 <section class="card">
 <h2 class="sec">اتفاقية الانضمام (معاهدة الطرفين)</h2>
-<p class="note">اتفاقية رسمية بين إدارة احجز ومالك المكان فيها كل البنود: إدراج المكان واعتماده، صحة الأسعار والصور والتوفر، تأكيد الحجوزات ومنع الحجز المزدوج، عمولة ٣٪ دون التأمين المسترد، الدفع التجريبي حالياً، الإلغاء والخصوصية ومدة الاتفاقية وإنهاؤها، ومكان توقيع الطرفين وختم المنصة.</p>
+<p class="note">اتفاقية رسمية بين إدارة احجز ومالك المكان فيها كل البنود: إدراج المكان واعتماده، صحة الأسعار والصور والتوفر، تأكيد الحجوزات ومنع الحجز المزدوج، التجربة المجانية بلا عمولة ثم ٣٪ على المؤكد فقط دون الملغي والتأمين المسترد، الانسحاب أي وقت دون شرط جزائي، الدفع التجريبي حالياً، الإلغاء والخصوصية ومدة الاتفاقية وإنهاؤها، ومكان توقيع الطرفين وختم المنصة.</p>
 <div class="btns">
 <a class="btn ghost" href="./owner-agreement.pdf" download>تنزيل الاتفاقية PDF فارغة</a>
 <a class="btn ghost" href="./owner-agreement.pdf" target="_blank" rel="noopener">معاينة الاتفاقية</a>
@@ -192,7 +227,7 @@ footer{text-align:center;color:var(--muted);font-size:13px;margin-top:28px}
 <canvas id="sigPad" width="900" height="320"></canvas>
 <div class="btns"><button type="button" class="btn ghost" id="sigClear">مسح التوقيع</button>
 <button type="button" class="btn ghost" id="pdfCustom">تنزيل اتفاقيتي المخصصة PDF</button></div></div>
-<label class="consent full"><input type="checkbox" id="consent" required><span>أؤكد أنني مالك المكان أو مفوّض بإدارته، وأن البيانات صحيحة، وأوافق على شروط الانضمام إلى «احجز» وعمولة ٣٪ على كل حجز مؤكد عبر المنصة (دون عمولة على التأمين المسترد)، وعلى تواصل الإدارة معي على واتساب لإكمال الاعتماد. *</span></label>
+<label class="consent full"><input type="checkbox" id="consent" required><span>أؤكد أنني مالك المكان أو مفوّض بإدارته، وأن البيانات صحيحة، وأوافق على شروط الانضمام إلى «احجز»: انضمام مجاني دون رسوم أو اشتراك، تجربة بعمولة ٠٪ أول ٣٠ يوماً من الاعتماد أو أول ٣ حجوزات مؤكدة أيهما أولاً، ثم عمولة ٣٪ على الحجز المؤكد فقط دون عمولة على الملغي أو التأمين المسترد، وتحكمي الكامل بسعري وأيامي وتأكيد الطلبات، وحقي بالانسحاب أي وقت دون شرط جزائي أو حصرية، وعلى تواصل الإدارة معي على واتساب لإكمال الاعتماد وتجهيز صفحة مكاني. *</span></label>
 </div>
 <div class="msg" id="formMsg" role="alert"></div>
 <div class="btns"><button type="submit" class="btn primary" id="submitBtn">أؤكد رغبتي بالانضمام</button></div>
@@ -212,7 +247,9 @@ footer{text-align:center;color:var(--muted);font-size:13px;margin-top:28px}
 
 <section class="card">
 <h2 class="sec">أسئلة شائعة</h2>
-<details><summary>هل الانضمام مجاني؟</summary><p>نعم، لا رسوم انضمام. عمولتنا ٣٪ فقط على كل حجز مؤكد عبر المنصة، وتُضاف إلى إجمالي الضيف وتظهر له قبل التأكيد.</p></details>
+<details><summary>هل الانضمام مجاني؟</summary><p>نعم، لا رسوم انضمام ولا اشتراك. وأول ٣٠ يوماً من اعتمادك أو أول ٣ حجوزات مؤكدة عمولتنا ٠٪، وبعدها ٣٪ على الحجز المؤكد فقط، تُضاف إلى إجمالي الضيف وتظهر له قبل التأكيد. لا عمولة على حجز ملغي ولا على التأمين المسترد.</p></details>
+<details><summary>أقدر أنسحب أو أوقف مكاني؟</summary><p>نعم، أي وقت ومن لوحتك مباشرة: إيقاف مؤقت أو انسحاب كامل، دون شرط جزائي ودون حصرية. الحجوزات المؤكدة قبل الانسحاب تبقى كما هي، وتكمل شغلك بالطريقة القديمة عادي.</p></details>
+<details><summary>هل أحد يثبت حجزاً على مكاني بدوني؟</summary><p>لا. كل طلب يصلك في لوحتك وأنت تؤكده أو ترفضه، ولا يُطلب من الضيف تحويل قبل تأكيدك.</p></details>
 <details><summary>من يقدر يدير مكاني؟</summary><p>أنت فقط بعد اعتماد الإدارة يدوياً والتحقق من هويتك. لا قبول تلقائياً، حمايةً لمكانك من ادعاء غيرك.</p></details>
 <details><summary>كيف يوصلني الحجز؟</summary><p>يطلب الضيف الحجز من الموقع فيصل طلباً إلى لوحتك في نسخة المالك فيه اسمه وجواله والتاريخ وعدد الضيوف والإجمالي، فتؤكده أو ترفضه. التأكيد يظهر للضيف ويصير اليوم مشغولاً، والرفض يحرر الأيام.</p></details>
 <details><summary>هل الدفع داخل المنصة شغال؟</summary><p>الدفع تجريبي حالياً ولا تحصيل فعلياً بعد. عند تفعيل الدفع الحقيقي نتفق معك على آلية تسوية مستحقاتك وعمولة المنصة قبل أي تحصيل.</p></details>
@@ -321,7 +358,7 @@ $('copyBtn').addEventListener('click',function(){
   showMsg($('shareMsg'),'انسخ الرابط يدوياً: '+PAGE_URL,'info');
  }
 });
-var shareText='السلام عليكم ورحمة الله وبركاته، معك إدارة «احجز». ندعوك للانضمام بمنصتنا لحجز الملاعب والاستراحات والشاليهات في الرياض والمجمعة وحرمة: لوحة مالك خاصة، طلبات حجز تؤكدها بنفسك، تقويم توفر، وعمولة ٣٪ واضحة على الحجز المؤكد. تفاصيل الدعوة وتأكيد الانضمام من هنا: '+PAGE_URL;
+var shareText='السلام عليكم ورحمة الله وبركاته، معك إدارة «احجز». ندعوك للانضمام مجاناً بمنصتنا لحجز الملاعب والاستراحات والشاليهات في الرياض والمجمعة وحرمة: بدون رسوم انضمام، وتجربة بلا عمولة أول ٣٠ يوماً أو أول ٣ حجوزات مؤكدة، ولوحة مالك تؤكد فيها طلباتك بنفسك وتحكم كامل بسعرك وأيامك، وتنسحب أي وقت دون شرط جزائي. تفاصيل الدعوة واتفاقية الانضمام وتأكيد رغبتك من هنا: '+PAGE_URL;
 var _origShowSuccess=showSuccess;showSuccess=function(ref,already){lastRef=ref;_origShowSuccess(ref,already);};
 
 /* ---- signature pad + customized agreement PDF (client-side only) ---- */
@@ -366,6 +403,7 @@ function makeCustomPdf(){
  var x=c.getContext('2d');
  x.fillStyle='#fffdf7';x.fillRect(0,0,1240,1754);
  x.fillStyle='#1d4a43';x.fillRect(0,0,1240,190);
+ var logoImg=new Image();logoImg.src='./icon.svg';if(logoImg.complete&&logoImg.naturalWidth)x.drawImage(logoImg,60,35,120,120);
  x.fillStyle='#fdfaf1';x.textAlign='right';x.font='700 74px "IBM Plex Sans Arabic",sans-serif';
  x.fillText('احجز',1140,95);
  x.font='400 34px "IBM Plex Sans Arabic",sans-serif';x.fillStyle='#e8f0ea';
@@ -377,20 +415,22 @@ function makeCustomPdf(){
  x.fillText('رقم التأكيد المرجعي: '+ref+'   ·   التاريخ: '+today,620,340);
  x.textAlign='right';x.fillStyle='#173f39';
  var y=430;
- function head(t){x.font='700 38px "IBM Plex Sans Arabic",sans-serif';x.fillStyle='#1d4a43';x.fillText(t,1140,y);y+=58;x.fillStyle='#173f39';x.font='400 33px "IBM Plex Sans Arabic",sans-serif';}
- function para(t){y=wrap(x,t,1140,y,1040,50)+18;}
+ function head(t){x.font='700 38px "IBM Plex Sans Arabic",sans-serif';x.fillStyle='#1d4a43';x.fillText(t,1140,y);y+=58;x.fillStyle='#173f39';x.font='400 31px "IBM Plex Sans Arabic",sans-serif';}
+ function para(t){y=wrap(x,t,1140,y,1040,46)+14;}
  head('طرفا الاتفاقية');
- para('الطرف الأول: إدارة منصة احجز، ويمثلها: فهد.');
+ para('الطرف الأول: إدارة منصة احجز، ويمثلها: فهد معزي المطيري.');
  para('الطرف الثاني (مالك المكان): '+d.owner_name+' — المكان: '+d.place_name+' — '+d.city_area+' — جوال واتساب: '+d.whatsapp_phone);
  head('بنود الاتفاقية باختصار ملزم للطرفين');
  para('١) يُدرج المكان بعد مراجعة الإدارة واعتمادها يدوياً والتحقق من الملكية أو التفويض.');
  para('٢) يلتزم المالك بصحة الأسعار والصور الحديثة الحقيقية والتوفر وتحديثها أولاً بأول.');
  para('٣) طلبات الحجز تصل لوحة المالك فيؤكدها أو يرفضها، والحجز المؤكد ملزم ويُمنع الحجز المزدوج.');
- para('٤) عمولة احجز ٣٪ من قيمة الحجز المؤكد تُضاف لإجمالي الضيف (مثال: ١٠٠٠ ← ١٠٣٠)، ولا عمولة على التأمين المسترد.');
- para('٥) الدفع داخل المنصة تجريبي حالياً ولا تحصيل فعلياً بعد، وتُتفق آلية الدفع الحقيقي والتسوية كتابةً قبل تفعيلها.');
- para('٦) الإلغاء وفق سياسة المكان المعلنة، والتقييمات بعد حجز مؤكد فقط، وبيانات الطرفين والضيوف سرية لغرض الحجوزات.');
- para('٧) مدة الاتفاقية من التوقيع، وتنتهي بإشعار قبل سبعة أيام دون أثر على الحجوزات المؤكدة، وتعديل البنود بإشعار قبل ثلاثين يوماً.');
- para('٨) تخضع الاتفاقية لأنظمة المملكة العربية السعودية، وتُحل الخلافات ودياً أولاً. حُررت من نسختين إلكترونيتين متطابقتين.');
+ para('٤) الانضمام مجاني دون رسوم أو اشتراك. أول ٣٠ يوماً من الاعتماد أو أول ٣ حجوزات مؤكدة أيهما أولاً عمولة احجز ٠٪، وبعدها ٣٪ من قيمة الحجز المؤكد فقط تُضاف لإجمالي الضيف (مثال: ١٠٠٠ ← ١٠٣٠)، ولا عمولة على حجز ملغي ولا على التأمين المسترد.');
+ para('٥) المالك متحكم كلياً بسعره وأيامه المغلقة وتأكيد أو رفض كل طلب، ولا حجز يثبت دون موافقته، ولا يُطلب من الضيف تحويل قبل تأكيد المالك.');
+ para('٦) يحق للمالك إيقاف إدراجه أو الانسحاب أي وقت دون شرط جزائي ودون حصرية، وتبقى الحجوزات المؤكدة قبل الانسحاب كما هي.');
+ para('٧) الدفع داخل المنصة تجريبي حالياً ولا تحصيل فعلياً بعد، وتُتفق آلية الدفع الحقيقي والتسوية كتابةً قبل تفعيلها.');
+ para('٨) الإلغاء وفق سياسة المكان المعلنة، والتقييمات بعد حجز مؤكد فقط، وبيانات الطرفين والضيوف سرية لغرض الحجوزات.');
+ para('٩) مدة الاتفاقية من التوقيع، وتنتهي بإشعار قبل سبعة أيام دون أثر على الحجوزات المؤكدة، وتعديل البنود بإشعار قبل ثلاثين يوماً.');
+ para('١٠) تخضع الاتفاقية لأنظمة المملكة العربية السعودية، وتُحل الخلافات ودياً أولاً. حُررت من نسختين إلكترونيتين متطابقتين.');
  para('النص الكامل للاتفاقية في ملف owner-agreement.pdf على موقع احجز، وهو المرجع عند أي اختلاف في هذا الملخص.');
  y+=30;
  x.strokeStyle='#e3dcc9';x.lineWidth=3;
@@ -399,7 +439,7 @@ function makeCustomPdf(){
  x.fillText('الطرف الأول: إدارة احجز',900,y+60);
  x.fillText('الطرف الثاني: مالك المكان',340,y+60);
  x.font='400 32px "IBM Plex Sans Arabic",sans-serif';x.fillStyle='#173f39';x.textAlign='right';
- x.fillText('الاسم: فهد',1100,y+125);
+ x.fillText('الاسم: فهد معزي المطيري',1100,y+125);
  x.fillText('التوقيع والختم:',1100,y+190);
  x.fillText('الاسم: '+d.owner_name,540,y+125);
  x.fillText('المكان: '+d.place_name,540,y+180);
