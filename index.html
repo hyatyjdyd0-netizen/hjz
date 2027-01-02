@@ -445,7 +445,7 @@ function commissionRateOf(name){var t=trustOf(name);return t&&t.commission_rate!
 function commissionLabel(rate){return rate===0?'عمولة احجز ٠٪ (تجربة المالك المجانية)':'عمولة احجز ٣٪';}
 function listingHidden(name){var t=trustOf(name);return !!(t&&t.listing_status&&t.listing_status!=='active');}
 window.HJZ_TRUST_OF=trustOf;window.HJZ_COMMISSION_LABEL=commissionLabel;window.HJZ_LISTING_HIDDEN=listingHidden;
-function cardHtml(p, i, order){ const m = mediaOf(p); const ph = m.length ? thumbImg(p,i,0) : '<div class="illus">'+towerSvg+'<span>لا توجد صور بعد</span></div>'; const price = p.price ? '<div class="price">'+esc(p.price)+'</div>' : (p.status ? '<div class="price none">'+esc(p.status)+'</div>' : '<div class="price none">السعر عند التواصل</div>'); const d = reduced() ? 0 : Math.min(order||0, 8) * 18; var tr=trustOf(p.name);var vb=tr&&tr.listing_status==='active'?'<span class="owner-verified'+(tr.trial_active?' trial':'')+'">✓ مالك معتمد</span>':'';return '<button class="card glass" data-open="'+i+'" style="--d:'+d+'ms"><div class="ph">'+ph+'<span class="badge glass">'+esc(CAT[p.cat]||'')+'</span></div>'+ '<div class="bd"><h3>'+esc(p.name)+'</h3><div class="tag">'+esc(p.tag||p.area||'')+'</div>'+vb+price+'</div></button>'; } const io = ('IntersectionObserver' in window) ? new IntersectionObserver(es=>{ es.forEach(en=>{ if(en.isIntersecting){ en.target.classList.add('in'); io.unobserve(en.target); } }); },{threshold:.06, rootMargin:'0px 0px -4% 0px'}) : null; function staggerIn(container){ container.querySelectorAll('.card').forEach(c=>{ if(reduced() || !io){ c.classList.add('in'); } else io.observe(c); }); } let featuredList=[],featuredShown=0; const FEATURED_BATCH=18,GRID_BATCH=36; let gridList=[],gridShown=0;
+function cardHtml(p, i, order){ const m = mediaOf(p); const ph = m.length ? thumbImg(p,i,0) : '<div class="illus">'+towerSvg+'<span>لا توجد صور بعد</span></div>'; const price = p.price ? '<div class="price">'+esc(p.price)+'</div>' : (p.status ? '<div class="price none">'+esc(p.status)+'</div>' : '<div class="price none">السعر عند التواصل</div>'); const d = reduced() ? 0 : Math.min(order||0, 8) * 18; var tr=trustOf(p.name);var vb=tr&&tr.listing_status==='active'?'<span class="owner-verified'+(tr.trial_active?' trial':'')+'">✓ مالك معتمد</span>':'';return '<button class="card glass" data-open="'+i+'" style="--d:'+d+'ms"><div class="ph">'+ph+'<span class="badge glass">'+esc(CAT[p.cat]||'')+'</span></div>'+ '<div class="bd"><h3>'+esc(p.name)+'</h3><div class="tag">'+esc(p.tag||p.area||'')+'</div>'+vb+price+'<div class="hjz-final" data-final-price="'+esc(p.name)+'"></div></div></button>'; } const io = ('IntersectionObserver' in window) ? new IntersectionObserver(es=>{ es.forEach(en=>{ if(en.isIntersecting){ en.target.classList.add('in'); io.unobserve(en.target); } }); },{threshold:.06, rootMargin:'0px 0px -4% 0px'}) : null; function staggerIn(container){ container.querySelectorAll('.card').forEach(c=>{ if(reduced() || !io){ c.classList.add('in'); } else io.observe(c); }); } let featuredList=[],featuredShown=0; const FEATURED_BATCH=18,GRID_BATCH=36; let gridList=[],gridShown=0;
 function paintMore(kind){ const list=kind==='featured'?featuredList:gridList, shown=kind==='featured'?featuredShown:gridShown; const btn=$('#'+kind+'More'),info=$('#'+kind+'MoreInfo'),wrap=$('#'+kind+'MoreWrap'); if(wrap)wrap.hidden=!list.length; if(btn)btn.hidden=shown>=list.length; if(info)info.textContent=list.length?('المعروض '+arNum(Math.min(shown,list.length))+' من '+arNum(list.length)):''; }
 function appendBatch(kind){ const el=$('#'+kind); if(!el)return; const list=kind==='featured'?featuredList:gridList; let shown=kind==='featured'?featuredShown:gridShown; const batch=kind==='featured'?FEATURED_BATCH:GRID_BATCH; const next=list.slice(shown,shown+batch); if(next.length){ el.insertAdjacentHTML('beforeend',next.map(([p,i],o)=>cardHtml(p,i,shown+o)).join('')); shown+=next.length; if(kind==='featured')featuredShown=shown; else gridShown=shown; staggerIn(el); if(window.HJZ_HYDRATE_THUMBS)window.HJZ_HYDRATE_THUMBS(el); } paintMore(kind); }
 function renderFeatured(){ featuredList=PLACES.map((p,i)=>[p,i]).filter(([p])=>!listingHidden(p.name)&&(p.price||mediaOf(p).length)); featuredShown=0; const el=$('#featured'); el.innerHTML=''; appendBatch('featured'); } const FILTERS = [['all','الكل'],['majmaah','المجمعة'],['hurmah','حرمة'],['riyadh','الرياض'],['field','ملاعب'],['rest','استراحات'],['chalet','شاليهات'],['camp','مخيمات وقاعات'],['priced','بسعر معروف'],['media','بصور حقيقية']]; function cityOf(p){ if(p.city) return p.city; return ((p.area||'')+(p.address||'')).includes('حرمة')?'hurmah':'majmaah'; } let district='all';
@@ -621,7 +621,9 @@ function quoteDetailed(place,start,end,optVal){
  var ov=window.HJZ_OVERRIDES&&window.HJZ_OVERRIDES[place.name];
  var lines=rangeDays(start,end).map(function(dt){
   var dow=dt.getDay(),v=null;
-  if(ov){v=dow===4?(ov.thursday_price!=null?ov.thursday_price:ov.weekday_price):((dow===5||dow===6)?(ov.weekend_price!=null?ov.weekend_price:ov.weekday_price):ov.weekday_price);}
+  var lm=window.HJZ_LASTMINUTE&&window.HJZ_LASTMINUTE[place.name];
+  if(lm&&lm.day===iso(dt))v=lm.price;
+  if(v==null&&ov){v=dow===4?(ov.thursday_price!=null?ov.thursday_price:ov.weekday_price):((dow===5||dow===6)?(ov.weekend_price!=null?ov.weekend_price:ov.weekday_price):ov.weekday_price);}
   if(v==null&&rule)v=rule.day(dow,optVal);
   return {date:iso(dt),dow:dt.getDay(),amount:v};
  });
@@ -4771,5 +4773,946 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 })();
 </script>
 
+<style id="hjz-historic-css">
+/* الحزمة التاريخية hjz-v64 */
+.hjz-hist-panel{margin-top:18px;padding:18px;border-radius:22px}
+.hjz-hist-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.hjz-hist-head h3{margin:0}
+.hjz-final{margin-top:6px;font-size:.92em;opacity:.92;line-height:1.7}
+.hjz-lm-badge{display:inline-block;background:rgba(201,168,106,.22);border:1px solid rgba(201,168,106,.55);border-radius:999px;padding:2px 10px;font-size:.85em;font-weight:700}
+.hjz-tonight-card{display:flex;gap:12px;align-items:center;border:1px solid var(--border,rgba(0,0,0,.08));border-radius:18px;padding:14px;margin-top:10px;background:var(--surface,rgba(255,255,255,.35))}
+.hjz-tonight-card .btn{flex:none}
+.hjz-split-row{display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin-top:10px}
+.hjz-split-row label{display:flex;flex-direction:column;gap:6px;font-weight:600}
+.hjz-split-row input,.hjz-split-row select{padding:11px;border-radius:12px;font-family:inherit}
+.hjz-tool{border-top:1px solid var(--border,rgba(0,0,0,.08));padding-top:14px;margin-top:14px}
+.hjz-split{border-top:1px solid var(--border,rgba(0,0,0,.08));padding-top:12px;margin-top:12px}
+.booking .hjz-split{margin-inline:4px}
+.hjz-vote-opt{display:flex;gap:12px;align-items:center;border:1px solid var(--border,rgba(0,0,0,.08));border-radius:18px;padding:14px;margin-top:10px}
+.hjz-vote-opt.winner{border-color:rgba(201,168,106,.8);background:rgba(201,168,106,.12)}
+.hjz-vote-bar{height:8px;border-radius:999px;background:rgba(127,127,127,.18);overflow:hidden;margin:8px 0 4px}
+.hjz-vote-bar i{display:block;height:100%;background:#2f6f66;border-radius:999px;transition:width .35s ease}
+.hjz-taste-form{display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin:10px 0}
+.hjz-taste-form label{display:flex;flex-direction:column;gap:6px;font-weight:600}
+.hjz-taste-form input,.hjz-taste-form select{padding:11px;border-radius:12px;font-family:inherit}
+.hjz-mini-grid{margin-top:8px}
+.hjz-timeline{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:8px;font-size:.88em}
+.hjz-timeline span{border:1px solid var(--border,rgba(0,0,0,.12));border-radius:999px;padding:3px 10px;opacity:.55}
+.hjz-timeline span.on{opacity:1;font-weight:700;background:rgba(47,111,102,.14);border-color:rgba(47,111,102,.5)}
+.hjz-timeline i{width:14px;height:2px;background:rgba(127,127,127,.4);border-radius:2px}
+@media (max-width:560px){.hjz-tonight-card,.hjz-vote-opt{align-items:flex-start;flex-direction:column}.hjz-tonight-card .btn,.hjz-vote-opt .btn{width:100%}}
+</style>
+<script id="hjz-historic-js">
+/* ===== الحزمة التاريخية hjz-v64 =====
+   الليلة، تنبيه الفراغ، تصويت الشلة، تقسيم المبلغ، حجز متكرر،
+   عروض آخر لحظة، سعر نهائي، ضيف ثم ربط، حالة لحظية، ذاكرة ذوق.
+   حدود صادقة: لا توفر مؤكد إلا بتأكيد المالك، لا إشعار خارجي فوري،
+   الدفع تجريبي، والتصويت/العروض الخادمية تعمل بعد SQL الحزمة. */
+(function(){
+"use strict";
+function esc(x){return String(x==null?'':x).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function ar(n){return String(n).replace(/\d/g,function(d){return '٠١٢٣٤٥٦٧٨٩'[d];});}
+function money(n){return n==null?'—':ar(Number(n).toLocaleString('en-US'))+' ر.س';}
+function read(k,f){try{var v=JSON.parse(localStorage.getItem(k));return v==null?f:v;}catch(e){return f;}}
+function write(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
+function iso(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function todayIso(){return iso(new Date());}
+function fmtDay(s){try{return new Date(s+'T00:00:00').toLocaleDateString('ar-SA-u-ca-gregory',{weekday:'long',day:'numeric',month:'long'});}catch(e){return s;}}
+function toast(t){
+ var old=document.querySelector('.hjz-hist-toast');if(old)old.remove();
+ var el=document.createElement('div');el.className='hjz-toast glass-strong hjz-hist-toast';el.setAttribute('role','status');
+ el.style.cssText='position:fixed;bottom:calc(104px + env(safe-area-inset-bottom));inset-inline:16px;z-index:1200;border-radius:18px;padding:14px 18px;text-align:center;font-weight:600';
+ el.textContent=t;document.body.appendChild(el);
+ setTimeout(function(){el.remove();},5200);
+ if(window.Notification&&Notification.permission==='granted'&&document.hidden){
+  try{new Notification('احجز',{body:t});}catch(e){}
+ }
+}
+var SB=null,currentUser=null,userPos=null,serverReady={alerts:null,vote:null,offers:null,taste:null};
+function ensure(cb){
+ if(SB)return cb(SB);
+ if(window.HJZ_SUPABASE){SB=window.HJZ_SUPABASE;return cb(SB);}
+ if(window.HJZ_SB_ENSURE)return window.HJZ_SB_ENSURE(function(sb){SB=sb;cb(sb);});
+ cb(null);
+}
+function refreshUser(cb){
+ ensure(function(sb){
+  if(!sb){currentUser=null;if(cb)cb(null);return;}
+  sb.auth.getSession().then(function(r){
+   currentUser=(r&&r.data&&r.data.session)?r.data.session.user:null;
+   if(cb)cb(currentUser);
+  }).catch(function(){currentUser=null;if(cb)cb(null);});
+ });
+}
+function places(){return (typeof PLACES!=='undefined'&&Array.isArray(PLACES))?PLACES:[];}
+function placeIdx(name){var ps=places();for(var i=0;i<ps.length;i++)if(ps[i].name===name)return i;return -1;}
+function cityOfP(p){
+ if(p.city)return p.city;
+ var hay=(p.area||'')+' '+(p.address||'');
+ if(hay.indexOf('حرمة')>-1)return 'hurmah';
+ if(hay.indexOf('الرياض')>-1)return 'riyadh';
+ /* أماكن الرياض الموسعة تحمل city غالباً؛ الباقي مجمعة */
+ return 'majmaah';
+}
+function cityLabel(c){return c==='riyadh'?'الرياض':c==='hurmah'?'حرمة':'المجمعة';}
+function trust(name){return window.HJZ_TRUST_OF?window.HJZ_TRUST_OF(name):((window.HJZ_TRUST||{})[name]||null);}
+function rateOf(name){return window.commissionRateOf?commissionRateOf(name):0.03;}
+function hiddenListing(name){return window.HJZ_LISTING_HIDDEN?HJZ_LISTING_HIDDEN(name):false;}
+function unavailableStatus(p){return /مباع|لا يؤجر|غير متاح حالياً|موقوف|غير جاهز/.test(p.status||'');}
+function minBase(p){
+ var ov=(window.HJZ_OVERRIDES||{})[p.name];
+ if(ov){var vals=[ov.weekday_price,ov.thursday_price,ov.weekend_price].filter(function(v){return v!=null;});
+  if(vals.length)return Math.min.apply(null,vals);}
+ if(!p.price)return null;
+ var nums=String(p.price).replace(/[٠-٩]/g,function(d){return '٠١٢٣٤٥٦٧٨٩'.indexOf(d);}).match(/\d[\d,]*/g);
+ if(!nums)return null;
+ nums=nums.map(function(x){return Number(x.replace(/,/g,''));}).filter(function(x){return x>=50;});
+ return nums.length?Math.min.apply(null,nums):null;
+}
+function finalOf(p){
+ var base=minBase(p);if(base==null)return null;
+ var rate=rateOf(p.name),comm=Math.round(base*rate);
+ var ov=(window.HJZ_OVERRIDES||{})[p.name];
+ return {base:base,rate:rate,commission:comm,total:base+comm,deposit:(ov&&ov.deposit!=null)?ov.deposit:null};
+}
+function busyOn(name,day){
+ var pub=(window.HJZ_PUBLIC_BOOKED||{})[name];
+ if(pub&&pub[day])return pub[day];
+ var hit=read('hjz-bookings-v2',[]).some(function(b){
+  return b&&b.placeName===name&&(b.status==='confirmed'||b.status==='hold')&&day>=b.start&&day<=b.end;});
+ return hit?'booked':null;
+}
+function distKm(lat,lng){
+ if(!userPos||typeof lat!=='number'||typeof lng!=='number')return null;
+ var R=6371,x=(lat-userPos.lat)*Math.PI/180,y=(lng-userPos.lng)*Math.PI/180;
+ var h=Math.sin(x/2)*Math.sin(x/2)+Math.cos(userPos.lat*Math.PI/180)*Math.cos(lat*Math.PI/180)*Math.sin(y/2)*Math.sin(y/2);
+ return 2*R*Math.asin(Math.sqrt(h));
+}
+function fmtDist(km){return km==null?'':(km<1?ar(Math.round(km*1000))+' م':ar(km.toFixed(1).replace('.','٫'))+' كم');}
+function openPlace(i,day){
+ if(typeof openDetail==='function')openDetail(i);
+ if(day){
+  try{
+   var nav=read('hjz-nav-state',{});nav.view='detail';nav.place=i;nav.start=day;nav.end=day;nav.step=1;
+   write('hjz-nav-state',nav);
+   if(window.HJZ_NAV_SAVE)HJZ_NAV_SAVE({view:'detail',place:i,start:day,end:day,step:1});
+  }catch(e){}
+ }
+}
+
+/* ---------- ٧) سعر نهائي من أول نظرة + شارة عرض اليوم ---------- */
+var lastMinute={}; /* name -> {day,price,note} */
+function paintFinalPrices(root){
+ (root||document).querySelectorAll('[data-final-price]').forEach(function(el){
+  var name=el.getAttribute('data-final-price'),i=placeIdx(name);if(i<0)return;
+  var p=places()[i],f=finalOf(p),lm=lastMinute[name];
+  var lmToday=lm&&lm.day===todayIso()?lm:null;
+  if(lmToday){
+   var rate=rateOf(name),tot=lmToday.price+Math.round(lmToday.price*rate);
+   el.innerHTML='<span class="hjz-lm-badge">🔥 عرض اليوم من المالك</span> الإجمالي اليوم <b>'+money(tot)+'</b> شامل '+(rate===0?'عمولة ٠٪ (تجربة المالك)':'عمولة احجز ٣٪');
+   return;
+  }
+  if(!f){el.innerHTML='السعر النهائي عند تأكيد المالك';return;}
+  el.innerHTML='يبدأ الإجمالي من <b>'+money(f.total)+'</b> شامل '+(f.rate===0?'عمولة ٠٪ (تجربة المالك المجانية)':'عمولة احجز ٣٪')
+   +(f.deposit!=null?' · العربون '+money(f.deposit):'');
+ });
+}
+var paintTimer=null;
+function schedulePaint(){
+ clearTimeout(paintTimer);
+ paintTimer=setTimeout(function(){paintFinalPrices(document);},80);
+}
+
+/* ---------- ١٠) ذاكرة ذوق ---------- */
+var TASTE_KEY='hjz-taste-v1';
+function taste(){return read(TASTE_KEY,{city:'',cat:'',budget:null,cats:{},cities:{}});}
+function saveTaste(t,sync){
+ write(TASTE_KEY,t);renderForYou();
+ if(sync!==false&&currentUser){
+  ensure(function(sb){if(!sb)return;
+   sb.from('user_taste_prefs').upsert({user_id:currentUser.id,city:t.city||null,cat:t.cat||null,budget:t.budget||null,updated_at:new Date().toISOString()},{onConflict:'user_id'})
+    .then(function(r){serverReady.taste=!r.error;}).catch(function(){serverReady.taste=false;});
+  });
+ }
+}
+function learnTaste(p){
+ var t=taste();t.cats=t.cats||{};t.cities=t.cities||{};
+ if(p.cat)t.cats[p.cat]=(t.cats[p.cat]||0)+1;
+ var c=cityOfP(p);t.cities[c]=(t.cities[c]||0)+1;
+ if(!t.city&&t.cities[c]>=3)t.city=c;
+ if(!t.cat&&p.cat&&t.cats[p.cat]>=3)t.cat=p.cat;
+ saveTaste(t,false);
+}
+function tasteScore(p){
+ var t=taste(),s=0,f=finalOf(p);
+ if(t.city&&cityOfP(p)===t.city)s+=4;
+ if(t.cat&&p.cat===t.cat)s+=4;
+ s+=Math.min(3,(t.cats&&t.cats[p.cat])||0);
+ s+=Math.min(3,(t.cities&&t.cities[cityOfP(p)])||0);
+ if(t.budget&&f&&f.total<=t.budget)s+=3;
+ if(p.media&&p.media.length)s+=1;
+ if(trust(p.name)&&trust(p.name).listing_status==='active')s+=2;
+ return s;
+}
+function renderForYou(){
+ var box=document.getElementById('hjzForYou');if(!box)return;
+ var t=taste(),has=t.city||t.cat||t.budget||Object.keys(t.cats||{}).length;
+ var list=places().map(function(p,i){return{p:p,i:i,s:tasteScore(p)};})
+  .filter(function(x){return !hiddenListing(x.p.name)&&!unavailableStatus(x.p);})
+  .sort(function(a,b){return b.s-a.s;}).slice(0,6);
+ box.innerHTML='<div class="hjz-hist-head"><h3>مختار لك</h3>'
+  +'<button type="button" class="btn glass" id="hjzTasteReset">إعادة ضبط ذوقي</button></div>'
+  +'<p class="sub">'+(has?'مرتبة حسب مدينتك ونوعك وميزانيتك من اختياراتك الصريحة وتصفحك على هذا الجهاز فقط.':'اختر مدينتك ونوعك المفضل وميزانيتك، ونرتب لك الرئيسية عليها. تبقى على جهازك ما لم تسجل دخولك.')
+  +'</p><div class="hjz-taste-form">'
+  +'<label>المدينة<select id="hjzTasteCity" class="glass"><option value="">الكل</option>'
+  +[['majmaah','المجمعة'],['hurmah','حرمة'],['riyadh','الرياض']].map(function(o){return '<option value="'+o[0]+'"'+(t.city===o[0]?' selected':'')+'>'+o[1]+'</option>';}).join('')
+  +'</select></label><label>النوع المفضل<select id="hjzTasteCat" class="glass"><option value="">الكل</option>'
+  +[['field','ملاعب'],['rest','استراحات'],['chalet','شاليهات'],['camp','مخيمات وقاعات']].map(function(o){return '<option value="'+o[0]+'"'+(t.cat===o[0]?' selected':'')+'>'+o[1]+'</option>';}).join('')
+  +'</select></label><label>ميزانية اليوم (ر.س)<input id="hjzTasteBudget" class="glass" type="number" inputmode="numeric" min="0" placeholder="مثال ٨٠٠" value="'+(t.budget||'')+'"></label>'
+  +'<button type="button" class="btn primary" id="hjzTasteSave">حفظ ذوقي</button></div>'
+  +'<div class="grid hjz-mini-grid">'+list.map(function(x){
+    return (typeof cardHtml==='function')?cardHtml(x.p,x.i,0):'';
+   }).join('')+'</div>';
+ var save=box.querySelector('#hjzTasteSave');
+ if(save)save.addEventListener('click',function(){
+  var nt=taste();
+  nt.city=box.querySelector('#hjzTasteCity').value;
+  nt.cat=box.querySelector('#hjzTasteCat').value;
+  var b=Number(box.querySelector('#hjzTasteBudget').value)||null;nt.budget=b;
+  saveTaste(nt);toast('حُفظ ذوقك، ورتبنا «مختار لك» عليه.');
+ });
+ var reset=box.querySelector('#hjzTasteReset');
+ if(reset)reset.addEventListener('click',function(){
+  localStorage.removeItem(TASTE_KEY);
+  if(currentUser)ensure(function(sb){if(sb)sb.from('user_taste_prefs').delete().eq('user_id',currentUser.id).then(function(){},function(){});});
+  renderForYou();toast('أُعيد ضبط ذوقك وحُذف من هذا الجهاز.');
+ });
+ paintFinalPrices(box);
+ if(window.HJZ_LOAD_THUMBS)HJZ_LOAD_THUMBS();
+}
+
+/* ---------- ١) أبي مكان الليلة ---------- */
+function tonightList(city){
+ var day=todayIso();
+ return places().map(function(p,i){
+  var f=finalOf(p),tr=trust(p.name),approved=!!(tr&&tr.listing_status==='active');
+  return {p:p,i:i,f:f,approved:approved,dist:distKm(p.lat,p.lng),busy:busyOn(p.name,day)};
+ }).filter(function(x){
+  if(hiddenListing(x.p.name)||unavailableStatus(x.p)||x.busy)return false;
+  if(city&&city!=='all'&&cityOfP(x.p)!==city)return false;
+  return true;
+ }).sort(function(a,b){
+  if(b.approved!==a.approved)return b.approved?1:-1;
+  if(a.dist!=null&&b.dist!=null&&Math.abs(a.dist-b.dist)>0.5)return a.dist-b.dist;
+  var pa=a.f?a.f.total:1e12,pb=b.f?b.f.total:1e12;
+  return pa-pb;
+ }).slice(0,12);
+}
+function renderTonight(){
+ var box=document.getElementById('hjzTonight');if(!box)return;
+ var sel=box.querySelector('#hjzTonightCity');
+ var city=sel?sel.value:(taste().city||'all');
+ var list=tonightList(city);
+ var day=todayIso();
+ box.querySelector('#hjzTonightList').innerHTML=list.length?list.map(function(x){
+  var p=x.p;
+  return '<div class="hjz-tonight-card"><div style="flex:1;min-width:0"><b>'+esc(p.name)+'</b>'
+   +'<div class="sub">'+esc(cityLabel(cityOfP(p)))+(p.area?' · '+esc(p.area):'')
+   +(x.dist!=null?' · يبعد '+fmtDist(x.dist):'')+'</div>'
+   +'<div class="sub">'+(x.f?'الإجمالي يبدأ من <b>'+money(x.f.total)+'</b> شامل '+(x.f.rate===0?'عمولة ٠٪':'عمولة ٣٪'):'السعر عند تأكيد المالك')
+   +(x.f&&x.f.deposit!=null?' · العربون '+money(x.f.deposit):'')+'</div>'
+   +'<div class="sub">'+(x.approved?'✓ مالك معتمد — لا يظهر مشغولاً اليوم في تقويمه، والتأكيد النهائي منه.':'توفر اليوم غير مؤكد بعد — يثبت بتأكيد المكان.')+'</div></div>'
+   +'<button type="button" class="btn primary" data-tonight-open="'+x.i+'">احجز الليلة</button></div>';
+ }).join(''):'<p class="sub">لا أماكن ظاهرة متاحة اليوم ضمن اختيارك بحسب التوفر المعروف. جرّب مدينة ثانية أو فعّل «نبّهني إذا فضي» من صفحة المكان.</p>';
+ box.querySelectorAll('[data-tonight-open]').forEach(function(b){
+  b.addEventListener('click',function(){openPlace(Number(b.dataset.tonightOpen),day);});
+ });
+}
+
+/* ---------- ٢) تنبيه الفراغ ---------- */
+var ALERT_KEY='hjz-availability-alerts-v1';
+function alerts(){return read(ALERT_KEY,[]);}
+function saveAlerts(a){write(ALERT_KEY,a);renderAlertsPanel();}
+function addAlert(name,day){
+ var a=alerts().filter(function(x){return !(x.place===name&&x.day===day);});
+ a.push({place:name,day:day,wasBusy:!!busyOn(name,day),notified:false,at:Date.now()});
+ saveAlerts(a);
+ if(currentUser){
+  ensure(function(sb){if(!sb)return;
+   sb.from('availability_alerts').upsert({user_id:currentUser.id,place_name:name,day:day},{onConflict:'user_id,place_name,day'})
+    .then(function(r){serverReady.alerts=!r.error;}).catch(function(){serverReady.alerts=false;});
+  });
+ }
+ toast(busyOn(name,day)?'فعّلنا تنبيه الفراغ: بننبهك هنا أول ما يفضي '+fmtDay(day)+' في '+name+'.'
+  :'هذا اليوم لا يظهر مشغولاً الآن، وحفظنا تنبيهك احتياطاً لو تغيّر.');
+ if(window.Notification&&Notification.permission==='default'){
+  Notification.requestPermission().then(function(){},function(){});
+ }
+}
+function checkAlerts(){
+ var a=alerts(),changed=false,td=todayIso();
+ a=a.filter(function(x){if(x.day<td){changed=true;return false;}return true;});
+ a.forEach(function(x){
+  var busy=busyOn(x.place,x.day);
+  if(busy&&!x.wasBusy){x.wasBusy=true;changed=true;}
+  if(x.wasBusy&&!busy&&!x.notified){
+   x.notified=true;changed=true;
+   toast('فضي اليوم! '+x.place+' صار متاحاً ظاهرياً في '+fmtDay(x.day)+' — أكّد مع المالك بسرعة.');
+  }
+ });
+ if(changed)saveAlerts(a);else renderAlertsPanel();
+}
+function renderAlertsPanel(){
+ var box=document.getElementById('hjzAlertsPanel');if(!box)return;
+ var a=alerts();
+ box.innerHTML='<h3>تنبيهات الفراغ</h3>'
+  +(a.length?a.map(function(x,idx){
+    return '<div class="hjz-req"><b>'+esc(x.place)+'</b><br><small>'+esc(fmtDay(x.day))
+     +' · '+(busyOn(x.place,x.day)?'ما زال مشغولاً بحسب التوفر المعروف':'لا يظهر مشغولاً الآن')
+     +(x.notified?' · نبهناك ✓':'')+'</small>'
+     +'<div class="acts"><button type="button" class="btn glass" data-alert-open="'+esc(x.place)+'" data-alert-day="'+esc(x.day)+'">فتح المكان</button>'
+     +'<button type="button" class="btn glass danger" data-alert-del="'+idx+'">حذف التنبيه</button></div></div>';
+   }).join('')
+   :'<p class="sub">لا تنبيهات بعد. من صفحة أي مكان مشغول اضغط «نبّهني إذا فضي».</p>')
+  +'<p class="sub">التنبيه يصلك داخل الموقع وإشعار متصفح بإذنك عند فتحه أو عودتك له؛ لا إشعار خارجي فوري بعد.</p>';
+ box.querySelectorAll('[data-alert-del]').forEach(function(b){
+  b.addEventListener('click',function(){
+   var list=alerts(),gone=list.splice(Number(b.dataset.alertDel),1)[0];saveAlerts(list);
+   if(gone&&currentUser)ensure(function(sb){if(sb)sb.from('availability_alerts').delete()
+    .eq('user_id',currentUser.id).eq('place_name',gone.place).eq('day',gone.day).then(function(){},function(){});});
+  });
+ });
+ box.querySelectorAll('[data-alert-open]').forEach(function(b){
+  b.addEventListener('click',function(){var i=placeIdx(b.dataset.alertOpen);if(i>=0)openPlace(i,b.dataset.alertDay);});
+ });
+}
+
+/* ---------- ٤) تقسيم المبلغ ---------- */
+function splitCalc(total,n){
+ n=Math.max(1,Math.min(100,Math.floor(n)||1));
+ var share=Math.ceil(total/n);
+ return {n:n,share:share,total:total};
+}
+function splitText(place,day,total,n){
+ var s=splitCalc(total,n);
+ return 'يا شباب، حجزنا '+place+(day?' يوم '+fmtDay(day):'')+' عبر احجز.\n'
+  +'الإجمالي '+money(total)+' شامل العمولة، وعددنا '+ar(s.n)+'، فحصة كل واحد '+money(s.share)+'.\n'
+  +'حوّلوا حصتكم لصاحب الحجز، والدفع داخل الموقع تجريبي حالياً فلا رابط دفع هنا.';
+}
+function splitBoxHtml(place,day,total){
+ return '<div class="hjz-split" data-split-place="'+esc(place)+'" data-split-day="'+esc(day||'')+'" data-split-total="'+(total||'')+'">'
+  +'<b>تقسيم المبلغ على الشلة</b>'
+  +(total!=null
+    ?'<div class="hjz-split-row"><label>عدد الشلة <input type="number" inputmode="numeric" min="1" max="100" value="4" class="glass hjz-split-n"></label>'
+     +'<span class="hjz-split-out"></span></div>'
+     +'<div class="actions"><button type="button" class="btn glass hjz-split-copy">نسخ النص</button>'
+     +'<a class="btn glass hjz-split-wa" target="_blank" rel="noopener" href="#">مشاركة واتساب</a></div>'
+    :'<p class="sub">يظهر التقسيم بعد معرفة الإجمالي عند تأكيد السعر.</p>')
+  +'</div>';
+}
+function bindSplit(root){
+ (root||document).querySelectorAll('.hjz-split[data-split-total]').forEach(function(box){
+  if(box.dataset.bound||!box.dataset.splitTotal||!box.querySelector('.hjz-split-n'))return;box.dataset.bound='1';
+  var total=Number(box.dataset.splitTotal),place=box.dataset.splitPlace,day=box.dataset.splitDay;
+  var input=box.querySelector('.hjz-split-n'),out=box.querySelector('.hjz-split-out'),wa=box.querySelector('.hjz-split-wa');
+  function paint(){
+   var s=splitCalc(total,Number(input.value));
+   out.innerHTML='حصة كل واحد <b>'+money(s.share)+'</b> من '+money(total);
+   wa.href='https://wa.me/?text='+encodeURIComponent(splitText(place,day,total,s.n));
+  }
+  input.addEventListener('input',paint);paint();
+  box.querySelector('.hjz-split-copy').addEventListener('click',function(){
+   var txt=splitText(place,day,total,Number(input.value));
+   if(navigator.clipboard)navigator.clipboard.writeText(txt).then(function(){toast('نُسخ نص التقسيم.');},function(){toast(txt);});
+   else toast(txt);
+  });
+ });
+}
+
+/* ---------- ٣) تصويت العائلة والشلة ---------- */
+function voterId(){
+ var id=localStorage.getItem('hjz-voter-id');
+ if(!id){id='v'+Math.random().toString(36).slice(2)+Date.now().toString(36);localStorage.setItem('hjz-voter-id',id);}
+ return id;
+}
+function b64urlEncode(obj){
+ return btoa(unescape(encodeURIComponent(JSON.stringify(obj)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+}
+function b64urlDecode(s){
+ s=s.replace(/-/g,'+').replace(/_/g,'/');
+ while(s.length%4)s+='=';
+ return JSON.parse(decodeURIComponent(escape(atob(s))));
+}
+var currentPoll=null;
+function pollLink(poll){
+ var base=location.origin+location.pathname;
+ if(poll.code)return base+'#vote-'+poll.code;
+ return base+'#vote='+b64urlEncode({places:poll.places,day:poll.day});
+}
+function createPoll(names,day,cb){
+ ensure(function(sb){
+  if(!sb)return cb({places:names,day:day,local:true});
+  sb.rpc('hjz_create_vote_poll',{p_places:names,p_day:day}).then(function(r){
+   if(r.error||!r.data){serverReady.vote=false;return cb({places:names,day:day,local:true});}
+   serverReady.vote=true;
+   cb({code:String(r.data),places:names,day:day});
+  }).catch(function(){serverReady.vote=false;cb({places:names,day:day,local:true});});
+ });
+}
+function loadPollFromHash(){
+ var h=location.hash||'';
+ var m=h.match(/^#vote-([A-Z0-9]{6,12})$/i);
+ var m2=h.match(/^#vote=(.+)$/);
+ if(!m&&!m2)return false;
+ if(m2){
+  try{var d=b64urlDecode(m2[1]);currentPoll={places:d.places||[],day:d.day||'',local:true};renderVote();return true;}
+  catch(e){return false;}
+ }
+ var code=m[1].toUpperCase();
+ ensure(function(sb){
+  if(!sb){currentPoll={code:code,places:[],day:'',error:'تعذّر الاتصال بالخادم لعرض التصويت.'};renderVote();return;}
+  sb.rpc('hjz_vote_poll',{p_code:code}).then(function(r){
+   if(r.error||!r.data){currentPoll={code:code,places:[],day:'',error:'لم نجد هذا التصويت، تأكد من الرابط.'};renderVote();return;}
+   var d=typeof r.data==='string'?JSON.parse(r.data):r.data;
+   currentPoll={code:code,places:d.places||[],day:d.day||'',counts:d.counts||{}};
+   renderVote();
+  }).catch(function(){currentPoll={code:code,places:[],day:'',error:'تعذّر تحميل التصويت.'};renderVote();});
+ });
+ return true;
+}
+function localVotes(poll){
+ var key='hjz-votes-'+(poll.code||b64urlEncode({places:poll.places,day:poll.day}));
+ return {key:key,data:read(key,{counts:{},mine:null})};
+}
+function renderVote(){
+ var view=document.getElementById('view-vote');if(!view)return;
+ if(typeof showView==='function')showView('vote');
+ var poll=currentPoll;
+ if(!poll){view.innerHTML='<div class="panel glass"><h3>تصويت الشلة</h3><p class="sub">افتح رابط تصويت أو أنشئ واحداً من الرئيسية.</p></div>';return;}
+ if(poll.error){view.innerHTML='<div class="panel glass"><h3>تصويت الشلة</h3><p class="sub">'+esc(poll.error)+'</p></div>';return;}
+ var lv=localVotes(poll);
+ var counts=poll.counts||lv.data.counts||{};
+ var totalVotes=Object.keys(counts).reduce(function(s,k){return s+(counts[k]||0);},0);
+ var winner=null,wc=-1;
+ poll.places.forEach(function(n){if((counts[n]||0)>wc){wc=counts[n]||0;winner=n;}});
+ view.innerHTML='<div class="panel glass"><button type="button" class="btn glass" id="hjzVoteBack">→ الرئيسية</button>'
+  +'<h3 style="margin-top:12px">تصويت العائلة والشلة 🗳️</h3>'
+  +'<p class="sub">وين نحجز'+(poll.day?' يوم '+esc(fmtDay(poll.day)):'')+'؟ صوّت مرة واحدة، دون حساب ودون كشف اسمك.'
+  +(poll.local?' هذا الرابط محلي: الأصوات تُحسب على جهاز كل مصوّت حتى يُفعّل تصويت الخادم، فشارك نتيجتك في القروب.':' الأصوات تُحسب خادمياً دون بيانات المصوتين.')
+  +'</p>'
+  +poll.places.map(function(n){
+    var i=placeIdx(n),p=i>=0?places()[i]:null,f=p?finalOf(p):null,c=counts[n]||0;
+    var pct=totalVotes?Math.round(c/totalVotes*100):0;
+    return '<div class="hjz-vote-opt'+(winner===n&&totalVotes?' winner':'')+'">'
+     +'<div style="flex:1;min-width:0"><b>'+esc(n)+'</b>'
+     +(winner===n&&totalVotes?' <span class="hjz-lm-badge">الفائز حتى الآن 🏆</span>':'')
+     +'<div class="sub">'+(p?esc(cityLabel(cityOfP(p)))+(p.area?' · '+esc(p.area):''):'')
+     +(f?' · الإجمالي يبدأ من '+money(f.total):' · السعر عند التأكيد')+'</div>'
+     +'<div class="hjz-vote-bar"><i style="width:'+pct+'%"></i></div>'
+     +'<small>'+ar(c)+' صوت · '+ar(pct)+'٪</small></div>'
+     +'<button type="button" class="btn '+(lv.data.mine===n?'glass':'primary')+'" data-vote="'+esc(n)+'" '+(lv.data.mine?'disabled':'')+'>'
+     +(lv.data.mine===n?'صوتك ✓':'صوّت')+'</button></div>';
+   }).join('')
+  +(winner&&totalVotes?'<div class="actions" style="margin-top:14px"><button type="button" class="btn primary" id="hjzVoteBook">جهّز حجز الفائز: '+esc(winner)+'</button>'
+    +'<button type="button" class="btn glass" id="hjzVoteShare">مشاركة رابط التصويت</button></div>':'')
+  +'<p class="note-inline" id="hjzVoteMsg"></p></div>';
+ view.querySelector('#hjzVoteBack').addEventListener('click',function(){if(typeof showView==='function')showView('home');});
+ view.querySelectorAll('[data-vote]').forEach(function(b){
+  b.addEventListener('click',function(){
+   var choice=b.dataset.vote;
+   function doneLocal(){
+    var cur=localVotes(poll);cur.data.counts[choice]=(cur.data.counts[choice]||0)+1;cur.data.mine=choice;
+    write(cur.key,cur.data);poll.counts=cur.data.counts;renderVote();toast('وصل صوتك لـ'+choice+' ✓');
+   }
+   if(poll.code){
+    ensure(function(sb){
+     if(!sb)return doneLocal();
+     sb.rpc('hjz_cast_vote',{p_code:poll.code,p_place:choice,p_voter:voterId()}).then(function(r){
+      if(r.error){toast('تعذّر تسجيل الصوت خادمياً، جرّب مرة ثانية.');return;}
+      var cur=localVotes(poll);cur.data.mine=choice;write(cur.key,cur.data);
+      loadPollFromHash();toast('وصل صوتك لـ'+choice+' ✓');
+     }).catch(function(){toast('تعذّر تسجيل الصوت، جرّب مرة ثانية.');});
+    });
+   }else doneLocal();
+  });
+ });
+ var book=view.querySelector('#hjzVoteBook');
+ if(book)book.addEventListener('click',function(){var i=placeIdx(winner);if(i>=0)openPlace(i,poll.day);});
+ var share=view.querySelector('#hjzVoteShare');
+ if(share)share.addEventListener('click',function(){
+  var link=pollLink(poll),txt='صوّتوا وين نحجز'+(poll.day?' يوم '+fmtDay(poll.day):'')+': '+link;
+  if(navigator.share)navigator.share({title:'تصويت احجز',text:txt,url:link}).catch(function(){});
+  else if(navigator.clipboard)navigator.clipboard.writeText(txt).then(function(){toast('نُسخ رابط التصويت.');},function(){toast(link);});
+ });
+}
+
+/* ---------- ٥) حجز متكرر + ٢/٤/٨ إضافات صفحة المكان ---------- */
+function recurringDates(startIso,dow,weeks){
+ var out=[],d=new Date(startIso+'T00:00:00');
+ if(isNaN(d))return out;
+ while(d.getDay()!==dow)d.setDate(d.getDate()+1);
+ for(var i=0;i<weeks;i++){out.push(iso(d));d.setDate(d.getDate()+7);}
+ return out;
+}
+function createRecurring(p,idx,dates,guests){
+ var profile=read('hjz-profile',{});
+ var list=read('hjz-bookings-v2',[]);
+ var f=finalOf(p),created=[],skipped=[];
+ dates.forEach(function(day){
+  if(busyOn(p.name,day)){skipped.push(day);return;}
+  var id='HJZ-'+Math.random().toString(36).slice(2,8).toUpperCase();
+  var b={id:id,placeName:p.name,placeIndex:idx,start:day,end:day,days:1,guests:guests,
+   name:profile.name||'',phone:profile.phone||'',option:'حجز متكرر أسبوعي',notes:'',
+   baseTotal:f?f.base:null,commission:f?f.commission:null,commissionRate:f?f.rate:rateOf(p.name),
+   trialApplied:!!(f&&f.rate===0),total:f?f.total:null,priceFrom:true,status:'confirmed',
+   payment:{mode:'test',method:null,status:'no-payment',amount:null},recurring:true,createdAt:Date.now()};
+  list.push(b);created.push(b);
+ });
+ write('hjz-bookings-v2',list);
+ if(window.renderBookings)renderBookings();
+ return {created:created,skipped:skipped};
+}
+function icsMulti(bookings){
+ var lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//hjz//recurring//AR'];
+ bookings.forEach(function(b){
+  var end=new Date(b.end+'T00:00:00');end.setDate(end.getDate()+1);
+  lines.push('BEGIN:VEVENT','UID:'+b.id+'@hjz',
+   'DTSTAMP:'+new Date().toISOString().replace(/[-:]/g,'').split('.')[0]+'Z',
+   'DTSTART;VALUE=DATE:'+b.start.replace(/-/g,''),
+   'DTEND;VALUE=DATE:'+iso(end).replace(/-/g,''),
+   'SUMMARY:حجز '+b.placeName+' — '+b.id,'END:VEVENT');
+ });
+ lines.push('END:VCALENDAR');
+ return new Blob([lines.join('\r\n')],{type:'text/calendar;charset=utf-8'});
+}
+function detailPlace(){
+ var box=document.getElementById('detailBox');if(!box)return null;
+ var title=box.querySelector('h2');if(!title)return null;
+ var i=placeIdx(title.textContent.trim());
+ return i>=0?{p:places()[i],i:i}:null;
+}
+function injectDetailTools(){
+ var box=document.getElementById('detailBox');if(!box)return;
+ var cur=detailPlace();if(!cur)return;
+ var old=box.querySelector('#hjzHistDetail');
+ if(old&&old.dataset.place===cur.p.name)return;
+ if(old)old.remove();
+ var p=cur.p,f=finalOf(p),td=todayIso();
+ var div=document.createElement('div');
+ div.id='hjzHistDetail';div.dataset.place=p.name;div.className='panel glass hjz-hist-panel';
+ div.innerHTML='<h3>أدوات سريعة</h3>'
+  +'<p class="sub">'+(f?'الإجمالي يبدأ من <b>'+money(f.total)+'</b> شامل '+(f.rate===0?'عمولة ٠٪ (تجربة المالك المجانية)':'عمولة احجز ٣٪')
+     +(f.deposit!=null?' · العربون '+money(f.deposit):'')+'.':'السعر النهائي عند تأكيد المالك، وعمولة احجز '+(rateOf(p.name)===0?'٠٪ في تجربة المالك':'٣٪')+' تُحسب عندها.')
+  +' الحجز كضيف متاح دون حساب، وتقدر تربط حسابك بعده دون فقدان حجزك.</p>'
+  +'<div class="hjz-tool"><b>🔔 نبّهني إذا فضي</b>'
+  +'<div class="hjz-split-row"><label>اليوم <input type="date" class="glass" id="hjzAlertDay" min="'+td+'" value="'+td+'"></label>'
+  +'<button type="button" class="btn primary" id="hjzAlertBtn">فعّل التنبيه</button></div>'
+  +'<p class="sub" id="hjzAlertState"></p></div>'
+  +splitBoxHtml(p.name,'',f?f.total:null)
+  +'<div class="hjz-tool"><b>🔁 حجز متكرر أسبوعي</b>'
+  +'<p class="sub">مناسب للملاعب: اختر اليوم وعدد الأسابيع، وننشئ حجزاً مستقلاً لكل تاريخ بحيث إلغاء يوم لا يلغي الباقي. الأسعار تقديرية من السعر المعلن والتأكيد النهائي من المكان.</p>'
+  +'<div class="hjz-split-row"><label>يوم الأسبوع <select id="hjzRecDow" class="glass">'
+  +['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'].map(function(d,i){return '<option value="'+i+'"'+(i===2?' selected':'')+'>'+d+'</option>';}).join('')
+  +'</select></label><label>من تاريخ <input type="date" class="glass" id="hjzRecStart" min="'+td+'" value="'+td+'"></label>'
+  +'<label>الأسابيع <input type="number" class="glass" id="hjzRecWeeks" min="2" max="12" value="4"></label>'
+  +'<label>الأشخاص <input type="number" class="glass" id="hjzRecGuests" min="1" max="200" value="10"></label></div>'
+  +'<p class="sub" id="hjzRecPreview"></p>'
+  +'<div class="actions"><button type="button" class="btn primary" id="hjzRecCreate">إنشاء الحجوزات المتكررة</button></div>'
+  +'<p class="note-inline" id="hjzRecMsg"></p></div>';
+ box.appendChild(div);
+ bindSplit(div);
+ var dayInput=div.querySelector('#hjzAlertDay'),state=div.querySelector('#hjzAlertState');
+ function paintAlert(){
+  var day=dayInput.value;
+  state.textContent=busyOn(p.name,day)?'هذا اليوم مشغول بحسب التوفر المعروف — فعّل التنبيه ونعلمك إذا فضي.'
+   :'هذا اليوم لا يظهر مشغولاً الآن، والتأكيد النهائي من المكان.';
+ }
+ dayInput.addEventListener('change',paintAlert);paintAlert();
+ div.querySelector('#hjzAlertBtn').addEventListener('click',function(){
+  if(dayInput.value)addAlert(p.name,dayInput.value);
+ });
+ var dow=div.querySelector('#hjzRecDow'),start=div.querySelector('#hjzRecStart'),
+     weeks=div.querySelector('#hjzRecWeeks'),preview=div.querySelector('#hjzRecPreview');
+ function paintRec(){
+  var dates=recurringDates(start.value,Number(dow.value),Math.max(2,Math.min(12,Number(weeks.value)||4)));
+  preview.innerHTML='التواريخ: '+dates.map(function(d){
+   return esc(fmtDay(d))+(busyOn(p.name,d)?' (مشغول — سيُتخطى)':'');
+  }).join('، ');
+  return dates;
+ }
+ [dow,start,weeks].forEach(function(el){el.addEventListener('change',paintRec);el.addEventListener('input',paintRec);});
+ paintRec();
+ div.querySelector('#hjzRecCreate').addEventListener('click',function(){
+  var dates=paintRec();
+  var guests=Math.max(1,Number(div.querySelector('#hjzRecGuests').value)||1);
+  var res=createRecurring(p,cur.i,dates,guests);
+  var msg=div.querySelector('#hjzRecMsg');
+  msg.innerHTML='أُنشئ '+ar(res.created.length)+' حجزاً مستقلاً في «حسابي»'
+   +(res.skipped.length?'، وتُخطي '+ar(res.skipped.length)+' يوم مشغول':'')
+   +'. كل يوم يُلغى وحده دون الباقي.'
+   +(res.created.length?' <button type="button" class="btn glass" id="hjzRecIcs">تنزيل تقويم الكل (ICS)</button>':'');
+  var ics=msg.querySelector('#hjzRecIcs');
+  if(ics)ics.addEventListener('click',function(){
+   var a=document.createElement('a');a.href=URL.createObjectURL(icsMulti(res.created));
+   a.download='hjz-recurring.ics';a.click();setTimeout(function(){URL.revokeObjectURL(a.href);},2000);
+  });
+  toast('أُنشئت حجوزاتك المتكررة في حسابي.');
+ });
+}
+
+/* ---------- ٦) عروض آخر لحظة ---------- */
+function fetchLastMinute(){
+ ensure(function(sb){
+  if(!sb)return;
+  sb.from('place_lastminute_offers').select('place_name,day,price,note,expires_at')
+   .gte('day',todayIso()).then(function(r){
+    if(r.error){serverReady.offers=false;return;}
+    serverReady.offers=true;lastMinute={};
+    (r.data||[]).forEach(function(o){
+     if(o.expires_at&&new Date(o.expires_at)<new Date())return;
+     var cur=lastMinute[o.place_name];
+     if(!cur||o.day<cur.day)lastMinute[o.place_name]={day:o.day,price:o.price,note:o.note||''};
+    });
+    window.HJZ_LASTMINUTE=lastMinute;
+    renderLastMinute();schedulePaint();
+   }).catch(function(){serverReady.offers=false;});
+ });
+}
+function renderLastMinute(){
+ var box=document.getElementById('hjzLastMinute');if(!box)return;
+ var td=todayIso();
+ var list=Object.keys(lastMinute).map(function(name){
+  return {name:name,o:lastMinute[name],i:placeIdx(name)};
+ }).filter(function(x){return x.i>=0&&x.o.day>=td&&!hiddenListing(x.name);})
+  .sort(function(a,b){return a.o.day<b.o.day?-1:1;}).slice(0,9);
+ box.innerHTML='<div class="hjz-hist-head"><h3>🔥 عروض آخر لحظة من الملاك</h3></div>'
+  +(list.length?list.map(function(x){
+    var rate=rateOf(x.name),tot=x.o.price+Math.round(x.o.price*rate);
+    return '<div class="hjz-tonight-card"><div style="flex:1;min-width:0"><b>'+esc(x.name)+'</b>'
+     +'<div class="sub">'+esc(fmtDay(x.o.day))+' · سعر العرض '+money(x.o.price)
+     +' · الإجمالي '+money(tot)+' شامل '+(rate===0?'عمولة ٠٪':'عمولة ٣٪')
+     +(x.o.note?' · '+esc(x.o.note):'')+'</div></div>'
+     +'<button type="button" class="btn primary" data-lm-open="'+x.i+'" data-lm-day="'+esc(x.o.day)+'">احجز العرض</button></div>';
+   }).join('')
+   :'<p class="sub">لا عروض آخر لحظة منشورة الآن. المالك المعتمد يقدر يخفض يوماً فاضياً من نسخة المالك ويظهر هنا فوراً.</p>');
+ box.querySelectorAll('[data-lm-open]').forEach(function(b){
+  b.addEventListener('click',function(){openPlace(Number(b.dataset.lmOpen),b.dataset.lmDay);});
+ });
+}
+function injectOwnerLastMinute(){
+ var root=document.getElementById('ownerRoot');if(!root)return;
+ if(root.querySelector('#hjzOwnerLm'))return;
+ var save=root.querySelector('#ownSave');if(!save)return;
+ var heading=root.querySelector('.own-card h3');
+ var place='';
+ var sel=root.querySelector('#ownPlaceSel');
+ if(sel)place=sel.value;
+ else{
+  var m=(root.textContent||'').match(/أنت تدير:\s*([^\n]+)/);
+  if(m)place=m[1].trim();
+ }
+ if(!place&&heading)place=heading.textContent.replace(/^أسعار وبيانات\s*/,'').trim();
+ if(!place)return;
+ var card=document.createElement('div');
+ card.className='own-card';card.id='hjzOwnerLm';
+ card.innerHTML='<h3>🔥 عرض آخر لحظة ليوم فاضي</h3>'
+  +'<p class="sub">خفّض سعر يوم محدد في '+esc(place)+' ويظهر للزوار كعرض ويدخل حساب الحجز، وينتهي تلقائياً بعد يومه.'
+  +(serverReady.offers===false?' تفعيل النشر الخادمي ينتظر تحديث الخادم، فالحفظ الآن محلي على جهازك فقط.':'')
+  +'</p><div class="hjz-split-row"><label>اليوم <input type="date" class="glass" id="hjzLmDay" min="'+todayIso()+'" value="'+todayIso()+'"></label>'
+  +'<label>سعر العرض (ر.س) <input type="number" class="glass" id="hjzLmPrice" min="1" inputmode="numeric" placeholder="مثال ٥٠٠"></label>'
+  +'<label>ملاحظة قصيرة <input type="text" class="glass" id="hjzLmNote" maxlength="80" placeholder="خصم اليوم فقط"></label></div>'
+  +'<div class="actions"><button type="button" class="btn primary" id="hjzLmSave">نشر عرض آخر لحظة</button>'
+  +'<button type="button" class="btn glass danger" id="hjzLmDelete">إلغاء عرضي</button></div>'
+  +'<p class="note-inline" id="hjzLmMsg"></p>';
+ save.closest('.own-card').after(card);
+ var msg=card.querySelector('#hjzLmMsg');
+ card.querySelector('#hjzLmSave').addEventListener('click',function(){
+  var day=card.querySelector('#hjzLmDay').value;
+  var price=Number(card.querySelector('#hjzLmPrice').value);
+  var note=card.querySelector('#hjzLmNote').value.trim().slice(0,80);
+  if(!day||day<todayIso()||!price||price<1){msg.textContent='اختر يوماً قادماً وسعر عرض صحيحاً.';return;}
+  ensure(function(sb){
+   if(!sb){msg.textContent='تعذّر الاتصال بالخادم.';return;}
+   sb.from('place_lastminute_offers').upsert(
+    {place_name:place,day:day,price:price,note:note||null,expires_at:day+'T23:59:59+03:00',updated_at:new Date().toISOString()},
+    {onConflict:'place_name,day'})
+    .then(function(r){
+     if(r.error){
+      serverReady.offers=false;
+      lastMinute[place]={day:day,price:price,note:note};window.HJZ_LASTMINUTE=lastMinute;
+      msg.textContent='حُفظ العرض على جهازك فقط؛ النشر لكل الزوار ينتظر تحديث الخادم.';
+      renderLastMinute();schedulePaint();return;
+     }
+     serverReady.offers=true;
+     msg.textContent='نُشر عرضك وصار يظهر للزوار ويدخل حساب الحجز.';
+     fetchLastMinute();
+    }).catch(function(){msg.textContent='تعذّر نشر العرض، حاول مرة ثانية.';});
+  });
+ });
+ card.querySelector('#hjzLmDelete').addEventListener('click',function(){
+  ensure(function(sb){
+   if(!sb)return;
+   sb.from('place_lastminute_offers').delete().eq('place_name',place).gte('day',todayIso())
+    .then(function(r){
+     msg.textContent=r.error?'تعذّر إلغاء العرض خادمياً.':'أُلغي عرض آخر لحظة.';
+     delete lastMinute[place];window.HJZ_LASTMINUTE=lastMinute;renderLastMinute();schedulePaint();
+    }).catch(function(){msg.textContent='تعذّر إلغاء العرض.';});
+  });
+ });
+}
+
+/* ---------- ٨) ضيف ثم ربط + ٩) حالة لحظية + تقسيم في حجوزاتي ---------- */
+function guestBookings(){
+ return read('hjz-bookings-v2',[]).filter(function(b){return b&&b.status==='confirmed';});
+}
+function renderGuestLink(){
+ var box=document.getElementById('hjzGuestLink');if(!box)return;
+ var mine=guestBookings();
+ if(currentUser){
+  box.innerHTML='<h3>حسابك مربوط ✓</h3><p class="sub">حجوزاتك على هذا الجهاز تُزامن مع حسابك وتظهر حالة تأكيد المالك هنا. تقدر تربط رقم جوالك من إعدادات حسابك متى فُعّل التأكيد بالرقم.</p>';
+  return;
+ }
+ box.innerHTML='<h3>تحجز كضيف؟ اربط حسابك متى ما بغيت</h3>'
+  +'<p class="sub">'+(mine.length?'عندك '+ar(mine.length)+' حجز محفوظ على هذا الجهاز. ':'')
+  +'سجّل بـGoogle أو رابط البريد ونربط حجوزاتك بحسابك دون أن تفقدها، وتظهر لك حالة تأكيد المالك. الدخول برقم الجوال يظهر متى فُعّل مزود الرسائل.</p>'
+  +'<button type="button" class="btn primary" id="hjzGuestLogin">ربط حسابي الآن</button>';
+ var b=box.querySelector('#hjzGuestLogin');
+ if(b)b.addEventListener('click',function(){if(window.HJZ_AUTH)HJZ_AUTH.open();});
+}
+var STATUS_STEPS=['وصل الطلب','بانتظار تأكيد المالك','تم التأكيد'];
+function statusTimeline(status){
+ var idx=status==='confirmed_by_owner'?2:status==='pending_owner'?1:0;
+ if(status==='rejected_by_owner')return '<span class="hjz-owner-status rejected_by_owner">رفضه المالك — تحررت أيامه</span>';
+ if(status==='cancelled_by_user')return '<span class="hjz-owner-status cancelled_by_user">ألغيته</span>';
+ return '<div class="hjz-timeline">'+STATUS_STEPS.map(function(s,i){
+  return '<span class="'+(i<=idx?'on':'')+'">'+(i<idx?'✓ ':'')+s+'</span>';
+ }).join('<i></i>')+'</div>';
+}
+function renderLiveStatus(){
+ var box=document.getElementById('hjzLiveStatus');if(!box)return;
+ var local=guestBookings();
+ if(!currentUser){
+  box.innerHTML='<h3>حالة طلباتك لحظة بلحظة</h3>'
+   +(local.length?local.slice(0,10).map(function(b){
+     return '<div class="hjz-req"><b>'+esc(b.placeName)+'</b><br><small>'+esc(fmtDay(b.start))
+      +' · محفوظ كضيف على جهازك — اربط حسابك ليصل الطلب للمالك وتتابع تأكيده هنا.</small>'
+      +statusTimeline('local')+'</div>';
+    }).join('')
+    :'<p class="sub">لا طلبات بعد. احجز كضيف أو بحسابك وتابع حالة تأكيد المالك هنا.</p>');
+  return;
+ }
+ ensure(function(sb){
+  if(!sb)return;
+  sb.from('booking_requests')
+   .select('place_name,booking_code,start_day,end_day,status,created_at,updated_at')
+   .eq('user_id',currentUser.id).order('created_at',{ascending:false}).limit(50)
+   .then(function(r){
+    if(r.error){
+     box.innerHTML='<h3>حالة طلباتك لحظة بلحظة</h3><p class="sub">تعذّر جلب الحالة من الخادم حالياً، وحجوزاتك المحلية محفوظة في «حجوزاتي».</p>';
+     return;
+    }
+    var rows=r.data||[];
+    var decided=rows.filter(function(x){
+     return (x.status==='confirmed_by_owner'||x.status==='rejected_by_owner')&&x.created_at&&x.updated_at;
+    }).map(function(x){return (new Date(x.updated_at)-new Date(x.created_at))/3600000;})
+     .filter(function(h){return h>=0&&h<24*30;}).sort(function(a,b){return a-b;});
+    var median=decided.length>=3?decided[Math.floor(decided.length/2)]:null;
+    box.innerHTML='<h3>حالة طلباتك لحظة بلحظة</h3>'
+     +(rows.length?rows.slice(0,15).map(function(x){
+       return '<div class="hjz-req"><b>'+esc(x.place_name)+'</b><br><small>'+esc(fmtDay(x.start_day))
+        +(x.end_day!==x.start_day?' إلى '+esc(fmtDay(x.end_day)):'')+'</small>'
+        +statusTimeline(x.status)+'</div>';
+      }).join('')
+      :'<p class="sub">لا طلبات مرسلة للملاك بعد. أول حجز بحسابك يظهر هنا بحالته.</p>')
+     +'<p class="sub">'+(median!=null
+       ?'متوسط زمن رد الملاك على طلباتك السابقة: '+(median<1?ar(Math.max(1,Math.round(median*60)))+' دقيقة':ar(median.toFixed(1).replace('.','٫'))+' ساعة')+' (من '+ar(decided.length)+' طلبات حقيقية).'
+       :'عادة يرد المالك من لوحته؛ لا نعرض وقتاً تقريبياً حتى تتوفر بيانات رد حقيقية كافية.')
+     +' تتحدث الحالة تلقائياً أثناء فتح الصفحة.</p>';
+   }).catch(function(){});
+ });
+}
+function augmentBookingCards(){
+ document.querySelectorAll('#bkList .booking').forEach(function(card){
+  if(card.querySelector('.hjz-split'))return;
+  var text=card.textContent||'';
+  var b=read('hjz-bookings-v2',[]).filter(function(x){return text.indexOf(x.id)>-1;})[0];
+  if(!b)return;
+  var wrap=document.createElement('div');
+  wrap.innerHTML=splitBoxHtml(b.placeName,b.start,b.total);
+  card.appendChild(wrap.firstChild);
+ });
+ bindSplit(document);
+}
+function augmentBookingDone(){
+ var done=document.querySelector('#bkDone .bk-done');
+ if(!done||done.querySelector('.hjz-split'))return;
+ var text=done.textContent||'';
+ var b=guestBookings().filter(function(x){return text.indexOf(x.id)>-1;})[0];
+ if(!b)return;
+ var wrap=document.createElement('div');
+ wrap.innerHTML=splitBoxHtml(b.placeName,b.start,b.total)
+  +(!currentUser?'<div class="hjz-tool"><b>اربط حسابك دون فقدان حجزك</b><p class="sub">سجّل بـGoogle أو رابط البريد وسيُربط هذا الحجز بحسابك وتتابع تأكيد المالك من «حسابي».</p><button type="button" class="btn primary" id="hjzDoneLink">ربط حسابي</button></div>':'');
+ while(wrap.firstChild)done.appendChild(wrap.firstChild);
+ bindSplit(done);
+ var link=done.querySelector('#hjzDoneLink');
+ if(link)link.addEventListener('click',function(){if(window.HJZ_AUTH)HJZ_AUTH.open();});
+}
+function recurringReminders(){
+ var td=new Date();td.setDate(td.getDate()+1);
+ var tomorrow=iso(td),seen=read('hjz-rec-reminded',{});
+ guestBookings().forEach(function(b){
+  if(b.recurring&&b.start===tomorrow&&!seen[b.id]){
+   seen[b.id]=1;write('hjz-rec-reminded',seen);
+   toast('تذكير: حجزك المتكرر في '+b.placeName+' بكرة '+fmtDay(b.start)+'.');
+  }
+ });
+}
+
+/* ---------- بناء الواجهة ---------- */
+function buildHome(){
+ var home=document.getElementById('view-home');if(!home||document.getElementById('hjzHistoric'))return;
+ var wrap=document.createElement('div');wrap.id='hjzHistoric';
+ var t=taste();
+ wrap.innerHTML=
+  '<section class="panel glass hjz-hist-panel" id="hjzTonight">'
+  +'<div class="hjz-hist-head"><h3>⚡ أبي مكان الليلة</h3></div>'
+  +'<p class="sub">أماكن لا تظهر مشغولة اليوم بحسب التوفر المعروف، مرتبة بملك معتمد ثم القرب والسعر النهائي. التأكيد النهائي من المالك دائماً.</p>'
+  +'<div class="hjz-split-row"><label>المدينة <select id="hjzTonightCity" class="glass">'
+  +[['all','الكل'],['majmaah','المجمعة'],['hurmah','حرمة'],['riyadh','الرياض']].map(function(o){
+    return '<option value="'+o[0]+'"'+((t.city||'all')===o[0]?' selected':'')+'>'+o[1]+'</option>';}).join('')
+  +'</select></label><button type="button" class="btn glass" id="hjzTonightLocate">📍 الأقرب لي</button>'
+  +'<button type="button" class="btn primary" id="hjzTonightGo">ورّني المتاح الليلة</button></div>'
+  +'<div id="hjzTonightList"></div></section>'
+  +'<section class="panel glass hjz-hist-panel" id="hjzLastMinute"></section>'
+  +'<section class="panel glass hjz-hist-panel" id="hjzVoteCreate">'
+  +'<div class="hjz-hist-head"><h3>🗳️ تصويت العائلة والشلة</h3></div>'
+  +'<p class="sub">اختر حتى ٣ أماكن وتاريخاً، وشارك الرابط؛ يصوتون دون حساب ونعلن الفائز ونجهز حجزه.</p>'
+  +[1,2,3].map(function(n){
+    return '<div class="field"><label>المكان '+ar(n)+(n===3?' (اختياري)':'')
+     +'<input class="glass hjz-vote-place" list="hjzPlacesList" placeholder="ابحث عن مكان" autocomplete="off"></label></div>';
+   }).join('')
+  +'<datalist id="hjzPlacesList">'+places().map(function(p){return '<option value="'+esc(p.name)+'">';}).join('')+'</datalist>'
+  +'<div class="hjz-split-row"><label>التاريخ <input type="date" class="glass" id="hjzVoteDay" min="'+todayIso()+'"></label>'
+  +'<button type="button" class="btn primary" id="hjzVoteCreateBtn">إنشاء رابط التصويت</button></div>'
+  +'<p class="note-inline" id="hjzVoteCreateMsg"></p></section>'
+  +'<section class="panel glass hjz-hist-panel" id="hjzForYou"></section>';
+ var hero=home.querySelector('.hero');
+ if(hero&&hero.nextSibling)home.insertBefore(wrap,hero.nextSibling);
+ else home.appendChild(wrap);
+ wrap.querySelector('#hjzTonightGo').addEventListener('click',renderTonight);
+ wrap.querySelector('#hjzTonightCity').addEventListener('change',renderTonight);
+ wrap.querySelector('#hjzTonightLocate').addEventListener('click',function(){
+  var btn=this;
+  if(!navigator.geolocation){toast('متصفحك لا يدعم تحديد الموقع؛ اختر مدينتك يدوياً.');return;}
+  btn.disabled=true;btn.textContent='جارٍ تحديد موقعك…';
+  navigator.geolocation.getCurrentPosition(function(pos){
+   userPos={lat:pos.coords.latitude,lng:pos.coords.longitude};
+   btn.disabled=false;btn.textContent='📍 الأقرب لي';
+   renderTonight();toast('رتبنا المتاح الليلة بالأقرب لموقعك، ولا نحفظ موقعك.');
+  },function(){
+   btn.disabled=false;btn.textContent='📍 الأقرب لي';
+   toast('ما قدرنا نحدد موقعك؛ النتائج مرتبة بالسعر والمالك المعتمد.');
+  },{timeout:8000});
+ });
+ wrap.querySelector('#hjzVoteCreateBtn').addEventListener('click',function(){
+  var names=[].map.call(wrap.querySelectorAll('.hjz-vote-place'),function(el){return el.value.trim();})
+   .filter(function(n,idx,arr){return n&&placeIdx(n)>=0&&arr.indexOf(n)===idx;}).slice(0,3);
+  var day=wrap.querySelector('#hjzVoteDay').value;
+  var msg=wrap.querySelector('#hjzVoteCreateMsg');
+  if(names.length<2){msg.textContent='اختر مكانين على الأقل من القائمة.';return;}
+  msg.textContent='جارٍ إنشاء التصويت…';
+  createPoll(names,day,function(poll){
+   currentPoll=poll;
+   var link=pollLink(poll);
+   msg.innerHTML='رابط التصويت جاهز'+(poll.local?' (محلي حتى يُفعّل تصويت الخادم)':'')+': <a href="'+esc(link)+'">'+esc(link)+'</a>'
+    +' <button type="button" class="btn glass" id="hjzVoteCopyLink">نسخ الرابط</button>'
+    +' <a class="btn glass" target="_blank" rel="noopener" href="https://wa.me/?text='+encodeURIComponent('صوّتوا وين نحجز'+(day?' يوم '+fmtDay(day):'')+': '+link)+'">مشاركة واتساب</a>';
+   var copy=msg.querySelector('#hjzVoteCopyLink');
+   if(copy)copy.addEventListener('click',function(){
+    if(navigator.clipboard)navigator.clipboard.writeText(link).then(function(){toast('نُسخ رابط التصويت.');},function(){toast(link);});
+   });
+  });
+ });
+ renderTonight();renderLastMinute();renderForYou();
+}
+function buildAccount(){
+ var account=document.getElementById('view-account');if(!account||document.getElementById('hjzLiveStatus'))return;
+ ['hjzGuestLink','hjzLiveStatus','hjzAlertsPanel'].forEach(function(id){
+  var d=document.createElement('div');d.id=id;d.className='panel glass hjz-hist-panel';
+  account.appendChild(d);
+ });
+ renderGuestLink();renderLiveStatus();renderAlertsPanel();
+}
+function buildVoteView(){
+ if(document.getElementById('view-vote'))return;
+ var main=document.querySelector('main.wrap');if(!main)return;
+ var s=document.createElement('section');
+ s.className='view';s.id='view-vote';s.setAttribute('aria-label','تصويت الشلة');
+ main.appendChild(s);
+}
+function boot(){
+ buildVoteView();buildHome();buildAccount();
+ schedulePaint();fetchLastMinute();checkAlerts();recurringReminders();
+ refreshUser(function(){
+  renderGuestLink();renderLiveStatus();checkAlerts();
+  if(currentUser){
+   ensure(function(sb){if(!sb)return;
+    sb.from('user_taste_prefs').select('city,cat,budget').eq('user_id',currentUser.id).maybeSingle()
+     .then(function(r){
+      if(r.error){serverReady.taste=false;return;}
+      serverReady.taste=true;
+      if(r.data){var t=taste();t.city=r.data.city||t.city;t.cat=r.data.cat||t.cat;t.budget=r.data.budget||t.budget;saveTaste(t,false);}
+     }).catch(function(){});
+    sb.from('availability_alerts').select('place_name,day').eq('user_id',currentUser.id)
+     .then(function(r){
+      if(r.error){serverReady.alerts=false;return;}
+      serverReady.alerts=true;
+      var a=alerts();
+      (r.data||[]).forEach(function(row){
+       if(!a.some(function(x){return x.place===row.place_name&&x.day===row.day;}))
+        a.push({place:row.place_name,day:row.day,wasBusy:!!busyOn(row.place_name,row.day),notified:false,at:Date.now()});
+      });
+      saveAlerts(a);checkAlerts();
+     }).catch(function(){});
+   });
+  }
+ });
+ if(!loadPollFromHash()){
+  /* لا شيء */
+ }
+ window.addEventListener('hashchange',function(){loadPollFromHash();});
+ window.addEventListener('hjz-availability-updated',function(){checkAlerts();renderTonight();});
+ window.addEventListener('hjz-trust-updated',function(){schedulePaint();renderTonight();renderForYou();});
+ document.addEventListener('click',function(e){
+  var card=e.target.closest&&e.target.closest('[data-open]');
+  if(card){var p=places()[Number(card.dataset.open)];if(p)learnTaste(p);}
+ });
+ var obs=new MutationObserver(function(){
+  schedulePaint();injectDetailTools();injectOwnerLastMinute();augmentBookingCards();augmentBookingDone();
+ });
+ obs.observe(document.body,{childList:true,subtree:true});
+ setInterval(function(){
+  if(document.hidden)return;
+  checkAlerts();
+  var acc=document.getElementById('view-account');
+  if(acc&&acc.classList.contains('on'))renderLiveStatus();
+ },45000);
+ document.addEventListener('visibilitychange',function(){
+  if(!document.hidden){checkAlerts();fetchLastMinute();refreshUser(function(){renderGuestLink();renderLiveStatus();});}
+ });
+ ensure(function(sb){
+  if(sb&&sb.auth&&sb.auth.onAuthStateChange){
+   sb.auth.onAuthStateChange(function(){
+    setTimeout(function(){refreshUser(function(){renderGuestLink();renderLiveStatus();});},350);
+   });
+  }
+ });
+ injectDetailTools();augmentBookingCards();
+}
+window.HJZ_HISTORIC={tonight:tonightList,split:splitCalc,recurring:recurringDates,
+ finalOf:finalOf,addAlert:addAlert,checkAlerts:checkAlerts,version:'hjz-v64'};
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
+})();
+</script>
 </body>
 </html>
