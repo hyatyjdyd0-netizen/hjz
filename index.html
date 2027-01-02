@@ -5714,5 +5714,476 @@ window.HJZ_HISTORIC={tonight:tonightList,split:splitCalc,recurring:recurringDate
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
 })();
 </script>
+<style>
+.hjz-u-panel{margin-top:18px}.hjz-u-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:10px}
+.hjz-u-grid label{display:grid;gap:6px;font-weight:600}.hjz-u-grid input,.hjz-u-grid select{padding:11px;border-radius:14px;width:100%}
+.hjz-u-badge{display:inline-block;padding:4px 10px;border-radius:999px;background:rgba(47,111,102,.14);font-weight:700;font-size:.88em}
+.hjz-u-card{border:1px solid var(--border,rgba(0,0,0,.09));border-radius:16px;padding:12px;margin-top:10px;background:var(--surface,rgba(255,255,255,.35))}
+.hjz-u-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}.hjz-u-row .btn{flex:1;min-width:130px}
+.hjz-u-check{display:flex!important;grid-template-columns:none!important;align-items:center;gap:8px}.hjz-u-check input{width:auto!important}
+.hjz-u-table{width:100%;border-collapse:collapse;margin-top:10px}.hjz-u-table td,.hjz-u-table th{padding:8px;border-bottom:1px solid var(--border,rgba(0,0,0,.08));text-align:right}
+#hjzQrBox canvas,#hjzQrBox img{width:190px;height:190px;background:#fff;padding:8px;border-radius:16px}
+@media(max-width:560px){.hjz-u-grid{grid-template-columns:1fr 1fr}}
+</style>
+<script id="hjz-unique-js">
+/* ===== حزمة التفرد hjz-v66 =====
+   ضمان احجز، مطابقة الصور، إضافات المناسبة، بحث بالمناسبة، QR دخول،
+   عقد/فاتورة PDF، قائمة انتظار، دوري الشلة، نقاط، تنبؤ مالك.
+   عمولة 3% فقط دون اشتراك. حدود صادقة: الدفع تجريبي، لا تعويض مالي
+   غير قائم، لا إشعار خارجي فوري، والخادمي يكتمل بعد SQL الحزمة. */
+(function(){
+"use strict";
+function esc(x){return String(x==null?'':x).replace(/[&<>\"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function ar(n){return String(n).replace(/\d/g,function(d){return '٠١٢٣٤٥٦٧٨٩'[d];});}
+function money(n){return n==null?'—':ar(Number(n).toLocaleString('en-US'))+' ر.س';}
+function read(k,f){try{var v=JSON.parse(localStorage.getItem(k));return v==null?f:v;}catch(e){return f;}}
+function write(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
+function iso(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function today(){return iso(new Date());}
+function fmtDay(s){try{return new Date(s+'T00:00:00').toLocaleDateString('ar-SA-u-ca-gregory',{weekday:'long',day:'numeric',month:'long'});}catch(e){return s||'—';}}
+function places(){return (typeof PLACES!=='undefined'&&Array.isArray(PLACES))?PLACES:[];}
+function placeByName(n){var ps=places();for(var i=0;i<ps.length;i++)if(ps[i].name===n)return{p:ps[i],i:i};return null;}
+function cityOf(p){if(p.city)return p.city;var h=(p.area||'')+' '+(p.address||'');if(h.indexOf('حرمة')>-1)return'hurmah';if(h.indexOf('الرياض')>-1)return'riyadh';return'majmaah';}
+function rateOf(n){return window.commissionRateOf?commissionRateOf(n):0.03;}
+function bookings(){return read('hjz-bookings-v2',[]);}
+function saveBookings(b){write('hjz-bookings-v2',b);}
+function busyOn(name,day){var pub=(window.HJZ_PUBLIC_BOOKED||{})[name];if(pub&&pub[day])return true;
+ return bookings().some(function(b){return b&&b.placeName===name&&(b.status==='confirmed'||b.status==='hold')&&day>=b.start&&day<=b.end;});}
+function minBase(p){var ov=(window.HJZ_OVERRIDES||{})[p.name];
+ if(ov){var v=[ov.weekday_price,ov.thursday_price,ov.weekend_price].filter(function(x){return x!=null;});if(v.length)return Math.min.apply(null,v);}
+ if(!p.price)return null;var nums=String(p.price).replace(/[٠-٩]/g,function(d){return '٠١٢٣٤٥٦٧٨٩'.indexOf(d);}).match(/\d[\d,]*/g);
+ if(!nums)return null;nums=nums.map(function(x){return Number(x.replace(/,/g,''));}).filter(function(x){return x>=50;});
+ return nums.length?Math.min.apply(null,nums):null;}
+function toast(t){var el=document.createElement('div');el.className='hjz-toast glass-strong';el.setAttribute('role','status');
+ el.style.cssText='position:fixed;bottom:calc(104px + env(safe-area-inset-bottom));inset-inline:16px;z-index:1300;border-radius:18px;padding:14px 18px;text-align:center;font-weight:600';
+ el.textContent=t;document.body.appendChild(el);setTimeout(function(){el.remove();},5200);
+ if(window.Notification&&Notification.permission==='granted'&&document.hidden){try{new Notification('احجز',{body:t});}catch(e){}}}
+var SB=null,me=null;
+function ensure(cb){if(SB)return cb(SB);if(window.HJZ_SUPABASE){SB=window.HJZ_SUPABASE;return cb(SB);}
+ if(window.HJZ_SB_ENSURE)return window.HJZ_SB_ENSURE(function(sb){SB=sb;cb(sb);});cb(null);}
+function refreshMe(cb){ensure(function(sb){if(!sb){if(cb)cb(null);return;}
+ sb.auth.getSession().then(function(r){me=(r&&r.data&&r.data.session)?r.data.session.user:null;if(cb)cb(me);}).catch(function(){if(cb)cb(null);});});}
+function serverInsert(table,row){refreshMe(function(u){if(!u||!SB)return;
+ row.user_id=u.id;SB.from(table).insert(row).then(function(){}).catch(function(){});});}
+
+/* ---------- بيانات محلية + مزامنة خادمية بعد SQL ---------- */
+var K={addons:'hjz-u-addons',fac:'hjz-u-facilities',match:'hjz-u-photo-match',wait:'hjz-u-waitlist',
+ points:'hjz-u-points',league:'hjz-u-league',entry:'hjz-u-entry',sel:'hjz-u-addon-sel'};
+function addonsOf(n){return (read(K.addons,{})[n]||[]);}
+function facOf(n){return read(K.fac,{})[n]||null;}
+function matchStats(n){var a=read(K.match,[]).filter(function(x){return x.place===n;});
+ var yes=a.filter(function(x){return x.answer==='yes';}).length,
+     part=a.filter(function(x){return x.answer==='partial';}).length,
+     no=a.filter(function(x){return x.answer==='no';}).length;
+ var score=a.length?(yes+part*0.5)/a.length:0;
+ return{total:a.length,yes:yes,partial:part,no:no,score:score,badge:a.length>=3&&score>=0.8};}
+function alternatives(p,excludeDay){return places().map(function(x,i){return{p:x,i:i};})
+ .filter(function(x){return x.p.name!==p.name&&x.p.cat===p.cat&&cityOf(x.p)===cityOf(p)&&(!excludeDay||!busyOn(x.p.name,excludeDay));})
+ .slice(0,3);}
+
+/* ---------- ١) ضمان احجز + ٢) مطابقة الصور في صفحة المكان ---------- */
+function detailPlace(){var nav=read('hjz-nav-state',{});
+ if(typeof nav.place==='number'&&places()[nav.place])return{p:places()[nav.place],i:nav.place};
+ var h=document.querySelector('#detailBox h2,#detailBox h3');
+ if(h){var t=h.textContent.trim();var f=placeByName(t);if(f)return f;
+  var ps=places();for(var i=0;i<ps.length;i++)if(t.indexOf(ps[i].name)>-1)return{p:ps[i],i:i};}
+ return null;}
+function injectDetail(){var box=document.getElementById('detailBox');if(!box)return;
+ var cur=detailPlace();if(!cur)return;var p=cur.p;
+ var old=box.querySelector('#hjzUniqueDetail');
+ if(old&&old.dataset.place===p.name)return;if(old)old.remove();
+ var ms=matchStats(p.name),hasMedia=p.media&&p.media.length;
+ var mediaDate=p.mediaDate||p.media_at||null;
+ var adds=addonsOf(p.name),sel=(read(K.sel,{})[p.name]||[]);
+ var fac=facOf(p.name);
+ var div=document.createElement('div');div.id='hjzUniqueDetail';div.dataset.place=p.name;
+ div.className='panel glass hjz-u-panel';
+ div.innerHTML='<h3>🛡️ ضمان احجز</h3>'
+  +'<p class="sub">السعر النهائي الذي يؤكده المالك لا يتغير بعد التأكيد، وعمولة احجز '+(rateOf(p.name)===0?'٠٪ في تجربة المالك':'٣٪')+' ظاهرة قبل الحجز. '
+  +(hasMedia?'صور هذا المكان من المالك نفسه'+(mediaDate?' ووصلت بتاريخ '+esc(fmtDay(String(mediaDate).slice(0,10))):'، وتاريخ وصولها غير مسجل عندنا فلا ندّعيه')+'.':'لا صور مالك موثقة لهذا المكان بعد، فلا نعرض صورة من مكان آخر.')
+  +' إذا ألغى المالك بعد التأكيد نعرض بدائل مشابهة فوراً، ويُسترجع العربون كاملاً عند تفعيل الدفع الحقيقي؛ الدفع حالياً تجريبي ولا تعويض مالي إضافي قائم.</p>'
+  +(ms.badge?'<span class="hjz-u-badge">✓ صور مطابقة — '+ar(ms.total)+' تقييمات من حجوزات مؤكدة</span>'
+    :'<span class="hjz-u-badge">مطابقة الصور: '+(ms.total?ar(ms.total)+' تقييمات حتى الآن، والشارة تظهر من ٣ تقييمات بنسبة ٨٠٪ فأكثر':'لا تقييمات بعد، والشارة تظهر من ٣ تقييمات حقيقية')+'</span>')
+  +(fac?'<div class="hjz-u-card"><b>مرافق أكدها المالك:</b> '+
+     [fac.capacity?'سعة '+ar(fac.capacity)+' شخصاً':null,fac.two?'قسمان':null,fac.pool?'مسبح':null,fac.heated?'مسبح مدفأ':null,fac.parking?'مواقف واسعة':null,fac.privacy?'خصوصية عالية':null]
+     .filter(Boolean).join(' · ')+'</div>'
+    :'<p class="sub">مرافق هذا المكان (السعة، القسمان، المسبح، المواقف، الخصوصية) غير مؤكدة من المالك بعد.</p>')
+  +'<div class="hjz-u-card"><b>🎉 إضافات المناسبة</b>'
+  +(adds.length?adds.map(function(a){return '<label class="hjz-u-check"><input type="checkbox" data-addon="'+esc(a.name)+'" data-price="'+Number(a.price)+'"'+(sel.indexOf(a.name)>-1?' checked':'')+'> '+esc(a.name)+' — '+money(a.price)+'</label>';}).join('')
+    +'<p class="sub" id="hjzAddonTotal"></p>'
+    :'<p class="sub">لم يضف المالك إضافات بعد. متى أضافها من لوحته ظهرت هنا بأسعارها.</p>')
+  +'</div>'
+  +'<div class="hjz-u-card"><b>⏳ قائمة الانتظار الذكية</b>'
+  +'<p class="sub">إذا يومك مشغول انضم للقائمة، وعند فراغه يصلك عرض أولوية ٣٠ دقيقة داخل الموقع قبل التالي في الترتيب.</p>'
+  +'<div class="hjz-u-row"><input type="date" class="glass" id="hjzWaitDay" min="'+today()+'" value="'+today()+'" style="flex:1;padding:11px;border-radius:14px">'
+  +'<button type="button" class="btn primary" id="hjzWaitBtn">انضم لقائمة الانتظار</button></div>'
+  +'<p class="sub" id="hjzWaitState"></p></div>';
+ box.appendChild(div);
+ function paintAddons(){var chosen=[],sum=0;
+  div.querySelectorAll('[data-addon]:checked').forEach(function(c){chosen.push(c.dataset.addon);sum+=Number(c.dataset.price);});
+  var all=read(K.sel,{});all[p.name]=chosen;write(K.sel,all);
+  var el=div.querySelector('#hjzAddonTotal');
+  if(el){var comm=Math.round(sum*rateOf(p.name));
+   el.innerHTML=sum?'إضافاتك '+money(sum)+' + عمولة '+(rateOf(p.name)===0?'٠٪':'٣٪')+' ('+money(comm)+') = <b>'+money(sum+comm)+'</b> تضاف لحجزك. التأمين المسترد بلا عمولة.':'اختر إضافاتك وتظهر هنا بإجماليها شامل العمولة.';}}
+ div.querySelectorAll('[data-addon]').forEach(function(c){c.addEventListener('change',paintAddons);});paintAddons();
+ var waitDay=div.querySelector('#hjzWaitDay'),waitState=div.querySelector('#hjzWaitState');
+ function paintWait(){var w=read(K.wait,[]).filter(function(x){return x.place===p.name&&x.day===waitDay.value;});
+  waitState.textContent=busyOn(p.name,waitDay.value)
+   ?'هذا اليوم مشغول بحسب التوفر المعروف. '+(w.length?'أنت في قائمة الانتظار لهذا اليوم.':'انضم ونعلمك عند فراغه.')
+   :'هذا اليوم لا يظهر مشغولاً الآن، والتأكيد النهائي من المالك.';}
+ waitDay.addEventListener('change',paintWait);paintWait();
+ div.querySelector('#hjzWaitBtn').addEventListener('click',function(){
+  var w=read(K.wait,[]);
+  if(!w.some(function(x){return x.place===p.name&&x.day===waitDay.value;})){
+   w.push({place:p.name,day:waitDay.value,at:Date.now(),status:'waiting',offerUntil:null});write(K.wait,w);
+   serverInsert('waitlist_entries',{place_name:p.name,day:waitDay.value});
+  }
+  if(window.Notification&&Notification.permission==='default')Notification.requestPermission().catch(function(){});
+  paintWait();toast('انضممت لقائمة انتظار '+p.name+' يوم '+fmtDay(waitDay.value));
+ });
+}
+
+/* تطبيق الإضافات المختارة على حجز جديد مرة واحدة */
+function applyAddonsToBookings(){var list=bookings(),changed=false,selAll=read(K.sel,{});
+ list.forEach(function(b){if(!b||b.addonsApplied)return;var sel=selAll[b.placeName]||[];if(!sel.length)return;
+  var adds=addonsOf(b.placeName).filter(function(a){return sel.indexOf(a.name)>-1;});if(!adds.length)return;
+  var sum=adds.reduce(function(s,a){return s+Number(a.price);},0);
+  var rate=b.commissionRate!=null?b.commissionRate:rateOf(b.placeName);
+  var comm=Math.round(sum*rate);
+  b.addons=adds;b.addonsTotal=sum;b.addonsCommission=comm;b.addonsApplied=true;
+  if(b.baseTotal!=null)b.baseTotal+=sum;
+  if(b.commission!=null)b.commission+=comm;
+  if(b.total!=null)b.total+=sum+comm;
+  changed=true;});
+ if(changed)saveBookings(list);}
+
+/* ---------- ٤) بحث بالمناسبة + ضمان في الرئيسية ---------- */
+function injectHome(){var home=document.getElementById('view-home');if(!home||document.getElementById('hjzUniqueHome'))return;
+ var div=document.createElement('div');div.id='hjzUniqueHome';div.className='panel glass hjz-u-panel';
+ div.innerHTML='<h3>🛡️ ضمان احجز</h3><p class="sub">سعر نهائي لا يتغير بعد تأكيد المالك، صور من المالك نفسه، وبدائل فورية إذا ألغى بعد التأكيد. عمولة ٣٪ فقط دون اشتراك.</p>'
+  +'<h3 style="margin-top:16px">🎯 ابحث بمناسبتك</h3>'
+  +'<div class="hjz-u-grid">'
+  +'<label>عدد الأشخاص<input type="number" id="hjzOccGuests" class="glass" min="1" max="1000" placeholder="٣٠"></label>'
+  +'<label>الميزانية القصوى<input type="number" id="hjzOccBudget" class="glass" min="0" placeholder="١٥٠٠"></label>'
+  +'<label>المدينة<select id="hjzOccCity" class="glass"><option value="">الكل</option><option value="majmaah">المجمعة</option><option value="hurmah">حرمة</option><option value="riyadh">الرياض</option></select></label>'
+  +'<label>الحي<input type="text" id="hjzOccArea" class="glass" placeholder="اكتب الحي"></label>'
+  +'<label class="hjz-u-check"><input type="checkbox" id="hjzOccTwo"> قسمان</label>'
+  +'<label class="hjz-u-check"><input type="checkbox" id="hjzOccPool"> مسبح</label>'
+  +'<label class="hjz-u-check"><input type="checkbox" id="hjzOccHeated"> مسبح مدفأ</label>'
+  +'<label class="hjz-u-check"><input type="checkbox" id="hjzOccParking"> مواقف واسعة</label>'
+  +'<label class="hjz-u-check"><input type="checkbox" id="hjzOccPrivacy"> خصوصية</label>'
+  +'</div><div class="hjz-u-row"><button type="button" class="btn primary" id="hjzOccBtn">ابحث بمناسبتي</button>'
+  +'<button type="button" class="btn glass" id="hjzLeagueGo">🏆 دوري الشلة</button></div>'
+  +'<div id="hjzOccResults"></div>';
+ var anchor=home.querySelector('.hero');
+ if(anchor&&anchor.nextSibling)home.insertBefore(div,anchor.nextSibling);else home.appendChild(div);
+ div.querySelector('#hjzLeagueGo').addEventListener('click',function(){
+  var btn=document.querySelector('[data-view="account"]');if(btn)btn.click();
+  setTimeout(function(){var l=document.getElementById('hjzLeague');if(l)l.scrollIntoView({behavior:'smooth'});},350);});
+ div.querySelector('#hjzOccBtn').addEventListener('click',function(){
+  var guests=Number(div.querySelector('#hjzOccGuests').value)||0,
+      budget=Number(div.querySelector('#hjzOccBudget').value)||0,
+      city=div.querySelector('#hjzOccCity').value,
+      area=div.querySelector('#hjzOccArea').value.trim(),
+      need={two:div.querySelector('#hjzOccTwo').checked,pool:div.querySelector('#hjzOccPool').checked,
+            heated:div.querySelector('#hjzOccHeated').checked,parking:div.querySelector('#hjzOccParking').checked,
+            privacy:div.querySelector('#hjzOccPrivacy').checked};
+  var labels={two:'قسمان',pool:'مسبح',heated:'مسبح مدفأ',parking:'مواقف',privacy:'خصوصية'};
+  var res=places().map(function(p,i){var f=facOf(p.name),base=minBase(p),
+      total=base==null?null:base+Math.round(base*rateOf(p.name));
+    var confirmed=[],unknown=[],missing=false;
+    Object.keys(need).forEach(function(k){if(!need[k])return;
+     if(f&&f[k])confirmed.push(labels[k]);else if(f)missing=true;else unknown.push(labels[k]);});
+    if(guests){if(f&&f.capacity){if(f.capacity>=guests)confirmed.push('سعة مؤكدة');else missing=true;}else unknown.push('السعة');}
+    return{p:p,i:i,total:total,confirmed:confirmed,unknown:unknown,missing:missing};})
+   .filter(function(x){return !x.missing&&(!city||cityOf(x.p)===city)
+     &&(!area||((x.p.area||'')+(x.p.address||'')).indexOf(area)>-1)
+     &&(!budget||(x.total!=null&&x.total<=budget));})
+   .sort(function(a,b){return b.confirmed.length-a.confirmed.length||a.unknown.length-b.unknown.length;})
+   .slice(0,8);
+  var box=div.querySelector('#hjzOccResults');
+  box.innerHTML=res.length?res.map(function(x){
+    return '<div class="hjz-u-card"><b>'+esc(x.p.name)+'</b> <span class="sub">'+esc(x.p.area||'')+'</span>'
+     +'<p class="sub">'+(x.total!=null?'يبدأ الإجمالي من '+money(x.total)+' شامل العمولة. ':'السعر عند تأكيد المالك. ')
+     +(x.confirmed.length?'مؤكد من المالك: '+x.confirmed.join('، ')+'. ':'')
+     +(x.unknown.length?'غير مؤكد بعد: '+x.unknown.join('، ')+'.':'كل طلباتك مؤكدة من المالك.')+'</p>'
+     +'<button type="button" class="btn primary" data-open="'+x.i+'">افتح المكان</button></div>';}).join('')
+   :'<p class="sub">لا أماكن تطابق كل شروطك ببيانات مؤكدة. خفف شرطاً أو جرّب مدينة أخرى.</p>';
+ });
+}
+
+/* ---------- ٥) QR دخول + ٦) عقد PDF + ٢) مطابقة + ٩) نقاط + ٧) انتظار + ٨) دوري ---------- */
+function entryCode(b){var s=String(b.id||'')+String(b.placeName||'')+String(b.start||''),h=0;
+ for(var i=0;i<s.length;i++)h=((h<<5)-h+s.charCodeAt(i))|0;
+ return 'HJZ-'+Math.abs(h).toString(36).toUpperCase().slice(0,6);}
+function loadQr(cb){if(window.QRCode)return cb(true);
+ var sc=document.createElement('script');
+ sc.src='https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js';
+ sc.onload=function(){cb(!!window.QRCode);};sc.onerror=function(){cb(false);};
+ document.head.appendChild(sc);}
+function showQr(b){var code=entryCode(b);
+ var old=document.getElementById('hjzQrPanel');if(old)old.remove();
+ var div=document.createElement('div');div.id='hjzQrPanel';div.className='panel glass hjz-u-panel';
+ div.innerHTML='<h3>رمز دخولك</h3><p class="sub">'+esc(b.placeName)+' · '+esc(fmtDay(b.start))+'</p>'
+  +'<div id="hjzQrBox" style="text-align:center"></div>'
+  +'<p style="text-align:center;font-size:1.3em;font-weight:800" dir="ltr">'+esc(code)+'</p>'
+  +'<p class="sub">اعرض الرمز للمالك عند الوصول ليمسحه أو يدخله في لوحته. لا يظهر فيه إلا رقم حجزك ومكانك وتاريخك.</p>'
+  +'<div class="hjz-u-row"><button type="button" class="btn glass" id="hjzQrClose">إغلاق</button></div>';
+ var acc=document.getElementById('view-account');(acc||document.body).appendChild(div);
+ div.scrollIntoView({behavior:'smooth'});
+ div.querySelector('#hjzQrClose').addEventListener('click',function(){div.remove();});
+ loadQr(function(ok){var box=div.querySelector('#hjzQrBox');
+  if(ok&&window.QRCode&&QRCode.toCanvas){var c=document.createElement('canvas');box.appendChild(c);
+   QRCode.toCanvas(c,'HJZ-ENTRY:'+code+'|'+b.id+'|'+b.start,{width:190,margin:1},function(){});}
+  else box.innerHTML='<p class="sub">تعذر رسم QR الآن، استخدم الرمز النصي تحت.</p>';});}
+function invoicePdf(b){var w=window.open('','_blank');if(!w){toast('اسمح بالنوافذ المنبثقة لتنزيل العقد');return;}
+ var adds=(b.addons||[]).map(function(a){return '<tr><td>إضافة: '+esc(a.name)+'</td><td>'+money(a.price)+'</td></tr>';}).join('');
+ w.document.write('<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>عقد حجز احجز '+esc(b.id)+'</title>'
+  +'<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;800&display=swap" rel="stylesheet">'
+  +'<style>body{font-family:"IBM Plex Sans Arabic",sans-serif;color:#173f39;padding:36px;line-height:1.9}'
+  +'h1{margin:0}.box{border:2px solid #2f6f66;border-radius:18px;padding:22px}table{width:100%;border-collapse:collapse}'
+  +'td{padding:8px;border-bottom:1px solid #ddd}.sign{display:flex;gap:24px;margin-top:28px}.sign div{flex:1;border-top:1px solid #999;padding-top:8px}'
+  +'@media print{button{display:none}}</style></head><body><div class="box">'
+  +'<svg width="64" height="64" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="#2f6f66"/><path d="M32 54C32 54 15.5 39.8 15.5 27a16.5 16.5 0 1 1 33 0C48.5 39.8 32 54 32 54Z" fill="#f2ead8"/><path d="M25 40V27Q25 20.5 32 18Q39 20.5 39 27V40Z" fill="#173f39"/><path d="M26.8 31.8 30.7 35.7 38.2 27.2" fill="none" stroke="#c9a86a" stroke-width="4.6" stroke-linecap="round"/></svg>'
+  +'<h1>احجز — عقد وفاتورة حجز</h1><p>رقم الحجز: <b dir="ltr">'+esc(b.id)+'</b> · رمز الدخول: <b dir="ltr">'+esc(entryCode(b))+'</b></p>'
+  +'<table><tr><td>المكان</td><td>'+esc(b.placeName)+'</td></tr>'
+  +'<tr><td>التاريخ</td><td>'+esc(fmtDay(b.start))+(b.end&&b.end!==b.start?' إلى '+esc(fmtDay(b.end)):'')+'</td></tr>'
+  +'<tr><td>الضيف</td><td>'+esc(b.name||'—')+'</td></tr>'
+  +'<tr><td>عدد الأشخاص</td><td>'+ar(b.guests||'—')+'</td></tr>'+adds
+  +'<tr><td>سعر المكان والإضافات</td><td>'+money(b.baseTotal)+'</td></tr>'
+  +'<tr><td>عمولة احجز '+(b.trialApplied?'٠٪ (تجربة المالك)':'٣٪')+'</td><td>'+money(b.commission)+'</td></tr>'
+  +'<tr><td>التأمين المسترد (بلا عمولة)</td><td>'+money(b.insurance||0)+'</td></tr>'
+  +'<tr><td><b>الإجمالي</b></td><td><b>'+money(b.total)+'</b></td></tr>'
+  +'<tr><td>العربون / المستحق الآن</td><td>'+money(b.deposit)+'</td></tr>'
+  +'<tr><td>المتبقي</td><td>'+money(b.remaining)+'</td></tr></table>'
+  +'<p><b>ضمان احجز:</b> السعر النهائي لا يتغير بعد تأكيد المالك. إذا ألغى المالك بعد التأكيد تُعرض بدائل مشابهة ويُسترجع العربون كاملاً عند تفعيل الدفع الحقيقي.</p>'
+  +'<p><b>سياسة الإلغاء:</b> إلغاء الضيف قبل تأكيد المالك دون مقابل. بعد التأكيد يخضع العربون لسياسة المكان المعلنة، والتأمين المسترد يرجع عند سلامة المكان.</p>'
+  +'<p><b>الدفع حالياً تجريبي</b> ولا يُخصم مبلغ حقيقي من هذا العقد.</p>'
+  +'<div class="sign"><div>قبول الضيف إلكترونياً<br>'+esc(b.name||'')+'</div><div>قبول المالك إلكترونياً<br>بتأكيده الحجز في لوحته</div></div>'
+  +'<button onclick="window.print()" style="margin-top:24px;padding:12px 22px;font-family:inherit">حفظ PDF / طباعة</button>'
+  +'</div></body></html>');
+ w.document.close();}
+function pointsBalance(){return read(K.points,[]).reduce(function(s,x){return s+Number(x.points||0);},0);}
+function earnPoints(){var list=bookings(),led=read(K.points,[]),changed=false;
+ list.forEach(function(b){if(!b||b.status!=='confirmed'||!b.end||b.end>=today())return;
+  if(led.some(function(x){return x.booking===b.id&&x.type==='earn';}))return;
+  var pts=Math.max(1,Math.floor(Number(b.commission||0)/10));
+  led.push({booking:b.id,place:b.placeName,points:pts,type:'earn',at:Date.now()});changed=true;
+  serverInsert('points_ledger',{booking_ref:b.id,place_name:b.placeName,points:pts,kind:'earn'});});
+ if(changed)write(K.points,led);return led;}
+function pointsDiscount(commission){return Math.min(pointsBalance(),Math.floor(Number(commission||0)/2));}
+function league(){return read(K.league,{teams:[],matches:[]});}
+function standings(lg){var t={};lg.teams.forEach(function(n){t[n]={name:n,p:0,w:0,d:0,l:0,gf:0,ga:0,pts:0};});
+ lg.matches.forEach(function(m){if(m.ga==null||m.gb==null||!t[m.a]||!t[m.b])return;
+  var A=t[m.a],B=t[m.b];A.p++;B.p++;A.gf+=m.ga;A.ga+=m.gb;B.gf+=m.gb;B.ga+=m.ga;
+  if(m.ga>m.gb){A.w++;B.l++;A.pts+=3;}else if(m.ga<m.gb){B.w++;A.l++;B.pts+=3;}
+  else{A.d++;B.d++;A.pts++;B.pts++;}});
+ return Object.keys(t).map(function(k){return t[k];})
+  .sort(function(a,b){return b.pts-a.pts||(b.gf-b.ga)-(a.gf-a.ga)||b.gf-a.gf;});}
+function injectAccount(){var acc=document.getElementById('view-account');if(!acc)return;
+ applyAddonsToBookings();var led=earnPoints();
+ var old=document.getElementById('hjzUniqueAccount');
+ var sig=bookings().map(function(b){return b.id+b.status;}).join('|')+pointsBalance()+read(K.wait,[]).length+JSON.stringify(league());
+ if(old&&old.dataset.sig===sig)return;if(old)old.remove();
+ var div=document.createElement('div');div.id='hjzUniqueAccount';div.dataset.sig=sig;div.className='panel glass hjz-u-panel';
+ var list=bookings();
+ var confirmed=list.filter(function(b){return b.status==='confirmed';});
+ var ended=confirmed.filter(function(b){return b.end&&b.end<today();});
+ var matchDone=read(K.match,[]).map(function(x){return x.booking;});
+ var wait=read(K.wait,[]);
+ var lg=league(),stand=standings(lg);
+ div.innerHTML='<h3>⭐ نقاط احجز</h3><p class="sub">رصيدك <b>'+ar(pointsBalance())+' نقطة</b>. '
+  +'تكسب نقطة عن كل ١٠ ريالات عمولة في حجز مؤكد منتهٍ، وكل نقطة خصم ريال من عمولة حجزك التالي بحد أقصى نصف العمولة، فلا تُلغى عمولة احجز كلها. لا نقاط على ملغي أو غير مؤكد.</p>'
+  +(led.length?'<p class="sub">آخر الحركات: '+led.slice(-5).reverse().map(function(x){return esc(x.place||x.booking)+' '+(x.points>0?'+':'')+ar(x.points);}).join(' · ')+'</p>':'')
+  +'<h3 style="margin-top:16px">🎫 رمز الدخول والعقد</h3>'
+  +(confirmed.length?confirmed.map(function(b){
+     return '<div class="hjz-u-card"><b>'+esc(b.placeName)+'</b> <span class="sub">'+esc(fmtDay(b.start))+' · '+esc(b.id)+'</span>'
+      +'<div class="hjz-u-row"><button type="button" class="btn primary" data-qr="'+esc(b.id)+'">رمز دخول QR</button>'
+      +'<button type="button" class="btn glass" data-invoice="'+esc(b.id)+'">عقد وفاتورة PDF</button></div></div>';}).join('')
+    :'<p class="sub">يظهر رمز الدخول والعقد بعد تأكيد المالك حجزك.</p>')
+  +ended.filter(function(b){return matchDone.indexOf(b.id)<0;}).map(function(b){
+     return '<div class="hjz-u-card"><b>هل '+esc(b.placeName)+' مثل صوره؟</b>'
+      +'<div class="hjz-u-row"><button type="button" class="btn primary" data-match="yes" data-booking="'+esc(b.id)+'" data-place="'+esc(b.placeName)+'">نعم</button>'
+      +'<button type="button" class="btn glass" data-match="partial" data-booking="'+esc(b.id)+'" data-place="'+esc(b.placeName)+'">جزئياً</button>'
+      +'<button type="button" class="btn glass" data-match="no" data-booking="'+esc(b.id)+'" data-place="'+esc(b.placeName)+'">لا</button></div></div>';}).join('')
+  +(wait.length?'<h3 style="margin-top:16px">⏳ قائمة انتظارك</h3>'+wait.map(function(w){
+     return '<div class="hjz-u-card"><b>'+esc(w.place)+'</b> <span class="sub">'+esc(fmtDay(w.day))+' · '
+      +(w.status==='offer'?'فضي اليوم! أولويتك حتى '+new Date(w.offerUntil).toLocaleTimeString('ar-SA',{hour:'numeric',minute:'2-digit'}):'بانتظار الفراغ')+'</span></div>';}).join(''):'')
+  +'<div id="hjzLeague"><h3 style="margin-top:16px">🏆 دوري الشلة</h3>'
+  +'<p class="sub">فرق وجدول ونتائج وترتيب نقاط (فوز ٣، تعادل ١)، وكل مباراة ترتبط بحجز ملعب مستقل تقدر تلغيه وحده.</p>'
+  +'<div class="hjz-u-row"><input id="hjzTeamName" class="glass" placeholder="اسم الفريق" style="flex:1;padding:11px;border-radius:14px">'
+  +'<button type="button" class="btn primary" id="hjzTeamAdd">أضف فريقاً</button></div>'
+  +(lg.teams.length>=2?'<div class="hjz-u-grid">'
+     +'<label>الفريق الأول<select id="hjzMatchA" class="glass">'+lg.teams.map(function(t){return '<option>'+esc(t)+'</option>';}).join('')+'</select></label>'
+     +'<label>الفريق الثاني<select id="hjzMatchB" class="glass">'+lg.teams.map(function(t){return '<option>'+esc(t)+'</option>';}).join('')+'</select></label>'
+     +'<label>التاريخ<input type="date" id="hjzMatchDay" class="glass" min="'+today()+'" value="'+today()+'"></label>'
+     +'<label>الملعب<select id="hjzMatchPlace" class="glass">'+places().filter(function(p){return p.cat==='field';}).slice(0,80).map(function(p){return '<option>'+esc(p.name)+'</option>';}).join('')+'</select></label></div>'
+     +'<div class="hjz-u-row"><button type="button" class="btn primary" id="hjzMatchAdd">أضف مباراة واحجز ملعبها</button></div>':'')
+  +(stand.length?'<table class="hjz-u-table"><tr><th>الفريق</th><th>لعب</th><th>فاز</th><th>تعادل</th><th>خسر</th><th>له/عليه</th><th>نقاط</th></tr>'
+     +stand.map(function(t){return '<tr><td>'+esc(t.name)+'</td><td>'+ar(t.p)+'</td><td>'+ar(t.w)+'</td><td>'+ar(t.d)+'</td><td>'+ar(t.l)+'</td><td>'+ar(t.gf)+'/'+ar(t.ga)+'</td><td><b>'+ar(t.pts)+'</b></td></tr>';}).join('')+'</table>':'')
+  +lg.matches.map(function(m,mi){
+     return '<div class="hjz-u-card"><b>'+esc(m.a)+' × '+esc(m.b)+'</b> <span class="sub">'+esc(fmtDay(m.day))+' · '+esc(m.place)+(m.bookingId?' · حجز '+esc(m.bookingId):'')+'</span>'
+      +'<div class="hjz-u-row"><input type="number" min="0" class="glass" data-ga="'+mi+'" value="'+(m.ga==null?'':m.ga)+'" placeholder="أهداف '+esc(m.a)+'" style="flex:1;padding:10px;border-radius:12px">'
+      +'<input type="number" min="0" class="glass" data-gb="'+mi+'" value="'+(m.gb==null?'':m.gb)+'" placeholder="أهداف '+esc(m.b)+'" style="flex:1;padding:10px;border-radius:12px">'
+      +'<button type="button" class="btn primary" data-result="'+mi+'">سجل النتيجة</button></div></div>';}).join('')
+  +'</div>';
+ acc.appendChild(div);
+ div.querySelectorAll('[data-qr]').forEach(function(btn){btn.addEventListener('click',function(){
+  var b=bookings().filter(function(x){return x.id===btn.dataset.qr;})[0];if(b)showQr(b);});});
+ div.querySelectorAll('[data-invoice]').forEach(function(btn){btn.addEventListener('click',function(){
+  var b=bookings().filter(function(x){return x.id===btn.dataset.invoice;})[0];if(b)invoicePdf(b);});});
+ div.querySelectorAll('[data-match]').forEach(function(btn){btn.addEventListener('click',function(){
+  var a=read(K.match,[]);
+  if(!a.some(function(x){return x.booking===btn.dataset.booking;})){
+   a.push({place:btn.dataset.place,booking:btn.dataset.booking,answer:btn.dataset.match,at:Date.now()});write(K.match,a);
+   serverInsert('photo_match_reviews',{place_name:btn.dataset.place,booking_ref:btn.dataset.booking,answer:btn.dataset.match});}
+  toast('شكراً، سجلنا تقييم مطابقة الصور');injectAccount();});});
+ var teamAdd=div.querySelector('#hjzTeamAdd');
+ if(teamAdd)teamAdd.addEventListener('click',function(){var name=div.querySelector('#hjzTeamName').value.trim();if(!name)return;
+  var l=league();if(l.teams.indexOf(name)<0)l.teams.push(name);write(K.league,l);injectAccount();});
+ var matchAdd=div.querySelector('#hjzMatchAdd');
+ if(matchAdd)matchAdd.addEventListener('click',function(){
+  var a=div.querySelector('#hjzMatchA').value,b=div.querySelector('#hjzMatchB').value,
+      day=div.querySelector('#hjzMatchDay').value,place=div.querySelector('#hjzMatchPlace').value;
+  if(a===b){toast('اختر فريقين مختلفين');return;}
+  var found=placeByName(place),base=found?minBase(found.p):null,
+      comm=base==null?null:Math.round(base*rateOf(place));
+  var bk={id:'HJZ-'+Date.now().toString(36).toUpperCase().slice(-6),
+   placeIndex:found?found.i:-1,placeName:place,start:day,end:day,days:1,guests:10,
+   name:(read('hjz-profile',{}).name||''),phone:(read('hjz-profile',{}).phone||''),
+   notes:'دوري الشلة: '+a+' × '+b,option:'دوري الشلة',
+   baseTotal:base,commission:comm,commissionRate:rateOf(place),trialApplied:rateOf(place)===0,
+   total:base==null?null:base+comm,deposit:null,remaining:base,insurance:0,
+   status:'hold',holdExpiresAt:Date.now()+30*24*3600*1000,
+   payment:{mode:'test',method:null,status:'pending',amount:null},createdAt:new Date().toISOString()};
+  var list=bookings();list.unshift(bk);saveBookings(list);
+  var l=league();l.matches.push({a:a,b:b,day:day,place:place,ga:null,gb:null,bookingId:bk.id});write(K.league,l);
+  toast('أضيفت المباراة وأنشئ طلب حجز ملعب مستقل '+bk.id);injectAccount();});
+ div.querySelectorAll('[data-result]').forEach(function(btn){btn.addEventListener('click',function(){
+  var mi=Number(btn.dataset.result),l=league();
+  var ga=div.querySelector('[data-ga="'+mi+'"]').value,gb=div.querySelector('[data-gb="'+mi+'"]').value;
+  if(ga===''||gb===''){toast('اكتب نتيجة الفريقين');return;}
+  l.matches[mi].ga=Number(ga);l.matches[mi].gb=Number(gb);write(K.league,l);injectAccount();});});
+}
+
+/* ---------- قائمة الانتظار: عرض أولوية ٣٠ دقيقة ---------- */
+function checkWaitlist(){var w=read(K.wait,[]),changed=false,now=Date.now();
+ w.forEach(function(x){if(x.status==='offer'&&x.offerUntil&&now>x.offerUntil){x.status='waiting';x.offerUntil=null;changed=true;}
+  if(x.status==='waiting'&&x.day>=today()&&!busyOn(x.place,x.day)){
+   x.status='offer';x.offerUntil=now+30*60*1000;changed=true;
+   toast('فضي '+x.place+' يوم '+fmtDay(x.day)+' — أولويتك ٣٠ دقيقة من قائمة الانتظار');}});
+ if(changed){write(K.wait,w);injectAccount();}}
+
+/* ---------- ٣) إضافات/مرافق المالك + ٥) تحقق QR + ١٠) تنبؤ ---------- */
+function ownerInsights(placeName){var out=[],pub=(window.HJZ_PUBLIC_BOOKED||{})[placeName]||{};
+ var free=[];for(var i=1;i<=14;i++){var d=new Date();d.setDate(d.getDate()+i);var day=iso(d);
+  if(!pub[day]&&!busyOn(placeName,day))free.push(day);}
+ if(free.length)out.push('عندك '+ar(free.length)+' يوماً لا يظهر مشغولاً في أسبوعين، أقربها '+fmtDay(free[0])+'. جرّب عرض آخر لحظة لهذا اليوم من لوحتك.');
+ var reqs=bookings().filter(function(b){return b.placeName===placeName;});
+ if(reqs.length)out.push('وصلتك '+ar(reqs.length)+' طلبات/حجوزات مسجلة على هذا الجهاز أو حسابك، آخرها '+fmtDay(reqs[0].start)+'.');
+ var ms=matchStats(placeName);
+ if(ms.total)out.push('مطابقة صورك: '+ar(ms.yes)+' نعم، '+ar(ms.partial)+' جزئياً، '+ar(ms.no)+' لا من '+ar(ms.total)+' تقييمات.');
+ if(!out.length)out.push('لا بيانات كافية بعد لاقتراح موثوق، فلا نعرض نسبة أو سعراً مخترعاً. أكمل صورك وسعرك ومرافقك وستظهر اقتراحات من طلباتك الحقيقية.');
+ return out;}
+function injectOwner(){var root=document.getElementById('ownerRoot');if(!root||document.getElementById('hjzUniqueOwner'))return;
+ if(!root.children.length)return;
+ var div=document.createElement('div');div.id='hjzUniqueOwner';div.className='panel glass hjz-u-panel';
+ var names=places().map(function(p){return p.name;});
+ div.innerHTML='<h3>✨ أدوات التفرد للمالك</h3>'
+  +'<p class="sub">إضافات المناسبة والمرافق تظهر للضيوف بعد حفظها، وخادمياً للجميع بعد تشغيل SQL الحزمة واعتمادك مالكاً. قبل ذلك تحفظ على هذا الجهاز بصدق.</p>'
+  +'<label>مكانك<select id="hjzOwnPlace" class="glass" style="width:100%;padding:11px;border-radius:14px">'
+  +names.map(function(n){return '<option>'+esc(n)+'</option>';}).join('')+'</select></label>'
+  +'<div class="hjz-u-grid">'
+  +'<label>إضافة<select id="hjzAddonName" class="glass"><option>ضيافة</option><option>قهوة وشاي</option><option>كراسي وطاولات</option><option>سماعات</option><option>ذبيحة</option><option>تنظيف بعد المناسبة</option></select></label>'
+  +'<label>سعر الإضافة<input type="number" id="hjzAddonPrice" class="glass" min="1" placeholder="٢٠٠"></label>'
+  +'<label>السعة (شخص)<input type="number" id="hjzFacCap" class="glass" min="1" placeholder="٣٠"></label>'
+  +'<label class="hjz-u-check"><input type="checkbox" id="hjzFacTwo"> قسمان</label>'
+  +'<label class="hjz-u-check"><input type="checkbox" id="hjzFacPool"> مسبح</label>'
+  +'<label class="hjz-u-check"><input type="checkbox" id="hjzFacHeated"> مسبح مدفأ</label>'
+  +'<label class="hjz-u-check"><input type="checkbox" id="hjzFacParking"> مواقف واسعة</label>'
+  +'<label class="hjz-u-check"><input type="checkbox" id="hjzFacPrivacy"> خصوصية عالية</label></div>'
+  +'<div class="hjz-u-row"><button type="button" class="btn primary" id="hjzAddonSave">احفظ الإضافة</button>'
+  +'<button type="button" class="btn glass" id="hjzFacSave">احفظ المرافق</button></div>'
+  +'<p class="sub" id="hjzOwnState"></p>'
+  +'<div class="hjz-u-card"><b>🎫 تحقق دخول الضيف</b>'
+  +'<div class="hjz-u-row"><input id="hjzEntryCode" class="glass" placeholder="HJZ-XXXXXX" dir="ltr" style="flex:1;padding:11px;border-radius:14px">'
+  +'<button type="button" class="btn primary" id="hjzEntryBtn">تحقق وسجل الدخول</button></div>'
+  +'<p class="sub" id="hjzEntryState"></p></div>'
+  +'<div class="hjz-u-card"><b>🔮 اقتراحات من بياناتك الحقيقية</b><div id="hjzInsights"></div></div>';
+ root.appendChild(div);
+ var placeSel=div.querySelector('#hjzOwnPlace'),state=div.querySelector('#hjzOwnState');
+ function paint(){var n=placeSel.value,adds=addonsOf(n),f=facOf(n);
+  state.textContent='إضافات '+n+': '+(adds.length?adds.map(function(a){return a.name+' '+money(a.price);}).join(' · '):'لا إضافات بعد')
+   +' | المرافق: '+(f?'محفوظة':'غير مؤكدة بعد');
+  div.querySelector('#hjzInsights').innerHTML=ownerInsights(n).map(function(x){return '<p class="sub">• '+esc(x)+'</p>';}).join('');}
+ placeSel.addEventListener('change',paint);paint();
+ div.querySelector('#hjzAddonSave').addEventListener('click',function(){
+  var n=placeSel.value,name=div.querySelector('#hjzAddonName').value,price=Number(div.querySelector('#hjzAddonPrice').value);
+  if(!price){toast('اكتب سعر الإضافة');return;}
+  var all=read(K.addons,{});all[n]=(all[n]||[]).filter(function(a){return a.name!==name;});
+  all[n].push({name:name,price:price});write(K.addons,all);
+  serverInsert('place_addons',{place_name:n,name:name,price:price});
+  paint();toast('حفظت إضافة '+name+' لمكانك');});
+ div.querySelector('#hjzFacSave').addEventListener('click',function(){
+  var n=placeSel.value;
+  var f={capacity:Number(div.querySelector('#hjzFacCap').value)||null,
+   two:div.querySelector('#hjzFacTwo').checked,pool:div.querySelector('#hjzFacPool').checked,
+   heated:div.querySelector('#hjzFacHeated').checked,parking:div.querySelector('#hjzFacParking').checked,
+   privacy:div.querySelector('#hjzFacPrivacy').checked};
+  var all=read(K.fac,{});all[n]=f;write(K.fac,all);
+  serverInsert('place_facilities',{place_name:n,capacity:f.capacity,two_sections:f.two,pool:f.pool,
+   heated_pool:f.heated,parking:f.parking,privacy:f.privacy});
+  paint();toast('حفظت مرافق مكانك المؤكدة');});
+ div.querySelector('#hjzEntryBtn').addEventListener('click',function(){
+  var code=div.querySelector('#hjzEntryCode').value.trim().toUpperCase(),st=div.querySelector('#hjzEntryState');
+  var b=bookings().filter(function(x){return entryCode(x)===code&&x.status==='confirmed';})[0];
+  var entries=read(K.entry,{});
+  if(!b){st.textContent='الرمز غير مطابق لحجز مؤكد معروف. تأكد من الرمز أو اطلب رقم الحجز من الضيف.';return;}
+  if(entries[code]){st.textContent='هذا الرمز سُجل دخوله سابقاً بتاريخ '+new Date(entries[code].at).toLocaleString('ar-SA')+'.';return;}
+  entries[code]={at:Date.now(),place:b.placeName,booking:b.id};write(K.entry,entries);
+  serverInsert('entry_checkins',{place_name:b.placeName,booking_ref:b.id,entry_code:code});
+  st.textContent='تم التحقق وتسجيل الدخول: '+b.placeName+' · '+fmtDay(b.start)+' · حجز '+b.id;});
+}
+
+/* ---------- تنبيه إدارة: مطابقة صور + نقاط ---------- */
+function injectAdmin(){if(document.getElementById('hjzUniqueAdmin'))return;
+ var host=null;
+ document.querySelectorAll('h2,h3').forEach(function(h){
+  if(!host&&/الإدارة الماسية|لوحة الإدارة/.test(h.textContent))host=h.parentElement;});
+ if(!host)return;
+ var byPlace={};read(K.match,[]).forEach(function(x){byPlace[x.place]=byPlace[x.place]||{no:0,total:0};
+  byPlace[x.place].total++;if(x.answer==='no')byPlace[x.place].no++;});
+ var alerts=Object.keys(byPlace).filter(function(n){return byPlace[n].no>=2;});
+ var div=document.createElement('div');div.id='hjzUniqueAdmin';div.className='panel glass hjz-u-panel';
+ div.innerHTML='<h3>🛡️ تفرد: مطابقة الصور والنقاط</h3>'
+  +(alerts.length?alerts.map(function(n){return '<p class="sub">⚠️ '+esc(n)+': '+ar(byPlace[n].no)+' تقييمات «لا تطابق الصور» من '+ar(byPlace[n].total)+' — راجع صور المالك.</p>';}).join('')
+    :'<p class="sub">لا تنبيهات مطابقة صور متكررة حتى الآن.</p>')
+  +'<p class="sub">نقاط مسجلة على هذا الجهاز: '+ar(pointsBalance())+' نقطة رصيد، و'+ar(read(K.points,[]).length)+' حركة. السجل الخادمي الكامل يظهر بعد SQL الحزمة.</p>';
+ host.appendChild(div);}
+
+/* ---------- بدائل عند إلغاء المالك ---------- */
+function injectCancelled(){var list=bookings().filter(function(b){return b.status==='cancelled'||b.status==='rejected';});
+ var acc=document.getElementById('view-account');if(!acc||!list.length)return;
+ if(document.getElementById('hjzUniqueAlt'))return;
+ var b=list[0],found=placeByName(b.placeName);if(!found)return;
+ var alts=alternatives(found.p,b.start);if(!alts.length)return;
+ var div=document.createElement('div');div.id='hjzUniqueAlt';div.className='panel glass hjz-u-panel';
+ div.innerHTML='<h3>🛡️ بدائل ضمان احجز</h3><p class="sub">حجزك في '+esc(b.placeName)+' لم يكتمل، وهذه بدائل مشابهة في مدينتك وفئتك لا تظهر مشغولة يوم '+esc(fmtDay(b.start))+':</p>'
+  +alts.map(function(x){return '<div class="hjz-u-card"><b>'+esc(x.p.name)+'</b> <span class="sub">'+esc(x.p.area||'')+'</span>'
+   +'<div class="hjz-u-row"><button type="button" class="btn primary" data-open="'+x.i+'">افتح البديل</button></div></div>';}).join('');
+ acc.appendChild(div);}
+
+function boot(){injectHome();injectDetail();injectAccount();injectOwner();injectAdmin();injectCancelled();checkWaitlist();
+ refreshMe(function(){});
+ var obs=new MutationObserver(function(){injectHome();injectDetail();injectAccount();injectOwner();injectAdmin();injectCancelled();});
+ obs.observe(document.body,{childList:true,subtree:true});
+ setInterval(function(){if(!document.hidden){checkWaitlist();applyAddonsToBookings();}},60000);
+ document.addEventListener('visibilitychange',function(){if(!document.hidden)checkWaitlist();});}
+window.HJZ_UNIQUE={matchStats:matchStats,pointsBalance:pointsBalance,pointsDiscount:pointsDiscount,
+ standings:standings,entryCode:entryCode,ownerInsights:ownerInsights,version:'hjz-v66'};
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
+})();
+</script>
+
 </body>
 </html>
