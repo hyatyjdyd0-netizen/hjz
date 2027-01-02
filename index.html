@@ -1539,8 +1539,8 @@ body:has(#authGate:not([hidden])) .dock{display:none!important}
 </div>
 <div class="auth-value" aria-label="مزايا حساب احجز">
 <div><i aria-hidden="true">✓</i><p><b>حجوزاتك محفوظة</b><span>تابع طلباتك وحالتها من مكان واحد.</span></p></div>
-<div><i aria-hidden="true">↻</i><p><b>تزامن عبر أجهزتك</b><span>حساب البريد وGoogle يحفظ جلستك وحجوزاتك عند تسجيل الدخول.</span></p></div>
-<div><i aria-hidden="true">◷</i><p><b>دخول أسرع</b><span>Google أو رابط يصلك على بريدك، دون انتظار رسائل جوال.</span></p></div>
+<div><i aria-hidden="true">↻</i><p><b>تزامن عبر أجهزتك</b><span>حساب الجوال أو البريد أو Google يحفظ جلستك وحجوزاتك عند تسجيل الدخول.</span></p></div>
+<div><i aria-hidden="true">◷</i><p><b>دخول أسرع</b><span>برقم جوالك أو Google أو رابط يصلك على بريدك.</span></p></div>
 </div>
 </header>
 <main class="auth-card">
@@ -1555,9 +1555,10 @@ body:has(#authGate:not([hidden])) .dock{display:none!important}
 <h2 id="authWelcomeTitle" tabindex="-1">أهلاً بك في احجز</h2>
 <p class="auth-sub">اختر أسرع طريقة لك.</p>
 <button type="button" class="auth-btn google" data-auth-provider="google"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.7-.4-3.9z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.3-.1-2.7-.4-3.9z"/></svg>دخول سريع باستخدام Google</button>
-<div class="auth-divider">أو بالبريد</div>
+<div class="auth-divider">أو</div>
 <div class="auth-stack">
-<button type="button" class="auth-btn primary" data-auth-go="login">تسجيل الدخول بالبريد</button>
+<button type="button" class="auth-btn primary" data-auth-go="phone">📱 الدخول برقم الجوال</button>
+<button type="button" class="auth-btn secondary" data-auth-go="login">تسجيل الدخول بالبريد</button>
 <button type="button" class="auth-btn secondary" data-auth-go="register">إنشاء حساب جديد</button>
 <button type="button" class="auth-btn secondary" data-auth-go="email">✉️ رابط دخول يصل إلى بريدي</button>
 </div>
@@ -1583,12 +1584,22 @@ body:has(#authGate:not([hidden])) .dock{display:none!important}
 <div style="text-align:center;margin-top:6px"><button type="button" class="auth-link" id="authForgotBtn">نسيت كلمة المرور؟</button></div>
 </form>
 <form id="authLoginForm" novalidate hidden>
-
-<div class="auth-field"><label for="authLoginPhone">رقم الجوال</label><input id="authLoginPhone" type="tel" inputmode="tel" placeholder="05xxxxxxxx" autocomplete="tel" dir="ltr" style="text-align:right" required></div>
-<div class="auth-field"><label for="authLoginPass">كلمة المرور</label><input id="authLoginPass" type="password" placeholder="كلمة المرور" autocomplete="current-password" required></div>
+<div class="auth-field"><label for="authLoginPhone">رقم الجوال السعودي</label><input id="authLoginPhone" type="tel" inputmode="tel" placeholder="05xxxxxxxx" autocomplete="tel" dir="ltr" style="text-align:right" required></div>
 <p class="auth-err" id="authLoginErr" role="alert"></p>
-<button type="submit" class="auth-btn primary">دخول</button>
-<div style="text-align:center;margin-top:6px"><button type="button" class="auth-link" id="authLoginOtpBtn">الدخول برمز تحقق تجريبي بدل كلمة المرور</button></div>
+<button type="submit" class="auth-btn primary">إرسال رمز التحقق</button>
+<p class="auth-foot">نرسل رمزاً من ٦ أرقام برسالة SMS إلى جوالك.</p>
+</form>
+</section>
+
+<section class="auth-view" data-auth-view="phone" aria-labelledby="authPhoneTitle">
+<button type="button" class="auth-back" data-auth-go="welcome">→ رجوع</button>
+<h2 id="authPhoneTitle" tabindex="-1">الدخول برقم الجوال</h2>
+<p class="auth-sub" id="authPhoneSub">اكتب رقمك السعودي ونرسل لك رمز تحقق برسالة SMS.</p>
+<form id="authPhoneForm" novalidate>
+<div class="auth-field"><label for="authPhoneInput">رقم الجوال السعودي</label><input id="authPhoneInput" type="tel" inputmode="tel" placeholder="05xxxxxxxx" autocomplete="tel" dir="ltr" style="text-align:right" required></div>
+<p class="auth-err" id="authPhoneErr" role="alert"></p>
+<button type="submit" class="auth-btn primary">إرسال رمز التحقق</button>
+<p class="auth-foot">الرمز لمرة واحدة، لا تشاركه مع أحد.</p>
 </form>
 </section>
 
@@ -1610,8 +1621,7 @@ body:has(#authGate:not([hidden])) .dock{display:none!important}
 <button type="button" class="auth-back" id="authOtpBack">→ رجوع</button>
 <h2 id="authOtpTitle" tabindex="-1">رمز التحقق</h2>
 <p class="auth-sub" id="authOtpSub">أدخل الرمز المكوّن من ٦ خانات.</p>
-<div class="auth-note" id="authOtpNote"><b>رمز تجريبي</b> يظهر هنا ولا يُرسل لجوالك.</div>
-<p class="auth-demo-code" id="authDemoWrap">رمزك التجريبي: <b id="authDemoCode">------</b></p>
+<div class="auth-note" id="authOtpNote">شيّك رسائل جوالك واكتب الرمز هنا.</div>
 <div class="auth-otp" id="authOtpBoxes" dir="ltr">
 <input inputmode="numeric" autocomplete="one-time-code" maxlength="1" aria-label="خانة رمز التحقق ١">
 <input inputmode="numeric" maxlength="1" aria-label="خانة رمز التحقق ٢">
@@ -1622,7 +1632,8 @@ body:has(#authGate:not([hidden])) .dock{display:none!important}
 </div>
 <p class="auth-err" id="authOtpErr" role="alert" style="text-align:center"></p>
 <button type="button" class="auth-btn primary" id="authOtpVerify">تأكيد ودخول</button>
-<div class="auth-resend"><button type="button" id="authOtpResend" disabled>إعادة إرسال الرمز</button></div>
+<div class="auth-resend"><button type="button" id="authOtpResend" disabled>إعادة إرسال الرمز</button><button type="button" id="authOtpChange" hidden>تغيير الرقم</button></div>
+<p class="auth-foot" id="authOtpAttempts"></p>
 </section>
 
 <section class="auth-view" data-auth-view="email" aria-labelledby="authEmailTitle">
@@ -1672,7 +1683,7 @@ window.HJZ_AUTH_CONFIG={
  mode:'live',
  supabase:{url:'https://rlohmvrtmphjcybomrpd.supabase.co',anonKey:'sb_publishable_sVFyP9KkblN0GC-TS_mSVA_7_hzmkI9'},
  oauth:{google:true},
- otp:{provider:'',apiKey:'',senderId:''},
+ otp:{provider:'tawked-supabase-hook'},
  google:{clientId:''}
 };
 var USERS_KEY='hjz-users',SESSION_KEY='hjz-session',GATE_KEY='hjz-auth-gate',PF_KEY='hjz-profile';
@@ -1685,13 +1696,17 @@ function write(key,val){try{localStorage.setItem(key,JSON.stringify(val));}catch
 function remove(key){try{localStorage.removeItem(key);}catch(e){}}
 function buzz(ms){try{if(navigator.vibrate)navigator.vibrate(ms);}catch(e){}}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function normDigits(v){return String(v||'').replace(/[٠-٩]/g,function(c){return '٠١٢٣٤٥٦٧٨٩'.indexOf(c);}).replace(/[۰-۹]/g,function(c){return '۰۱۲۳۴۵۶۷۸۹'.indexOf(c);});}
 function normPhone(p){
- var d=String(p||'').replace(/[\s\-()]/g,'').replace(/[٠-٩]/g,function(c){return '٠١٢٣٤٥٦٧٨٩'.indexOf(c);});
+ var d=normDigits(p).replace(/[\s\-()]/g,'');
  if(/^\+9665\d{8}$/.test(d))return '0'+d.slice(4);
+ if(/^009665\d{8}$/.test(d))return '0'+d.slice(5);
  if(/^9665\d{8}$/.test(d))return '0'+d.slice(3);
  if(/^5\d{8}$/.test(d))return '0'+d;
  return d;
 }
+function phoneE164(p){var d=normPhone(p);return validPhone(d)?'+966'+d.slice(1):'';}
+function phoneDisplay(p){var d=normPhone(p);return validPhone(d)?d:String(p||'');}
 function validPhone(p){return /^05\d{8}$/.test(p);}
 function hash(str){
  var h1=0xdeadbeef,h2=0x41c6ce57;
@@ -1703,7 +1718,7 @@ function hash(str){
 function users(){var u=read(USERS_KEY,[]);return Array.isArray(u)?u:[];}
 function session(){return read(SESSION_KEY,null);}
 function gatePref(){return read(GATE_KEY,'auto');}
-var METHOD_LABEL={phone:'برقم الجوال',otp:'برمز تحقق (تجريبي)',email:'بالبريد الإلكتروني',emailotp:'برابط دخول بالبريد',google:'باستخدام Google',meta:'بحساب خارجي',guest:'كضيف'};
+var METHOD_LABEL={phone:'برقم الجوال',otp:'برمز تحقق بالجوال',email:'بالبريد الإلكتروني',emailotp:'برابط دخول بالبريد',google:'باستخدام Google',meta:'بحساب خارجي',guest:'كضيف'};
 function show(view){
  $$('.auth-view',gate).forEach(function(v){v.classList.toggle('on',v.dataset.authView===view);});
  gate.scrollTop=0;
@@ -1749,25 +1764,88 @@ function logout(){
  buzz(10);
 }
 $$('[data-auth-go]',gate).forEach(function(b){
- b.addEventListener('click',function(){buzz(6);show(b.dataset.authGo);});
+ b.addEventListener('click',function(){
+  buzz(6);window.HJZ_PHONE_LINK_MODE=false;
+  if(b.dataset.authGo==='phone'){$('#authPhoneTitle').textContent='الدخول برقم الجوال';$('#authPhoneSub').textContent='اكتب رقمك السعودي ونرسل لك رمز تحقق برسالة SMS.';}
+  show(b.dataset.authGo);
+ });
 });
 $('#authGuest').addEventListener('click',function(){
  enterApp({name:'ضيف',phone:'',method:'guest',at:new Date().toISOString()});
 });
-/* تسجيل الدخول بكلمة المرور */
+/* الدخول برقم الجوال: Supabase يصنع الرمز ويتحقق، ومزود SMS يرسله */
+var pending=null,otpTimer=null,otpContext='login',otpBusy=false,otpAttempts=0,otpSendBusy=false;
+var PHONE_SEND_KEY='hjz-phone-send-times';
+function phoneSendTimes(){try{var a=JSON.parse(sessionStorage.getItem(PHONE_SEND_KEY)||'[]');return Array.isArray(a)?a.filter(function(t){return Date.now()-t<10*60*1000;}):[];}catch(e){return[];}}
+function phoneSendRecord(){var a=phoneSendTimes();a.push(Date.now());try{sessionStorage.setItem(PHONE_SEND_KEY,JSON.stringify(a));}catch(e){}return a.length;}
+function phoneProviderErr(err){
+ var m=String((err&&err.message)||err||'');
+ return /phone.*(disabled|not enabled|unsupported)|sms.*(disabled|not enabled|provider|hook)|unsupported.*phone|provider.*not.*(enabled|configured)|hook.*(failed|error)|tawked|saudi mobile numbers only|قيد المراجعة/i.test(m);
+}
+function phoneErrAr(err){
+ if(phoneProviderErr(err))return 'الدخول برقم الجوال غير مفعّل بعد، جرّب Google أو البريد.';
+ var m=String((err&&err.message)||err||'');
+ if(/invalid phone|phone.*invalid|invalid.*number/i.test(m))return 'رقم الجوال غير مقبول، تأكد منه وجرّب مرة ثانية.';
+ if(/already.*(registered|exists)|phone.*exists/i.test(m))return 'هذا الرقم مرتبط بحساب آخر، سجّل دخولك به أو جرّب رقماً آخر.';
+ return sbErrAr(err);
+}
+function setOtpAttemptsNote(){
+ var el=$('#authOtpAttempts');
+ if(el)el.textContent=(otpContext==='email'||!pending)?'':('المحاولات المتبقية: '+Math.max(0,5-otpAttempts)+' من ٥');
+}
+function clearOtpBoxes(){otpBoxes.forEach(function(b){b.value='';b.classList.remove('filled');});}
+function startPhoneOtpView(){
+ $('#authOtpTitle').textContent=otpContext==='link'?'تأكيد رقم جوالك':'رمز التحقق بالجوال';
+ $('#authOtpBoxes').style.display='';
+ $('#authOtpVerify').style.display='';
+ $('#authOtpVerify').textContent=otpContext==='link'?'تأكيد الرقم':'تأكيد ودخول';
+ $('#authOtpChange').hidden=false;
+ $('#authOtpNote').textContent='أرسلنا رمزاً من ٦ أرقام برسالة SMS. لا تشاركه مع أحد.';
+ $('#authOtpSub').textContent='أدخل الرمز اللي وصل جوالك '+pending.phone+'.';
+ $('#authOtpErr').textContent='';
+ otpAttempts=0;clearOtpBoxes();setOtpAttemptsNote();
+ if(typeof authReleaseBusy==='function')authReleaseBusy();
+ $('#authOtpVerify').disabled=false;
+ show('otp');startResendTimer();
+ setTimeout(function(){otpBoxes[0].focus();},350);
+}
+function sendPhoneOtp(context,phone,name,errEl,after){
+ phone=normPhone(phone);
+ if(!validPhone(phone)){errEl.textContent='اكتب رقم جوال سعودي صحيح يبدأ بـ05 ويتكون من ١٠ أرقام.';buzz([40,40,40]);return;}
+ if(otpSendBusy)return;
+ if(phoneSendTimes().length>=3){errEl.textContent='طلبت الرمز عدة مرات، انتظر قليلاً ثم جرّب مرة ثانية أو ادخل بـGoogle أو البريد.';buzz([40,40,40]);return;}
+ otpSendBusy=true;errEl.textContent='جارٍ إرسال الرمز…';
+ sbEnsure(function(ok){
+  if(!ok||!SB){otpSendBusy=false;errEl.textContent='تعذّر الاتصال، تأكد من اتصالك وجرّب مرة ثانية.';buzz([40,40,40]);return;}
+  var e164=phoneE164(phone),req;
+  if(context==='link'){
+   if(!sbUser){otpSendBusy=false;errEl.textContent='سجّل دخولك أولاً ثم اربط رقم جوالك من حسابي.';return;}
+   req=SB.auth.updateUser({phone:e164});
+  }else{
+   var opts={shouldCreateUser:true};
+   if(name)opts.data={full_name:name};
+   req=SB.auth.signInWithOtp({phone:e164,options:opts});
+  }
+  sbReq(req).then(function(r){
+   otpSendBusy=false;
+   if(r&&r.error){errEl.textContent=phoneErrAr(r.error);buzz([40,40,40]);return;}
+   phoneSendRecord();
+   pending={name:name||'مستخدم احجز',phone:phone,email:'',pass:null};
+   otpContext=context;errEl.textContent='';
+   startPhoneOtpView();
+   if(after)after();
+  }).catch(function(e){otpSendBusy=false;errEl.textContent=phoneErrAr(e);buzz([40,40,40]);});
+ });
+}
+$('#authPhoneForm').addEventListener('submit',function(e){
+ e.preventDefault();
+ sendPhoneOtp(window.HJZ_PHONE_LINK_MODE?'link':'login',$('#authPhoneInput').value,'',$('#authPhoneErr'));
+});
 $('#authLoginForm').addEventListener('submit',function(e){
  e.preventDefault();
- var phone=normPhone($('#authLoginPhone').value),pass=$('#authLoginPass').value,err=$('#authLoginErr');
- err.textContent='';
- if(!validPhone(phone)){err.textContent='اكتب رقم جوال سعودي صحيح يبدأ بـ 05 ويتكون من ١٠ أرقام.';buzz([40,40,40]);return;}
- if(!pass){err.textContent='اكتب كلمة المرور.';buzz([40,40,40]);return;}
- var user=users().filter(function(u){return u.phone===phone;})[0];
- if(!user){err.textContent='ما لقينا حساباً بهذا الرقم. أنشئ حساباً جديداً.';buzz([40,40,40]);return;}
- if(user.passHash!==hash(phone+':'+pass)){err.textContent='كلمة المرور غير صحيحة، جرّب مرة ثانية.';buzz([40,40,40]);return;}
- enterApp({name:user.name,phone:phone,method:'phone',at:new Date().toISOString()});
+ sendPhoneOtp('login',$('#authLoginPhone').value,'',$('#authLoginErr'));
 });
-/* إنشاء الحساب ثم OTP */
-var pending=null,otpCode='',otpTimer=null,otpContext='register';
+/* إنشاء الحساب: بالبريد أو برقم الجوال الحقيقي */
 $('#authRegisterForm').addEventListener('submit',function(e){
  e.preventDefault();
  var name=$('#authRegName').value.trim(),phone=normPhone($('#authRegPhone').value),pass=$('#authRegPass').value,err=$('#authRegErr');
@@ -1775,55 +1853,26 @@ $('#authRegisterForm').addEventListener('submit',function(e){
  err.textContent='';
  if(name.length<2){err.textContent='اكتب اسمك (حرفان على الأقل).';buzz([40,40,40]);return;}
  if(email&&!validEmail(email)){err.textContent='اكتب بريداً إلكترونياً صحيحاً أو خلّه فاضياً وتابع برقم الجوال.';buzz([40,40,40]);return;}
- if(!email&&!validPhone(phone)){err.textContent='اكتب بريدك الإلكتروني أو رقم جوال سعودي صحيح يبدأ بـ 05 ويتكون من ١٠ أرقام.';buzz([40,40,40]);return;}
- if(phone&&!validPhone(phone)){err.textContent='رقم الجوال اختياري مع البريد، لكن إن كتبته لازم يكون سعودياً صحيحاً يبدأ بـ 05.';buzz([40,40,40]);return;}
- if(pass.length<6){err.textContent='كلمة المرور لازم تكون ٦ أحرف أو أرقام على الأقل.';buzz([40,40,40]);return;}
- if(!email&&users().some(function(u){return u.phone===phone;})){err.textContent='هذا الرقم مسجل، سجّل دخولك.';buzz([40,40,40]);return;}
- if(email&&sbConfigured()){
-  err.textContent='جارٍ الاتصال…';
-  sbEnsure(function(ok){
-   if(!ok){err.textContent='تعذّر الاتصال، تأكد من اتصالك وجرّب مرة ثانية.';buzz([40,40,40]);return;}
-   err.textContent='';
-   sbReq(SB.auth.signUp({email:email,password:pass,options:{data:{full_name:name,phone:phone},emailRedirectTo:location.origin+location.pathname}})).then(function(r){
+ if(!email&&!validPhone(phone)){err.textContent='اكتب بريدك الإلكتروني أو رقم جوال سعودي صحيح يبدأ بـ05 ويتكون من ١٠ أرقام.';buzz([40,40,40]);return;}
+ if(phone&&!validPhone(phone)){err.textContent='رقم الجوال اختياري مع البريد، لكن إن كتبته لازم يكون سعودياً صحيحاً يبدأ بـ05.';buzz([40,40,40]);return;}
+ if(email&&pass.length<6){err.textContent='كلمة المرور لازم تكون ٦ أحرف أو أرقام على الأقل.';buzz([40,40,40]);return;}
+ if(!email){sendPhoneOtp('register',phone,name,err);return;}
+ err.textContent='جارٍ الاتصال…';
+ sbEnsure(function(ok){
+  if(!ok){err.textContent='تعذّر الاتصال، تأكد من اتصالك وجرّب مرة ثانية.';buzz([40,40,40]);return;}
+  err.textContent='';
+  sbReq(SB.auth.signUp({email:email,password:pass,options:{data:{full_name:name,phone:phone},emailRedirectTo:location.origin+location.pathname}})).then(function(r){
    if(r.error){err.textContent=sbErrAr(r.error);buzz([40,40,40]);return;}
    if(r.data&&r.data.session&&r.data.user){sbEnter(r.data.user);return;}
    err.textContent='أنشأنا حسابك؛ أكّد بريدك ثم سجّل دخولك.';
    show('login');showEmailTab(true);$('#authLoginEmail').value=email;
-   }).catch(function(e){err.textContent=sbErrAr(e);buzz([40,40,40]);});
-  });
-  return;
- }
- pending={name:name,phone:phone,pass:pass};
- startOtp('register');
-});
-$('#authLoginOtpBtn').addEventListener('click',function(){
- var phone=normPhone($('#authLoginPhone').value),err=$('#authLoginErr');
- err.textContent='';
- if(!validPhone(phone)){err.textContent='اكتب رقم جوالك أولاً عشان نعرض لك رمز التحقق التجريبي.';buzz([40,40,40]);$('#authLoginPhone').focus();return;}
- var user=users().filter(function(u){return u.phone===phone;})[0];
- pending={name:user?user.name:'مستخدم احجز',phone:phone,pass:null};
- startOtp('login');
+  }).catch(function(e){err.textContent=sbErrAr(e);buzz([40,40,40]);});
+ });
 });
 var otpBoxes=$$('#authOtpBoxes input');
-function startOtp(context){
- otpContext=context;
- $('#authOtpTitle').textContent='رمز التحقق';
- $('#authOtpBoxes').style.display='';
- $('#authOtpVerify').style.display='';
- otpCode=String(Math.floor(100000+Math.random()*900000));
- $('#authDemoCode').textContent=otpCode;
- $('#authDemoWrap').style.display='';
- $('#authOtpNote').innerHTML='<b>رمز تجريبي</b> يظهر هنا ولا يُرسل لجوالك.';
- $('#authOtpSub').textContent=(context==='register'?'عشان نكمل إنشاء حسابك، أدخل':'أدخل')+' الرمز المكوّن من ٦ خانات لرقم '+pending.phone+'.';
- $('#authOtpErr').textContent='';
- otpBoxes.forEach(function(b){b.value='';b.classList.remove('filled');});
- show('otp');
- startResendTimer();
- setTimeout(function(){otpBoxes[0].focus();},350);
-}
 function resendLabel(){return otpContext==='email'?'إعادة إرسال رابط الدخول':'إعادة إرسال الرمز';}
 function startResendTimer(){
- var btn=$('#authOtpResend'),left=30;
+ var btn=$('#authOtpResend'),left=60;
  btn.disabled=true;
  btn.textContent=resendLabel()+' بعد '+left+' ثانية';
  if(otpTimer)clearInterval(otpTimer);
@@ -1834,30 +1883,55 @@ function startResendTimer(){
  },1000);
 }
 $('#authOtpResend').addEventListener('click',function(){
- if(!pending)return;
+ if(!pending||otpSendBusy)return;
+ var rerr=$('#authOtpErr');
  if(otpContext==='email'){
-  var rerr=$('#authOtpErr');rerr.textContent='جارٍ إعادة إرسال رابط الدخول…';
+  rerr.textContent='جارٍ إعادة إرسال رابط الدخول…';
   sbEnsure(function(ok){
-   if(!ok||!SB){rerr.textContent='ما قدرنا نحمّل مكتبة الدخول من الشبكة، تأكد من اتصالك وجرّب مرة ثانية.';return;}
+   if(!ok||!SB){rerr.textContent='تعذّر الاتصال، تأكد من اتصالك وجرّب مرة ثانية.';return;}
    sbReq(SB.auth.signInWithOtp({email:pending.email,options:{shouldCreateUser:true,emailRedirectTo:location.origin+location.pathname}}))
     .then(function(r){rerr.textContent=r.error?sbErrAr(r.error):'أعدنا إرسال رابط الدخول إلى بريدك، افتح الرسالة واضغط رابط الدخول.';})
     .catch(function(e){rerr.textContent=sbErrAr(e);});
   });
   startResendTimer();buzz(8);return;
  }
- otpCode=String(Math.floor(100000+Math.random()*900000));
- $('#authDemoCode').textContent=otpCode;
- $('#authOtpErr').textContent='';
- otpBoxes.forEach(function(b){b.value='';b.classList.remove('filled');});
- startResendTimer();buzz(8);otpBoxes[0].focus();
+ var ctx=otpContext,phone=pending.phone,name=pending.name;
+ /* إعادة الإرسال من شاشة الرمز نفسها دون مغادرتها */
+ if(phoneSendTimes().length>=3){rerr.textContent='طلبت الرمز عدة مرات، انتظر قليلاً ثم جرّب مرة ثانية.';return;}
+ otpSendBusy=true;rerr.textContent='جارٍ إعادة إرسال الرمز…';$('#authOtpResend').disabled=true;
+ sbEnsure(function(ok){
+  if(!ok||!SB){otpSendBusy=false;rerr.textContent='تعذّر الاتصال، تأكد من اتصالك وجرّب مرة ثانية.';startResendTimer();return;}
+  var req=ctx==='link'?SB.auth.updateUser({phone:phoneE164(phone)}):SB.auth.signInWithOtp({phone:phoneE164(phone),options:{shouldCreateUser:true,data:name?{full_name:name}:undefined}});
+  sbReq(req).then(function(r){
+   otpSendBusy=false;
+   if(r&&r.error){rerr.textContent=phoneErrAr(r.error);startResendTimer();return;}
+   phoneSendRecord();otpAttempts=0;clearOtpBoxes();setOtpAttemptsNote();$('#authOtpVerify').disabled=false;
+   rerr.textContent='أعدنا إرسال الرمز إلى جوالك.';startResendTimer();buzz(8);otpBoxes[0].focus();
+  }).catch(function(e){otpSendBusy=false;rerr.textContent=phoneErrAr(e);startResendTimer();});
+ });
+});
+$('#authOtpChange').addEventListener('click',function(){
+ if(otpTimer){clearInterval(otpTimer);otpTimer=null;}
+ var phone=pending?pending.phone:'';
+ pending=null;otpAttempts=0;clearOtpBoxes();window.HJZ_PHONE_LINK_MODE=false;
+ $('#authPhoneTitle').textContent='الدخول برقم الجوال';
+ $('#authPhoneSub').textContent='اكتب رقمك السعودي ونرسل لك رمز تحقق برسالة SMS.';
+ show('phone');
+ var input=$('#authPhoneInput');input.value=phone;setTimeout(function(){input.focus();input.select();},80);
 });
 $('#authOtpBack').addEventListener('click',function(){
  if(otpTimer){clearInterval(otpTimer);otpTimer=null;}
- show(otpContext==='register'?'register':(otpContext==='email'?'email':'login'));
+ show(otpContext==='register'?'register':(otpContext==='email'?'email':(otpContext==='link'?'phone':'login')));
 });
 otpBoxes.forEach(function(box,i){
  box.addEventListener('input',function(){
-  box.value=box.value.replace(/\D/g,'').slice(-1);
+  var digits=normDigits(box.value).replace(/\D/g,'');
+  if(digits.length>1){
+   digits.slice(0,6).split('').forEach(function(ch,j){otpBoxes[j].value=ch;otpBoxes[j].classList.add('filled');});
+   if(digits.length>=6)verifyOtp();else otpBoxes[Math.min(digits.length,5)].focus();
+   return;
+  }
+  box.value=digits.slice(-1);
   box.classList.toggle('filled',!!box.value);
   if(box.value&&i<otpBoxes.length-1)otpBoxes[i+1].focus();
   if(otpBoxes.every(function(b){return b.value;}))verifyOtp();
@@ -1867,52 +1941,54 @@ otpBoxes.forEach(function(box,i){
  });
  box.addEventListener('paste',function(e){
   e.preventDefault();
-  var text=((e.clipboardData||window.clipboardData).getData('text')||'').replace(/\D/g,'').slice(0,6);
+  var text=normDigits((e.clipboardData||window.clipboardData).getData('text')||'').replace(/\D/g,'').slice(0,6);
+  clearOtpBoxes();
   text.split('').forEach(function(ch,j){otpBoxes[j].value=ch;otpBoxes[j].classList.add('filled');});
   if(text.length===6)verifyOtp();else if(text.length)otpBoxes[Math.min(text.length,5)].focus();
  });
 });
 function verifyOtp(){
- if(!pending)return;
- var entered=otpBoxes.map(function(b){return b.value;}).join('');
+ if(!pending||otpBusy)return;
+ var entered=otpBoxes.map(function(b){return normDigits(b.value);}).join('');
  var err=$('#authOtpErr');
  if(entered.length<6){err.textContent='أكمل خانات الرمز الست.';return;}
- if(otpContext==='email'){
-  err.textContent='جارٍ التحقق من الرمز…';
-  sbEnsure(function(ok){
-  if(!ok||!SB){err.textContent='ما قدرنا نحمّل مكتبة الدخول من الشبكة، تأكد من اتصالك وجرّب مرة ثانية.';buzz([40,40,40]);return;}
-  sbReq(SB.auth.verifyOtp({email:pending.email,token:entered,type:'email'})).then(function(r){
-   if(r.error){
-    err.textContent=sbErrAr(r.error);
+ otpBusy=true;
+ var btn=$('#authOtpVerify');btn.disabled=true;btn.setAttribute('aria-busy','true');
+ err.textContent='جارٍ التحقق من الرمز…';
+ sbEnsure(function(ok){
+  if(!ok||!SB){otpBusy=false;btn.disabled=false;btn.removeAttribute('aria-busy');err.textContent='تعذّر الاتصال، تأكد من اتصالك وجرّب مرة ثانية.';buzz([40,40,40]);return;}
+  var req=otpContext==='email'
+   ?SB.auth.verifyOtp({email:pending.email,token:entered,type:'email'})
+   :SB.auth.verifyOtp({phone:phoneE164(pending.phone),token:entered,type:otpContext==='link'?'phone_change':'sms'});
+  sbReq(req).then(function(r){
+   otpBusy=false;btn.disabled=false;btn.removeAttribute('aria-busy');
+   if(r&&r.error){
+    otpAttempts++;setOtpAttemptsNote();
+    err.textContent=otpContext==='email'?sbErrAr(r.error):phoneErrAr(r.error);
     var wrap=$('#authOtpBoxes');wrap.classList.remove('shake');void wrap.offsetWidth;wrap.classList.add('shake');
-    buzz([60,50,60]);
-    otpBoxes.forEach(function(b){b.value='';b.classList.remove('filled');});
-    otpBoxes[0].focus();return;
+    buzz([60,50,60]);clearOtpBoxes();
+    if(otpAttempts>=5&&otpContext!=='email'){err.textContent='وصلت حد المحاولات، اطلب رمزاً جديداً أو غيّر الرقم.';btn.disabled=true;}
+    else otpBoxes[0].focus();
+    return;
    }
    if(otpTimer){clearInterval(otpTimer);otpTimer=null;}
-   pending=null;
-   if(r.data&&r.data.user)sbEnter(r.data.user);
-  }).catch(function(e){err.textContent=sbErrAr(e);buzz([40,40,40]);});
+   var wasLink=otpContext==='link',linkedPhone=pending.phone;
+   pending=null;window.HJZ_PHONE_LINK_MODE=false;
+   if(r.data&&r.data.user){sbEnter(r.data.user);return;}
+   if(wasLink){
+    sbReq(SB.auth.getUser()).then(function(u){
+     if(u.data&&u.data.user)sbEnter(u.data.user);
+     else{err.textContent='تم تأكيد رقمك '+linkedPhone+'.';closeGate();renderAccountPanel();}
+    }).catch(function(){err.textContent='تم تأكيد رقمك '+linkedPhone+'.';closeGate();renderAccountPanel();});
+    return;
+   }
+   err.textContent='تم التحقق، جارٍ إكمال الدخول…';
+   sbRestoreSession(0);
+  }).catch(function(e){
+   otpBusy=false;btn.disabled=false;btn.removeAttribute('aria-busy');
+   err.textContent=otpContext==='email'?sbErrAr(e):phoneErrAr(e);buzz([40,40,40]);
   });
-  return;
- }
- if(entered!==otpCode){
-  err.textContent='الرمز غير صحيح، تأكد منه وجرّب مرة ثانية.';
-  var wrap=$('#authOtpBoxes');wrap.classList.remove('shake');void wrap.offsetWidth;wrap.classList.add('shake');
-  buzz([60,50,60]);
-  otpBoxes.forEach(function(b){b.value='';b.classList.remove('filled');});
-  otpBoxes[0].focus();
-  return;
- }
- if(otpTimer){clearInterval(otpTimer);otpTimer=null;}
- if(otpContext==='register'){
-  var list=users();
-  list.push({name:pending.name,phone:pending.phone,passHash:hash(pending.phone+':'+pending.pass),createdAt:new Date().toISOString()});
-  write(USERS_KEY,list);
- }
- var sess={name:pending.name,phone:pending.phone,method:'otp',at:new Date().toISOString()};
- pending=null;
- enterApp(sess);
+ });
 }
 $('#authOtpVerify').addEventListener('click',verifyOtp);
 /* Google حقيقي عبر Supabase فقط؛ أي طريقة غير مفعلة تظهر غير متاحة دون حساب تجريبي */
@@ -1948,13 +2024,23 @@ function renderAccountPanel(){
  }
  var sess=session();
  if(sess){
-  panel.innerHTML='<h3>'+(sess.method==='guest'?'أنت داخل كضيف':'أهلاً، '+esc(sess.name))+'</h3>'+
-   '<div class="actions"><button type="button" class="btn glass danger" id="authLogoutBtn" style="flex:none;min-width:150px">تسجيل الخروج</button></div>';
+  var phoneLine=sess.phone?'<p class="sub">رقم الجوال: <span dir="ltr">'+esc(phoneDisplay(sess.phone))+'</span></p>':'';
+  var emailLine=sess.email?'<p class="sub">البريد: <span dir="ltr">'+esc(sess.email)+'</span></p>':'';
+  var linkBtn=(sess.real&&!(sbUser&&sbUser.phone_confirmed_at))?'<button type="button" class="btn glass" id="authLinkPhoneBtn" style="flex:none;min-width:170px">ربط رقم الجوال</button>':'';
+  panel.innerHTML='<h3>'+(sess.method==='guest'?'أنت داخل كضيف':'أهلاً، '+esc(sess.name))+'</h3>'+phoneLine+emailLine+
+   '<div class="actions">'+linkBtn+'<button type="button" class="btn glass danger" id="authLogoutBtn" style="flex:none;min-width:150px">تسجيل الخروج</button></div>';
  }else{
   panel.innerHTML='<h3>ما سجلت دخولك بعد</h3><p class="sub">سجّل دخولك أو أنشئ حساباً.</p>'+
    '<div class="actions"><button type="button" class="btn primary" id="authOpenBtn" style="flex:none;min-width:170px">فتح صفحة الدخول</button></div>';
  }
  var lo=$('#authLogoutBtn');if(lo)lo.addEventListener('click',logout);
+ var lp=$('#authLinkPhoneBtn');if(lp)lp.addEventListener('click',function(){
+  window.HJZ_PHONE_LINK_MODE=true;
+  $('#authPhoneTitle').textContent='ربط رقم جوالك';
+  $('#authPhoneSub').textContent='اكتب رقمك السعودي ونرسل لك رمز تأكيد لربطه بحسابك الحالي.';
+  $('#authPhoneErr').textContent='';
+  openGate('phone');
+ });
  var op=$('#authOpenBtn');if(op)op.addEventListener('click',function(){openGate('welcome');});
 }
 /* إعداد: إظهار صفحة الدخول عند الفتح أو تخطيها */
@@ -2005,13 +2091,14 @@ function sbName(user){
 function sbMethod(user){
  var p=user&&user.app_metadata&&user.app_metadata.provider;
  if(p==='google')return 'google';
+ if(p==='phone'||(user&&user.phone&&!user.email))return 'phone';
  if(p&&p!=='email')return 'meta';
  return 'email';
 }
 function sbEnter(user,announce){
  sbUser=user;
  var md=user.user_metadata||{};
- enterApp({name:sbName(user),phone:md.phone||'',email:user.email||'',method:sbMethod(user),real:true,uid:user.id,at:new Date().toISOString()},announce);
+ enterApp({name:sbName(user),phone:phoneDisplay(user.phone||md.phone||''),email:user.email||'',method:sbMethod(user),real:true,uid:user.id,at:new Date().toISOString()},announce);
  sbSyncProfile();sbSyncBookings();
 }
 function sbLoadClient(cb){
@@ -2138,7 +2225,7 @@ function sbPromptNewPassword(){
 function sbSyncProfile(){
  if(!SB||!sbUser)return;
  var md=sbUser.user_metadata||{};
- SB.from('profiles').upsert({id:sbUser.id,full_name:sbName(sbUser),phone:md.phone||null,email:sbUser.email||null,updated_at:new Date().toISOString()}).then(function(r){
+ SB.from('profiles').upsert({id:sbUser.id,full_name:sbName(sbUser),phone:phoneDisplay(sbUser.phone||md.phone||'')||null,email:sbUser.email||null,updated_at:new Date().toISOString()}).then(function(r){
   if(r&&r.error){sbSyncState=/permission denied|42501/i.test(String(r.error.message||r.error.code||''))?'denied':'error';renderAccountPanel();}
   else if(sbSyncState!=='denied'){sbSyncState='ok';renderAccountPanel();}
  },function(){sbSyncState='error';renderAccountPanel();});
@@ -2177,7 +2264,7 @@ function showEmailTab(email){
  $('#authTabEmail').setAttribute('aria-selected',email?'true':'false');
  $('#authLoginForm').hidden=!!email;
  $('#authEmailLoginForm').hidden=!email;
- $('#authLoginSub').textContent=email?'ببريدك وكلمة المرور.':'برقم جوالك وكلمة المرور.';
+ $('#authLoginSub').textContent=email?'ببريدك وكلمة المرور.':'برقم جوالك ورمز يصلك برسالة SMS.';
 }
 $('#authTabPhone').addEventListener('click',function(){buzz(6);showEmailTab(false);});
 $('#authTabEmail').addEventListener('click',function(){buzz(6);showEmailTab(true);});
@@ -2218,7 +2305,8 @@ function startEmailOtp(email){
  $('#authOtpTitle').textContent='شيّك بريدك ✉️';
  $('#authOtpSub').textContent='أرسلنا رابط دخول إلى '+email+'. افتح الرسالة واضغط «Sign in».';
  $('#authOtpNote').innerHTML='رابط لمرة واحدة، لا تشاركه. شيّك الرسائل غير المرغوبة إن تأخر.';
- $('#authDemoWrap').style.display='none';
+ $('#authOtpChange').hidden=true;
+ var att=$('#authOtpAttempts');if(att)att.textContent='';
  $('#authOtpBoxes').style.display='none';
  $('#authOtpVerify').style.display='none';
  $('#authOtpErr').textContent='';
@@ -2321,7 +2409,7 @@ function authValidate(input,force){
   else if(!validEmail(v))err='صيغة البريد غير صحيحة، مثال: name@example.com';
  }else if(input.id==='authRegEmail'){
   if(v&&!validEmail(v))err='صيغة البريد غير صحيحة، أو خلّه فاضياً وتابع برقم الجوال.';
- }else if(input.id==='authLoginPhone'){
+ }else if(input.id==='authLoginPhone'||input.id==='authPhoneInput'){
   if(!v)err=force?'اكتب رقم جوالك.':'';
   else if(!validPhone(normPhone(v)))err='رقم سعودي صحيح يبدأ بـ05 ويتكون من ١٠ أرقام.';
  }else if(input.id==='authRegPhone'){
@@ -2331,8 +2419,9 @@ function authValidate(input,force){
  }else if(input.id==='authRegName'){
   if(v.length<2)err=force?'اكتب اسمك بحرفين على الأقل.':'';
  }else if(input.id==='authRegPass'){
-  if(v.length<6)err=force?'كلمة المرور لازم تكون ٦ أحرف أو أرقام على الأقل.':'';
- }else if(input.id==='authLoginEmailPass'||input.id==='authLoginPass'){
+  var regEmail=$('#authRegEmail');
+  if(regEmail&&regEmail.value.trim()&&v.length<6)err=force?'كلمة المرور لازم تكون ٦ أحرف أو أرقام على الأقل.':'';
+ }else if(input.id==='authLoginEmailPass'){
   if(!v)err=force?'اكتب كلمة المرور.':'';
  }
  authFieldMsg(input,err,false);
@@ -2423,7 +2512,7 @@ $$('form',gate).forEach(function(form){
   }
   if(err&&err.textContent&&!/^جارٍ/.test(err.textContent))return;
   var btn=form.querySelector('button[type="submit"]');
-  authSetBusy(btn,true,form.id==='authEmailOtpForm'?'جارٍ إرسال الرابط…':(form.id==='authRegisterForm'?'جارٍ إنشاء الحساب…':'جارٍ تسجيل الدخول…'));
+  authSetBusy(btn,true,(form.id==='authEmailOtpForm'?'جارٍ إرسال الرابط…':((form.id==='authPhoneForm'||form.id==='authLoginForm')?'جارٍ إرسال الرمز…':(form.id==='authRegisterForm'?'جارٍ إنشاء الحساب…':'جارٍ تسجيل الدخول…'))));
  });
 });
 var authForgot=$('#authForgotBtn');
@@ -2433,7 +2522,7 @@ if(authForgot)authForgot.addEventListener('click',function(){
 });
 var authVerifyBtn=$('#authOtpVerify');
 if(authVerifyBtn)authVerifyBtn.addEventListener('click',function(){
- if(otpContext==='email')authSetBusy(authVerifyBtn,true,'جارٍ التحقق…');
+ authSetBusy(authVerifyBtn,true,'جارٍ التحقق…');
 });
 $$('.auth-err',gate).forEach(function(err){
  new MutationObserver(function(){
@@ -2450,7 +2539,7 @@ new MutationObserver(function(){
 showEmailTab(true);
 authSetProgress(authCurrentView);
 window.HJZ_SB_ENSURE=function(cb){sbEnsure(function(ok){cb(ok?SB:null);});};
-window.HJZ_AUTH={open:function(){openGate('welcome');},logout:logout,session:session,realConfigured:sbConfigured,syncBookings:sbSyncBookings};
+window.HJZ_AUTH={open:function(){openGate('welcome');},logout:logout,session:session,realConfigured:sbConfigured,syncBookings:sbSyncBookings,normalizePhone:normPhone,phoneE164:phoneE164};
 })();
 </script>
 <!-- hjz-auth:end -->
