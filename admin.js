@@ -5,7 +5,7 @@
 "use strict";
 if(window.HJZ_ADMIN_LOADED)return;
 window.HJZ_ADMIN_LOADED=true;
-var SB=null,entry=null,view=null,msgEl=null,loaded=false,loading=false,overview=null,claims=[],owners=[],v2=null,requests=[],reviews=[],audit=[],diamond=null,diamondErr=false;
+var SB=null,entry=null,view=null,msgEl=null,loaded=false,loading=false,overview=null,claims=[],owners=[],v2=null,requests=[],reviews=[],audit=[],diamond=null,diamondErr=false,joins=[],joinsErr=false;
 var diamondState={};
 var placeState={q:'',city:'all',cat:'all',missing:'all',sort:'missing',shown:40};
 var claimState={q:'',status:'all'},ownerState={q:''},requestState={q:'',status:'all'},availState={q:'',status:'all'};
@@ -196,7 +196,7 @@ function teardown(clearSaved){ if(clearSaved)saveAdminOpen(false);
  if(view)view.remove();view=null;
  if(wasOn&&typeof showView==='function')showView('account');
  try{window.dispatchEvent(new CustomEvent('hjz-admin-teardown'));}catch(e){}
- overview=null;claims=[];owners=[];v2=null;requests=[];reviews=[];audit=[];diamond=null;loaded=false;
+ overview=null;claims=[];owners=[];v2=null;requests=[];reviews=[];audit=[];diamond=null;joins=[];joinsErr=false;loaded=false;
  window.HJZ_ADMIN_LOADED=false;window.HJZ_ADMIN_UID=null;
 }
 function watchSession(){
@@ -290,11 +290,13 @@ function loadAll(force,btn){
   }
   overview=res[0].data||{};claims=res[1].data||[];owners=res[2].data||[];
   v2=res[3].error?null:(res[3].data||{});diamond=res[5]&&!res[5].error?(res[5].data||null):null;diamondErr=!!(res[5]&&res[5].error);
-  var extra=v2?[rpc('hjz_admin_booking_requests',{p_status:null,p_limit:100}),rpc('hjz_admin_reviews',{p_limit:100}),rpc('hjz_admin_audit',{p_limit:50})]:[];
+  var joinsFetch=new Promise(function(resolve){ensureClient(function(sb){if(!sb)return resolve({error:true});sb.from('owner_join_confirmations').select('*').order('created_at',{ascending:false}).limit(200).then(resolve).catch(function(){resolve({error:true});});});});
+  var extra=[v2?rpc('hjz_admin_booking_requests',{p_status:null,p_limit:100}):Promise.resolve({data:[]}),v2?rpc('hjz_admin_reviews',{p_limit:100}):Promise.resolve({data:[]}),v2?rpc('hjz_admin_audit',{p_limit:50}):Promise.resolve({data:[]}),joinsFetch];
   return Promise.all(extra).then(function(x){
    requests=x[0]&&!x[0].error?(x[0].data||[]):[];
    reviews=x[1]&&!x[1].error?(x[1].data||[]):[];
    audit=x[2]&&!x[2].error?(x[2].data||[]):[];
+   joins=x[3]&&!x[3].error?(x[3].data||[]):[];joinsErr=!!(x[3]&&x[3].error);
    loaded=true;loading=false;busy(btn,false);renderAll();restoreAdminSection();
    msg(diamond?'تم تحديث الإدارة الماسية كاملة.':'تم تحديث الأساسيات. السجل الماسي بالأسماء والأرقام والحسابات ينتظر تشغيل SQL الإدارة الماسية v3 مرة واحدة.');
   });
@@ -370,6 +372,45 @@ function claimsHtml(){
   return '<div class="adm-row"><div class="adm-row-top"><b>'+esc(c.place_name)+'</b><span class="adm-badge">'+esc(st)+'</span></div><div class="adm-meta">'+esc(c.claimant_name||'—')+' · '+esc(c.claimant_email||'—')+(c.phone?' · '+esc(c.phone):'')+(c.created_at?'<br>'+esc(String(c.created_at).slice(0,10)):'')+(c.note?'<br>'+esc(c.note):'')+'</div>'
   +(c.status==='pending'?'<div class="adm-btns"><button type="button" class="btn primary" data-adm-approve="'+esc(c.id)+'">اعتماد المالك</button><button type="button" class="btn glass danger" data-adm-reject="'+esc(c.id)+'">رفض الطلب</button></div>':'')+'</div>';
  }).join('')||'<p class="adm-empty">لا طلبات ملاك مطابقة.</p>';
+}
+
+function joinsHtml(){
+ if(joinsErr)return '<div class="adm-alert">تأكيدات انضمام الملاك من صفحة الدعوة الخاصة تنتظر تشغيل <b>SQL تأكيدات الملاك</b> (supabase-owner-join.sql) مرة واحدة في Supabase. قبل تشغيله لا يصل أي تأكيد من الصفحة ولا نعرض بيانات وهمية.</div>';
+ if(!joins.length)return '<p class="adm-empty">لا تأكيدات انضمام من صفحة الدعوة بعد. أرسل رابط الصفحة الخاصة للمالك ليؤكد رغبته.</p>';
+ var typeAr={field:'ملعب',rest:'استراحة',chalet:'شاليه',resort:'منتجع',camp:'مخيم',hall:'قاعة',farm:'مزرعة',other:'أخرى'};
+ var stAr={pending:'جديد بانتظارك',contacted:'تم التواصل',approved:'معتمد',rejected:'مرفوض'};
+ return joins.map(function(j){
+  var wa=j.whatsapp_phone?'https://wa.me/'+j.whatsapp_phone:'';
+  return '<div class="adm-row"><div class="adm-row-top"><b>'+esc(j.place_name)+'</b><span class="adm-badge'+(j.status==='pending'?' miss':' ok')+'">'+esc(stAr[j.status]||j.status)+'</span></div>'
+  +'<div class="adm-meta">المالك: '+esc(j.owner_name)+' · '+esc(typeAr[j.place_type]||j.place_type)+' · '+esc(j.city_area)
+  +'<br>واتساب: <span dir="ltr">'+esc(j.whatsapp_phone||'—')+'</span> · مرجع '+esc(j.reference_code||'—')+' · '+fmtTime(j.created_at)
+  +(j.profile_url?'<br><a href="'+esc(j.profile_url)+'" target="_blank" rel="noopener noreferrer">رابط موقع/حساب المكان</a>':'')
+  +(j.note?'<br>'+esc(j.note):'')+'</div>'
+  +'<div class="adm-btns">'
+  +(wa?'<a class="btn primary" href="'+wa+'" target="_blank" rel="noopener noreferrer">واتساب المالك</a>':'')
+  +(j.status==='pending'?'<button type="button" class="btn glass" data-adm-join-status="contacted" data-id="'+esc(j.id)+'">تم التواصل</button>':'')
+  +(j.status!=='approved'?'<button type="button" class="btn glass" data-adm-join-status="approved" data-id="'+esc(j.id)+'">اعتماد التأكيد</button>':'')
+  +(j.status!=='rejected'?'<button type="button" class="btn glass danger" data-adm-join-status="rejected" data-id="'+esc(j.id)+'">رفض</button>':'')
+  +'</div></div>';
+ }).join('');
+}
+function bindJoinButtons(){
+ view.querySelectorAll('[data-adm-join-status]').forEach(function(b){
+  b.addEventListener('click',function(){
+   if(b.dataset.armed!=='1'){b.dataset.armed='1';b.textContent='اضغط مرة ثانية للتأكيد';return;}
+   var id=b.getAttribute('data-id'),st=b.getAttribute('data-adm-join-status');
+   b.disabled=true;
+   ensureClient(function(sb){
+    if(!sb){msg('تعذّر الاتصال بالخادم.',true);b.disabled=false;return;}
+    sb.from('owner_join_confirmations').update({status:st,updated_at:new Date().toISOString()}).eq('id',id).then(function(r){
+     if(r.error){msg('تعذّر تحديث حالة التأكيد.',true);b.disabled=false;return;}
+     joins.forEach(function(j){if(j.id===id)j.status=st;});
+     var box=view.querySelector('#admJoins');if(box){box.innerHTML=joinsHtml();bindJoinButtons();}
+     msg('تم تحديث حالة تأكيد الانضمام.');
+    }).catch(function(){msg('تعذّر تحديث حالة التأكيد.',true);b.disabled=false;});
+   });
+  });
+ });
 }
 function ownersHtml(){
  var list=owners.filter(function(o){
@@ -572,6 +613,7 @@ function renderAll(){
  +'<button type="button" data-adm-jump="admSecCommission">العمولة ٣٪</button>'
  +'<button type="button" data-adm-jump="admSecPlaces">الأماكن والنواقص</button>'
  +'<button type="button" data-adm-jump="admSecClaims">طلبات الملاك <b>'+arNum(pendingClaims)+'</b></button>'
+ +'<button type="button" data-adm-jump="admSecJoins">تأكيدات الانضمام <b>'+arNum(joins.filter(function(j){return j.status==='pending';}).length)+'</b></button>'
  +'<button type="button" data-adm-jump="admSecRequests">طلبات الحجز <b>'+(pendingReq==null?'—':arNum(pendingReq))+'</b></button>'
  +'<button type="button" data-adm-jump="admSecEditor">تحرير مكان</button>'
  +'<button type="button" data-adm-jump="admSecBookings">الحجوزات</button>'
@@ -614,6 +656,7 @@ function renderAll(){
  +'<div id="admPlaceRows"></div><div class="adm-btns"><button type="button" class="btn glass" id="admMorePlaces">عرض المزيد</button></div></section>'
  +'<section class="adm-section glass" id="admSecClaims"><h3>طلبات الملاك</h3><p class="sub">لا يعتمد مالك إلا بعد تحققك من اسمه وبريده ورقمه ومكانه. الاعتماد والرفض يمران بالخادم.</p>'
  +'<div class="adm-tools"><input id="admClaimQ" type="search" placeholder="ابحث بمكان أو مالك…" value="'+esc(claimState.q)+'"><select id="admClaimStatus"><option value="all">كل الحالات</option><option value="pending"'+(claimState.status==='pending'?' selected':'')+'>قيد المراجعة</option><option value="approved"'+(claimState.status==='approved'?' selected':'')+'>معتمد</option><option value="rejected"'+(claimState.status==='rejected'?' selected':'')+'>مرفوض</option></select></div><div id="admClaims"></div></section>'
+ +'<section class="adm-section glass" id="admSecJoins"><h3>تأكيدات انضمام الملاك — صفحة الدعوة الخاصة</h3><p class="sub">من أكّد رغبته من صفحة الدعوة التي ترسلها بنفسك. تواصل معه واتساب للتحقق، ثم اطلب منه التسجيل في نسخة المالك وطلب إدارة مكانه لاعتماده من طلبات الملاك.</p><div id="admJoins">'+joinsHtml()+'</div></section>'
  +'<section class="adm-section glass" id="admSecOwners"><h3>الملاك المعتمدون</h3><div class="adm-tools"><input id="admOwnerQ" type="search" placeholder="ابحث بمكان أو بريد مالك…" value="'+esc(ownerState.q)+'"></div><div id="admOwners"></div></section>'
  +'<section class="adm-section glass" id="admSecRequests"><h3>طلبات الحجز</h3><p class="sub">التأكيد أو الرفض من الإدارة يمر بالخادم، والرفض يحرر أيام الحجز.</p>'
  +'<div class="adm-tools"><input id="admReqQ" type="search" placeholder="ابحث بمكان أو رقم حجز…" value="'+esc(requestState.q)+'"><select id="admReqStatus"><option value="all">كل الحالات</option><option value="pending_owner"'+(requestState.status==='pending_owner'?' selected':'')+'>بانتظار المالك</option><option value="confirmed_by_owner"'+(requestState.status==='confirmed_by_owner'?' selected':'')+'>مؤكد</option><option value="rejected_by_owner"'+(requestState.status==='rejected_by_owner'?' selected':'')+'>مرفوض</option><option value="cancelled_by_user"'+(requestState.status==='cancelled_by_user'?' selected':'')+'>ملغي</option></select></div><div id="admRequests"></div></section>'
@@ -723,6 +766,7 @@ function decideClaim(id,approve,btn){
  });
 }
 function bindAll(){
+ bindJoinButtons();
  view.querySelectorAll('[data-dia-q]').forEach(function(el){el.addEventListener('input',function(){diaState(el.getAttribute('data-dia-q')).q=el.value;paintDiamond(el.getAttribute('data-dia-q'));});});
  view.querySelectorAll('[data-dia-sort]').forEach(function(el){el.addEventListener('change',function(){diaState(el.getAttribute('data-dia-sort')).sort=el.value;paintDiamond(el.getAttribute('data-dia-sort'));});});
  view.querySelectorAll('[data-dia-type]').forEach(function(el){el.addEventListener('change',function(){diaState(el.getAttribute('data-dia-type')).type=el.value;paintDiamond(el.getAttribute('data-dia-type'));});});
